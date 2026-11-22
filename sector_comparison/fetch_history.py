@@ -25,7 +25,11 @@ Coverage
 
 Per ticker, over the last --years fiscal years (default 10):
   fiscal_years, first_fy, last_fy      how much history was found (FY = calendar year of the FY end)
-  revenue_last_mn                      revenue of the last fiscal year, USD millions
+  revenue_last_mn                      revenue of the last fiscal year, USD millions. Per year the
+                                       LARGEST of Revenues, RevenueFromContract...ExcludingAssessedTax,
+                                       SalesRevenueNet, SalesRevenueGoodsNet, RevenuesNetOfInterest-
+                                       Expense ("Revenues" can be a sub-total: GIS JV revenue); the
+                                       excise-gross ...IncludingAssessedTax only if none exists
   revenue_cagr                         (revenue last / revenue first) ^ (1 / (years - 1)) - 1
   avg_net_income_mn                    mean net income over the window, USD millions
   avg_fcf_mn                           mean (operating cash flow - capex), USD millions
@@ -41,11 +45,17 @@ Per ticker, over the last --years fiscal years (default 10):
                                        invested capital = shareholders' equity + financial debt +
                                        lease liabilities (finance + operating; operating leases are
                                        on the balance sheet only from 2019, ASC 842), average of
-                                       start and end of year; years with invested capital <= 0 are
-                                       skipped. Financial debt = the largest of LongTermDebt,
+                                       start and end of year; years with invested capital <= 0 or
+                                       < 5% of revenue are skipped (noted). Equity: when
+                                       StockholdersEquity < 1% of equity incl. NCI (pre-merger shell,
+                                       SW FY2022) the NCI-inclusive total is used. Financial debt =
+                                       the largest of LongTermDebt,
                                        LongTermDebtNoncurrent + LongTermDebtCurrent and
                                        DebtLongtermAndShorttermCombinedAmount and
-                                       DebtAndCapitalLeaseObligations minus finance leases, plus
+                                       DebtAndCapitalLeaseObligations minus finance leases and
+                                       LongTermDebtAndCapitalLeaseObligations (+ ...Current) minus
+                                       finance leases (KMB, HLT); DebtInstrumentCarryingAmount only
+                                       when none of these exists (it can be face value), plus
                                        short-term borrowings / commercial paper (not added to the
                                        combined tag). Finance (pre-2019: capital) leases sit in the
                                        lease bucket, never in financial debt, so nothing is counted twice. Used instead of ROE because buybacks
@@ -61,13 +71,16 @@ Per ticker, over the last --years fiscal years (default 10):
                                        mean of the last 3, annualised; needs 6+ years, both > 0
   pb_now                               price at the fetch date x shares now / latest equity (any
                                        filing). NB: the workbook's other sheets use 30 Oct prices.
+                                       <= 0 (partial multi-class share count: BRK-B, FOX) -> empty, noted
   pb_median / min / max_history        P/B at each fiscal year end: weekly close on or before the
                                        FY end x shares on that 10-K's cover (split-adjusted) / equity
   pb_pct_own_history                   share of the fiscal-year P/B values below pb_now; needs 4+
   status                               ok (5+ years) | short history (n FY) | yahoo (n FY) |
                                        non-US: no EDGAR | not in SEC ticker list | no US-GAAP facts |
                                        no USD revenue | error: ...
-                                       "yahoo (n FY)": non-US listing (exchange suffix) filled from
+                                       "yahoo (n FY)": non-US listing (exchange suffix), or an EDGAR
+                                       filer with "no US-GAAP facts" / "no USD revenue" (IFRS 20-F
+                                       filers, APA's custom revenue tags), filled from
                                        Yahoo's annual statements, ~4 FY; _mn fields in USD at the
                                        fetch-date rate, P/B in the reporting currency (see notes)
   notes                                missing series, years where ROE is not meaningful, revenue
@@ -76,6 +89,14 @@ Per ticker, over the last --years fiscal years (default 10):
                                        avg / max)
   efficiency_ratio_avg                 banks only: noninterest expense / revenue
   sector_track                         "bank" or ""
+
+Financial track (industry "Capital Markets" or "Credit Services"): same as the bank track below
+(ROE, no ROIC / FCF, sector_track "bank" so the workbook shows the ROE banner), but revenue =
+RevenuesNetOfInterestExpense, else NII + NoninterestIncome, else reported revenue when NII >= 20%
+of it (SCHW, HOOD). Filers with none of these (V, MA, PYPL: asset-light payments) keep the
+industrial track, noted.
+XOM: the SEC ticker list points at ExxonMobil Holdings Corp (no 10-K income statement yet); when
+that CIK has no USD revenue the predecessor in PREDECESSOR_CIK (Exxon Mobil Corp, 34088) is used.
 
 Bank track (industry in fundamental_data.json starting with "Banks"):
   revenue      net interest income + noninterest income (InterestIncomeExpenseNet + NoninterestIncome)
@@ -119,11 +140,15 @@ ALL_FORMS = {"10-K", "10-K/A", "10-Q", "10-Q/A"}
 
 # XBRL tags, in priority order. A year takes the first tag that has a value for it, so a company
 # that switched tag (e.g. SalesRevenueNet -> RevenueFromContract... with ASC 606 in 2018) still
-# gets one continuous series.
+# gets one continuous series. Exception: revenue takes the LARGEST of the "revenue" tags per year,
+# because "Revenues" can hold a sub-total (GIS FY2019-24: 2.0 bn of JV revenue vs ~19 bn of
+# contract revenue); the excise-gross tag in "revenue_gross" only when none of them exists.
 TAGS = {
     "revenue":    ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-                   "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet",
-                   "SalesRevenueGoodsNet"],
+                   "SalesRevenueNet", "SalesRevenueGoodsNet", "RevenuesNetOfInterestExpense"],
+    "revenue_gross": ["RevenueFromContractWithCustomerIncludingAssessedTax"],
+    # financial track (Capital Markets / Credit Services): net revenue as reported
+    "rev_net_int": ["RevenuesNetOfInterestExpense"],
     "op_income":  ["OperatingIncomeLoss"],
     "net_income": ["NetIncomeLoss", "ProfitLoss"],
     "da":         ["DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet",
@@ -151,6 +176,7 @@ TAGS = {
 INSTANT_TAGS = {
     "equity":     ["StockholdersEquity",
                    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+    "equity_nci": ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
     "inventory":  ["InventoryNet"],
     "assets":     ["Assets"],
     # financial debt: total long-term debt (incl. current maturities) if reported, otherwise
@@ -162,6 +188,10 @@ INSTANT_TAGS = {
     "short_borrow":    ["ShortTermBorrowings"],
     "comm_paper":      ["CommercialPaper"],
     "debt_cap_lease":  ["DebtAndCapitalLeaseObligations"],   # total incl. finance/capital leases
+    "ltd_cap_lease":   ["LongTermDebtAndCapitalLeaseObligations"],          # non-current, incl. finance leases
+    "ltd_cap_lease_c": ["LongTermDebtAndCapitalLeaseObligationsCurrent"],   # KMB, HLT, GIS FY2023-24
+    # last resort only: can be face value rather than carrying value (MSFT FY2026 46.1 vs 40.3 bn)
+    "debt_instrument": ["DebtInstrumentCarryingAmount"],
     "fin_lease":       ["FinanceLeaseLiability", "CapitalLeaseObligations"],   # capital lease = pre-2019 name
     "fin_lease_nc":    ["FinanceLeaseLiabilityNoncurrent"],
     "fin_lease_c":     ["FinanceLeaseLiabilityCurrent"],
@@ -179,6 +209,14 @@ INSTANT_TAGS = {
                         "PreferredStockIncludingAdditionalPaidInCapital", "PreferredStockValueOutstanding"],
 }
 BANK_NOTE = "bank: ROE used, deposits are operating funding, not invested capital"
+FIN_INDUSTRIES = {"Capital Markets", "Credit Services"}    # ROE track like banks (GS, SYF, ...)
+FIN_NOTE = ("financial track ({}): ROE used, no ROIC / FCF (client funding and balance-sheet "
+            "leverage are operating, not invested capital)")
+# The SEC ticker list can point at a new holding company that has not filed a 10-K income
+# statement yet; when that CIK has no USD revenue, the operating predecessor is tried.
+PREDECESSOR_CIK = {"XOM": 34088}   # ExxonMobil Holdings Corp (2115436) -> Exxon Mobil Corp
+
+PB_ZERO_NOTE = "pb_now <= 0 left empty: cover share count looks partial (multi-class share counts?)"
 
 FIELDS = ["ticker", "status", "fiscal_years", "first_fy", "last_fy", "revenue_last_mn",
           "revenue_cagr", "avg_net_income_mn", "avg_fcf_mn", "avg_ebitda_minus_capex_mn",
@@ -304,6 +342,37 @@ def annual_series(facts, tags, unit="USD"):
     return {k: (c[2], c[3]) for k, c in best.items()}
 
 
+def revenue_series(facts):
+    """{fy_end: (value, tag)}: per fiscal year the largest of TAGS["revenue"] (latest filing
+    within each tag); the excise-gross tag only for years where none of them has a value."""
+    out = {}
+    for tag in TAGS["revenue"]:
+        for k, (v, _) in annual_series(facts, [tag]).items():
+            if k not in out or v > out[k][0]:
+                out[k] = (v, tag)
+    for k, c in annual_series(facts, TAGS["revenue_gross"]).items():
+        out.setdefault(k, c)
+    return out
+
+
+def fin_revenue_years(facts):
+    """{fy_end: value} of financial-track revenue: RevenuesNetOfInterestExpense, else NII +
+    noninterest income, else the reported total revenue when NII is at least 20% of it (brokers
+    such as SCHW / HOOD tag NII but no NoninterestIncome; their "Revenues" is already net).
+    Empty = no bank-style revenue (card networks, payment processors: V, MA, PYPL), and the
+    filer stays on the industrial track."""
+    rni = annual_series(facts, TAGS["rev_net_int"])
+    nii, nonint = annual_series(facts, TAGS["nii"]), annual_series(facts, TAGS["nonint_inc"])
+    out = {k: v[0] for k, v in rni.items()}
+    for k in set(nii) & set(nonint):
+        out.setdefault(k, nii[k][0] + nonint[k][0])
+    general = revenue_series(facts)
+    for k in set(nii) & set(general):
+        if general[k][0] > 0 and nii[k][0] >= 0.2 * general[k][0]:
+            out.setdefault(k, general[k][0])
+    return out
+
+
 def instant_series(facts, tags, ends, unit="USD", tol_days=10):
     """{fy_end: value} for balance-sheet facts dated within tol_days of each fiscal-year end."""
     out = {}
@@ -362,11 +431,19 @@ def cover_shares(facts):
 
 
 # ── metrics ──────────────────────────────────────────────────────────────────
-def build_years(facts, n_years, bank=False):
-    rev = annual_series(facts, TAGS["nii"] if bank else TAGS["revenue"])
+def build_years(facts, n_years, track=""):
+    """track: "" (industrial), "bank" (Banks*), "fin" (Capital Markets / Credit Services)."""
+    bank = bool(track)
+    general = revenue_series(facts)
+    if track == "fin":       # anchor on the years with net revenue or NII + noninterest income
+        rev = fin_revenue_years(facts)
+    else:
+        rev = annual_series(facts, TAGS["nii"]) if bank else general
     anchor = rev or annual_series(facts, TAGS["net_income"])
     ends = sorted(anchor)[-n_years:]
-    series = {k: annual_series(facts, tags) for k, tags in TAGS.items() if k != "diluted_sh"}
+    series = {k: annual_series(facts, tags) for k, tags in TAGS.items()
+              if k not in ("diluted_sh", "revenue", "revenue_gross")}
+    series["revenue"] = general
     series["diluted_sh"] = annual_series(facts, TAGS["diluted_sh"], unit="shares")
     inst = {k: instant_series(facts, tags, ends) for k, tags in INSTANT_TAGS.items()}
     years = []
@@ -378,6 +455,12 @@ def build_years(facts, n_years, bank=False):
             y[k] = s.get(e)
         if y["capex"] is not None:
             y["capex"] = abs(y["capex"])
+        # parent equity next to nothing while equity incl. NCI is real: a pre-merger shell
+        # (SW FY2022: StockholdersEquity = $107) -> take the NCI-inclusive total
+        y["equity_swapped"] = False
+        if y["equity"] is not None and y["equity_nci"] and y["equity_nci"] > 0 \
+                and abs(y["equity"]) < 0.01 * y["equity_nci"]:
+            y["equity"], y["equity_swapped"] = y["equity_nci"], True
         if y["da"] is None and y["dep_only"] is not None:
             y["da"] = y["dep_only"] + (y["amort"] or 0)
         def lease(total, nc, c):
@@ -400,21 +483,38 @@ def build_years(facts, n_years, bank=False):
             cands.append((y["debt_combined"], "DebtLongtermAndShorttermCombined"))
         if y["debt_cap_lease"] is not None:                 # e.g. MU before FY2020
             cands.append((y["debt_cap_lease"] - (y["finance_leases"] or 0), "DebtAndCapitalLeaseObligations - leases"))
+        if y["ltd_cap_lease"] is not None or y["ltd_cap_lease_c"] is not None:   # KMB, HLT, GIS
+            cands.append((max((y["ltd_cap_lease"] or 0) + (y["ltd_cap_lease_c"] or 0)
+                              - (y["finance_leases"] or 0), 0.0),
+                          "LongTermDebtAndCapitalLeaseObligations noncurrent+current - leases"))
+        if not cands and y["debt_instrument"] is not None:   # may be face value: last resort
+            cands.append((y["debt_instrument"], "DebtInstrumentCarryingAmount"))
         debt, src = max(cands) if cands else (None, "")
         short = max([v for v in (y["short_borrow"], y["comm_paper"]) if v is not None], default=None)
         if short is not None and src != "DebtLongtermAndShorttermCombined":   # combined already has it
             debt, src = (debt or 0) + short, (src + " + short-term").lstrip(" +")
         y["debt"], y["debt_source"] = debt, src
         if bank:
-            bank_fields(y)
+            bank_fields(y, track)
         years.append(y)
     return years, bool(rev)
 
 
-def bank_fields(y):
+def bank_fields(y, track="bank"):
     """Bank-track overrides on one EDGAR year: revenue, pre-tax income as op_income,
-    provisions, gross loans, common equity."""
-    y["revenue"] = (y["nii"] + y["nonint_inc"]) if None not in (y["nii"], y["nonint_inc"]) else None
+    provisions, gross loans, common equity. Financial track (Capital Markets / Credit
+    Services): revenue = RevenuesNetOfInterestExpense, else NII + noninterest income, else the
+    reported total revenue (card networks / payment companies without bank-style tags)."""
+    nii_rev = (y["nii"] + y["nonint_inc"]) if None not in (y["nii"], y["nonint_inc"]) else None
+    if track == "fin":
+        if y["rev_net_int"] is not None:
+            y["revenue"], y["revenue_source"] = y["rev_net_int"], "net revenue"
+        elif nii_rev is not None:
+            y["revenue"], y["revenue_source"] = nii_rev, "NII + noninterest income"
+        else:
+            y["revenue_source"] = "reported total revenue" if y["revenue"] is not None else ""
+    else:
+        y["revenue"] = nii_rev
     if y["pretax"] is not None:
         y["op_income"] = y["pretax"]
     elif None not in (y["net_income"], y["tax"]):
@@ -440,7 +540,7 @@ def compute(years, bank=False):
     out, notes = {}, []
     n = len(years)
     out["fiscal_years"] = n
-    out["sector_track"] = "bank" if bank else ""
+    out["sector_track"] = "bank" if bank else ""   # financial track too: the workbook keys on "bank"
     out["first_fy"] = int(years[0]["fy_end"][:4]) if n else None
     out["last_fy"] = int(years[-1]["fy_end"][:4]) if n else None
     if not n:
@@ -490,10 +590,14 @@ def compute(years, bank=False):
     # ROIC instead of ROE: buybacks can push book equity near zero or below, so ROE explodes
     # or flips sign; equity + debt stays a stable base.
     fy = [y["fy_end"][:4] for y in years]
+    swapped = [fy[i] for i, y in enumerate(years) if y.get("equity_swapped")]
+    if swapped:
+        notes.append("equity in FY" + ", FY".join(swapped) + ": StockholdersEquity below 1% of equity "
+                     "incl. NCI (pre-merger shell?), NCI-inclusive equity used")
     if bank:
         bank_metrics(years, out, notes, rev, ni, fy)
     else:
-        roic_metrics(years, out, notes, eq, ni, oi, fy, col)
+        roic_metrics(years, out, notes, eq, ni, oi, rev, fy, col)
     for i in range(1, n):                     # spin-offs / restatements break the series
         if rev[i - 1] and rev[i] is not None and rev[i - 1] > 0 and rev[i] < 0.4 * rev[i - 1]:
             notes.append(f"revenue fell {1 - rev[i] / rev[i - 1]:.0%} in FY{fy[i]}: check for a "
@@ -585,7 +689,7 @@ def cash_metrics(out, cfo, capex, rev, inv, cogs):
             out["capex_to_revenue_avg"] = rnd(mean(cc))
 
 
-def roic_metrics(years, out, notes, eq, ni, oi, fy, col):
+def roic_metrics(years, out, notes, eq, ni, oi, rev, fy, col):
     n = len(years)
     assets, debt, tax, pretax = col("assets"), col("debt"), col("tax"), col("pretax")
     bad_roe = [fy[i] for i in range(n) if eq[i] is not None and
@@ -598,7 +702,7 @@ def roic_metrics(years, out, notes, eq, ni, oi, fy, col):
     ic_fin = [e + (dbt or 0) if e is not None else None for e, dbt in zip(eq, debt)]
     ic_tot = [x + (f or 0) + (o or 0) if x is not None else None for x, f, o in zip(ic_fin, fl, ol)]
 
-    roic, skipped = [], []
+    roic, skipped, thin = [], [], []
     for i in range(n):
         if eq[i] is not None and ni[i] is not None:              # ROE kept in the raw file only
             prev = eq[i - 1] if i > 0 else None
@@ -615,12 +719,18 @@ def roic_metrics(years, out, notes, eq, ni, oi, fy, col):
         if b_tot <= 0:
             skipped.append(fy[i])
             continue
+        if rev[i] and rev[i] > 0 and b_tot < 0.05 * rev[i]:     # base too thin: ratio explodes
+            thin.append(fy[i])
+            continue
         years[i]["roic_total"] = round(nopat / b_tot, 4)
         roic.append(nopat / b_tot)
     if len(roic) >= 3:
         out["avg_roic"] = rnd(mean(roic))
     if skipped:
         notes.append("ROIC: invested capital (equity + debt) <= 0 in FY" + ", FY".join(skipped) + ", year skipped")
+    if thin:
+        notes.append("ROIC: invested capital below 5% of revenue in FY" + ", FY".join(thin) +
+                     ", year skipped (base too small for a meaningful ratio)")
     no_debt = sum(1 for i in range(n) if eq[i] is not None and debt[i] is None)
     if no_debt == n:
         notes.append("no debt found in the filings: debt counted as 0 in ROIC")
@@ -686,7 +796,11 @@ def pb_metrics(facts, years, closes, splits, bank=False):
         eq_now = (eq_now[0], eq_now[1] - (pref[1] if pref else 0))
     if cov and closes and eq_now and eq_now[1] > 0:
         as_of, shares = d(cov[-1][0]), cov[-1][1]
-        out["pb_now"] = rnd(closes[-1][1] * shares * split_factor(splits, as_of) / eq_now[1], 2)
+        pb = rnd(closes[-1][1] * shares * split_factor(splits, as_of) / eq_now[1], 2)
+        if pb > 0:
+            out["pb_now"] = pb
+        else:
+            notes.append(PB_ZERO_NOTE)
     if len(pbs) >= 4:
         out["pb_median_history"] = rnd(median(pbs), 2)
         out["pb_min_history"], out["pb_max_history"] = rnd(min(pbs), 2), rnd(max(pbs), 2)
@@ -863,7 +977,11 @@ def yahoo_process(ticker, n_years, with_prices, bank=False):
                         break
             eq_now = eq_now if eq_now is not None else years[-1].get("common_equity" if bank else "equity")
             if closes and sh_now and eq_now and eq_now > 0:
-                row["pb_now"] = rnd(closes[-1][1] * sh_now / eq_now, 2)
+                pb = rnd(closes[-1][1] * sh_now / eq_now, 2)
+                if pb > 0:
+                    row["pb_now"] = pb
+                else:
+                    notes.append(PB_ZERO_NOTE)
             if len(pbs) >= 4:
                 row["pb_median_history"] = rnd(median(pbs), 2)
                 row["pb_min_history"], row["pb_max_history"] = rnd(min(pbs), 2), rnd(max(pbs), 2)
@@ -886,6 +1004,9 @@ def yahoo_process(ticker, n_years, with_prices, bank=False):
 
 
 # ── driver ───────────────────────────────────────────────────────────────────
+INDUSTRY = {}     # ticker -> industry from fundamental_data.json, filled in main()
+
+
 def load_dotenv():
     """KEY=value lines from the repo's .env (gitignored), same rule as config.py, without
     importing config. Never overrides a variable already set in the shell."""
@@ -898,12 +1019,33 @@ def load_dotenv():
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def process(ticker, sec, cik_map, n_years, with_prices, bank=False):
+def has_yfinance():
+    try:
+        import yfinance  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def yahoo_fallback(ticker, reason, n_years, with_prices, bank):
+    """EDGAR gave nothing usable (IFRS / 20-F filers, custom revenue tags): Yahoo's statements,
+    with the EDGAR reason in the notes. Keeps the EDGAR status if Yahoo has nothing either."""
+    row = {"ticker": ticker, "fetched_at": now(), "status": reason}
+    if not has_yfinance():
+        return row, []
+    yrow, raw = yahoo_process(ticker, n_years, with_prices, bank)
+    if not yrow.get("status", "").startswith("yahoo"):
+        row["notes"] = "Yahoo fallback: " + yrow.get("status", "")
+        return row, []
+    yrow["notes"] = f"EDGAR: {reason} -> Yahoo fallback; " + (yrow.get("notes") or "")
+    return yrow, raw
+
+
+def process(ticker, sec, cik_map, n_years, with_prices, track=""):
+    bank = bool(track)
     row = {"ticker": ticker, "fetched_at": now()}
     if "." in ticker:
-        try:
-            import yfinance  # noqa: F401
-        except ImportError:
+        if not has_yfinance():
             row["status"] = "non-US: no EDGAR"
             return row, []
         return yahoo_process(ticker, n_years, with_prices, bank)
@@ -911,15 +1053,33 @@ def process(ticker, sec, cik_map, n_years, with_prices, bank=False):
     if cik is None:
         row["status"] = "not in SEC ticker list"
         return row, []
+    pre_notes = []
     facts = sec.facts(cik)
-    if not facts or "us-gaap" not in facts.get("facts", {}):
-        row["status"] = "no US-GAAP facts"
-        return row, []
-    years, has_rev = build_years(facts, n_years, bank)
+    ok_facts = bool(facts and "us-gaap" in facts.get("facts", {}))
+    if track == "fin" and ok_facts and not fin_revenue_years(facts):
+        track, bank = "", False
+        pre_notes.append(f"{INDUSTRY.get(ticker) or 'financial'} industry but no net-revenue / NII "
+                         "tags (asset-light payments): industrial track kept, ROIC not ROE")
+    years, has_rev = build_years(facts, n_years, track) if ok_facts else ([], False)
+    if not has_rev and ticker.upper() in PREDECESSOR_CIK:
+        alt_cik = PREDECESSOR_CIK[ticker.upper()]
+        alt = sec.facts(alt_cik)
+        if alt and "us-gaap" in alt.get("facts", {}):
+            alt_years, alt_rev = build_years(alt, n_years, track)
+            if alt_rev:
+                facts, years, has_rev, ok_facts = alt, alt_years, True, True
+                pre_notes.append(f"EDGAR: ticker-list CIK {cik} has no USD revenue (new holding "
+                                 f"company), predecessor CIK {alt_cik} ({alt.get('entityName', '')}) used")
+    if not ok_facts:
+        return yahoo_fallback(ticker, "no US-GAAP facts", n_years, with_prices, bank)
     if not has_rev:
-        row["status"] = "no USD revenue"
-        return row, []
+        return yahoo_fallback(ticker, "no USD revenue", n_years, with_prices, bank)
     vals, notes = compute(years, bank)
+    notes = pre_notes + notes
+    if track == "fin":
+        src = sorted({y.get("revenue_source") for y in years if y.get("revenue_source")})
+        notes = [x for x in notes if x != BANK_NOTE]
+        notes.append(FIN_NOTE.format(INDUSTRY.get(ticker) or "financial") + "; revenue = " + " / ".join(src))
     row.update(vals)
     if with_prices:
         try:
@@ -972,6 +1132,8 @@ def main(argv=None):
         tickers = sorted(json.load(open(a.src))["fundamentals"])
     fund = json.load(open(a.src))["fundamentals"]
     banks = {t for t, v in fund.items() if str(v.get("industry") or "").startswith("Banks")}
+    fins = {t for t, v in fund.items() if v.get("industry") in FIN_INDUSTRIES}
+    INDUSTRY.update({t: v.get("industry") for t, v in fund.items()})
     with_prices = not a.no_prices
     if with_prices:
         try:
@@ -996,7 +1158,8 @@ def main(argv=None):
     rows, raws, counts = dict(done), list(raw_done), {}
     for i, t in enumerate(todo, 1):
         try:
-            row, raw = process(t, sec, cik_map, a.years, with_prices, t in banks)
+            track = "bank" if t in banks else "fin" if t in fins else ""
+            row, raw = process(t, sec, cik_map, a.years, with_prices, track)
         except Exception as e:
             row, raw = {"ticker": t, "status": f"error: {type(e).__name__}: {e}"[:120],
                         "fetched_at": now()}, []
