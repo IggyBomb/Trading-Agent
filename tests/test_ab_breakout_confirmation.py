@@ -1,6 +1,6 @@
 import pandas as pd
 
-from scan_shadow_breakout import parse_trigger, decide, run_trade
+from ab_breakout_confirmation import parse_trigger, decide, run_trade
 
 
 # ---------------------------------------------------------------- parser (real reasons)

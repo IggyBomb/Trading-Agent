@@ -32,8 +32,11 @@ class TickerSignal(BaseModel):
     target: float
 
     # indicators — all required: any null here = rejected record
+    ma20: float | None = None
+    ma20_slope: float | None = None    # % change of MA20 over 5 sessions (swing trend)
     ma50: float | None = None
     ma200: float
+    ma200_slope: float | None = None   # % change of MA200 over 20 sessions (regime); needs 220 closes
     week52_high: float = Field(alias="52w_high")   # "52w_high" is not a legal Python name
     rsi: float
 

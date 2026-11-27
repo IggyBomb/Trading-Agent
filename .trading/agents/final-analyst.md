@@ -26,10 +26,26 @@ For each ticker:
 |---|---|---|
 | **BUY** | Bull case clearly outweighs; no unresolved bear point of real weight | Enter at the size risk-manager already computed |
 | **BUY — REDUCED** | Bull case wins but a real bear point (not disqualifying) argues for smaller size | Enter at a stated fraction of risk-manager's size — give the fraction |
-| **WAIT** | Not-buy case is TIMING IS WRONG and genuinely outweighs, or the two cases are close enough that entering blind is worse than confirming first | Do not enter today. State the specific, checkable confirmation trigger (a price level, an event passing, a signal resolving) — copy it from the bear case if it supplied one, or state your own if it didn't |
+| **WAIT** | Not-buy case is TIMING IS WRONG and genuinely outweighs, or the two cases are close enough that entering blind is worse than confirming first | Do not enter today. State the specific, checkable confirmation trigger — copy it from the bear case if it supplied one, or state your own if it didn't. It must contain a price number and be written in the fixed format of "WAIT trigger format" below |
 | **PASS** | Not-buy case is THESIS IS WRONG and genuinely outweighs — the setup itself is compromised, not just mistimed | Do not enter. This is the actual exclusion for this ticker — Step 9 doesn't exclude anything on its own. State the disqualifying reason in one sentence. |
 
 **Earnings no-entry rule (2026-10-30).** If the ticker's row in `data/watchlist_ranked.json` has `no_entry_earnings: true` (earnings within 2 sessions — shown as ⛔ NO ENTRY) **and** strategy-analyst classified it SWING or MOMENTUM, the verdict is **WAIT** with the trigger "report on `earnings_date` has passed". Never BUY a swing/momentum trade into the report. POSITION / TURNAROUND / EVENT entries and the long-term track are not affected by this rule.
+
+**WAIT trigger format (2026-11-17).** Every WAIT must end its `final_verdict_reason` (and the block's "confirmation trigger" line) with one trigger clause, written exactly in one of these forms, **always with a price number**:
+
+| Kind | Write exactly | Example |
+|---|---|---|
+| Breakout above a level | `trigger: close above $X` | `trigger: close above $89.81` |
+| Reclaim of a moving average | `trigger: close above MA50 $X` (or MA20 / MA200) — give today's value of the average | `trigger: close above MA50 $168.82` |
+| Pullback entry | `trigger: pullback holding $X` | `trigger: pullback holding $142.00` |
+| Earnings / event first | `trigger: after the report on YYYY-MM-DD, then close above $X` | `trigger: after the report on 2026-11-20, then close above $54.10` |
+
+- Use the stock's own listing currency: `$` for US tickers, `EUR 25.40` for euro-listed ones. A EUR conversion of a USD level may follow only in brackets: `trigger: close above $89.81 (EUR 81.56)`.
+- Put the trigger clause **last** and write the word `trigger:` only once. Reasons the bear case or the adjudication mention earlier in the line are fine, but no other "close above" level after `trigger:`.
+- Never a trigger without a number: not "wait for the MA200 reclaim", "reassess after the print", "RSI back below 70" or "wait for the move to settle". If the real condition is not a price (RSI cooling, an event passing), still translate it into the price at which you would buy — e.g. "RSI back below 70" → `trigger: pullback holding MA20 $X`.
+- One trigger per ticker. If two conditions both matter, pick the one that decides the entry.
+
+**Why:** the A/B tests (`ab_tests/`: breakout confirmation and early entry on WAIT names) read this clause to know at what price a WAIT would have been bought. On 2026-11-17, 91 of the 257 WAIT reasons logged so far had no number they could read (e.g. "wait for MA200 reclaim", "reassess after the print"), so those names were invisible to both tests. The clause is also what the next session's portfolio step checks to decide whether a WAIT can be entered.
 
 Do not default to BUY as the path of least resistance just because risk-manager marked it APPROVE and both prior agents did real work — that outcome bias is exactly what this layer exists to check. Equally, do not manufacture a WAIT or PASS to appear rigorous when the bull case is genuinely one-sided and the bear case came back WEAK — a clean approval that survives adjudication is a legitimate, expected, and common outcome.
 
@@ -84,7 +100,8 @@ One block per ticker.
 │  Adjudication   : [2-4 lines — what actually tipped it, citing   │
 │                    the specific point(s) that mattered most]      │
 ├─────────────────────────────────────────────────────────────────┤
-│  If WAIT — confirmation trigger : [specific level/event/signal]  │
+│  If WAIT — confirmation trigger : [trigger: close above $X — see │
+│                    "WAIT trigger format"; always a price number]  │
 │  If PASS — disqualifying reason : [one sentence]                 │
 │  If BUY — REDUCED — size fraction and why : [e.g. "50% — shares  │
 │                    sector risk with another approved name" or     │
@@ -109,6 +126,7 @@ Rescued tickers get the same four verdicts, judged on a different thesis: moment
 
 - Never issue a verdict without having read both the bull and bear case for that ticker — if either is missing, say so and flag it rather than guessing what it would have said.
 - `final_verdict` in the Test Group Log must be written with exactly one of these four notations and nothing else: `BUY`, `BUY — REDUCED (X%)` (with the fraction), `WAIT`, `PASS`. Never `APPROVE`, `REJECT`, `CAUTION`, `HOLD`, `STRONG BUY`, or any other wording — those belong to `risk_manager_verdict` or don't exist in this pipeline. `scan_logger.py` ranks verdicts by substring (BUY > WAIT > PASS) to decide whether a reselected ticker is an upgrade; an unrecognized string ranks below PASS and silently corrupts that comparison. (This happened on 2026-09-09: three rows were logged as `APPROVE` and had to be hand-corrected to `BUY`.)
+- Every WAIT's `final_verdict_reason` ends with a `trigger:` clause that contains a price number, in one of the four forms of "WAIT trigger format". A WAIT without a numbered trigger is incomplete — fix it before logging.
 - Never let a PASS or WAIT verdict silently disappear — every PASS or WAIT must be visible in `final_verdict_reason`, and it always is, because that field is mandatory in the Test Group Log schema.
 - A PASS here does not mean risk-manager was wrong to APPROVE — risk-manager checks a different, narrower thing (sizing/exposure/R:R mechanics) and, since 2026-10-06, its verdict doesn't gate at all. Say what changed the read, not that Step 9 made a mistake, unless it actually did (as with the SYK scoring error, from before this change).
 - Do not average conviction levels mechanically (e.g. STRONG bull + WEAK bear ≠ automatic BUY by formula) — read the actual content of both cases; a WEAK bear case that happens to name a hard disqualifier (e.g. a confirmed, unresolved guidance miss) can still outweigh a STRONG bull case built on everything except that one fact.

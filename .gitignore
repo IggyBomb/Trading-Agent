@@ -7,6 +7,8 @@
 .env
 # cert bundles / any private key
 *.pem
+# Google service account key for the Sheets export
+secrets/
 
 # ─────────────────────────────────────────────────────────────────────────────
 # REAL ACCOUNT & TRADE STATE — personal financial data, must stay out of git.

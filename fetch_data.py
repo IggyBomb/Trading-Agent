@@ -336,6 +336,18 @@ def sma(closes, period):
     return round(float(np.mean(closes[-period:])), 4)
 
 
+# Slope of an SMA in % over `lookback` sessions: today's SMA vs the SMA
+# `lookback` closes ago (added 2026-11-19). Positive = the average is rising.
+# ma20_slope (5d) = swing trend; ma200_slope (20d) = long-term regime.
+# None if there is not enough history for both averages.
+def sma_slope(closes, period, lookback):
+    now  = sma(closes, period)
+    then = sma(closes[:-lookback], period) if len(closes) > lookback else None
+    if now is None or then is None or then == 0:
+        return None
+    return round((now - then) / then * 100, 2)
+
+
 # Momentum oscillator (0–100), consumed by watchlist_ranker.score_technical().
 def rsi(closes, period=14):
     """RSI (0-100) over `period` days. Simple-average variant (SMA of gains/losses) —
@@ -684,8 +696,11 @@ def process_ticker(ticker, hist):
         "entry":            price,
         "stop":             stop,
         "target":           target,
+        "ma20":             sma(closes, 20),
+        "ma20_slope":       sma_slope(closes, 20, 5),
         "ma50":             sma(closes, 50),
         "ma200":            sma(closes, 200),
+        "ma200_slope":      sma_slope(closes, 200, 20),
         "52w_high":         week52_high(highs),
         "rsi":              rsi(closes, 14),
         "rr":               round((target - price) / (price - stop), 2) if price > stop else None,

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from scan_shadow_exit import replay, path_facts
+from ab_exit_giveback import replay, path_facts
 
 
 def bars(rows, start="2026-11-05"):

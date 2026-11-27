@@ -57,15 +57,19 @@ For each ticker assess:
 
 ## Step 4 — Rank and output
 
+Run `python3 scan_step1_4.py` — it does Steps 2 and 4 mechanically, attaches the
+`watchlist_ranker.py` composite score to every row, and prints the quality pool.
+
 Sort order:
-1. CONFIRMED setups — by f_score descending
+1. CONFIRMED setups — by composite score descending (f_score as tie-break)
 2. CAUTION setups — by volume_ratio descending
 
 Output format (one line per ticker):
 
-TICKER | Setup | Entry | Stop | Target | Tech | F-Score | Rating | Flag
+TICKER | Setup | Entry | Stop | Target | Tech | Composite | F-Score | Rating | Flag
 
 - Tech = High / Medium
+- Composite = 0–100 `watchlist_ranker.py` score (45% tech / 25% fund / 20% alt / 10% volatility + regime penalty)
 - F-Score = 0–100 (-- if unavailable)
 - Rating = Undervalued / Fair / Overvalued (-- if unavailable)
 - Flag = CONFIRMED / CAUTION / (blank if no fundamental data)
@@ -100,8 +104,17 @@ next to every one of them rather than used as a filter.
 **Quality pool** (the only tickers that go through Steps 5–12 — this is what keeps research
 volume bounded now that the R:R gate no longer does):
 - every **High conviction** CONFIRMED ticker, plus
-- the **top 20 Medium conviction** CONFIRMED tickers by f_score (descending) — all of them
-  if fewer than 20.
+- the **top 20 Medium conviction** CONFIRMED tickers by **composite score** (descending) —
+  all of them if fewer than 20.
+
+Use the `quality_pool` list in `scan_step1_4_output.json` (also printed as the `QUALITY POOL`
+line) exactly as written — don't re-rank by hand.
+
+Changed 2026-11-17 (user decision): the Medium slots were ranked by f_score until then. A
+replay of 9 Oct–2 Nov showed the f_score cut-off kept the weaker names (10-day forward: top 20
+by f_score −1.9% vs the cut Medium names +2.6%) and dropped steady runners such as GEHC for
+11 days running; the f_score logged at the time had no edge either (corr with outcome −0.15).
+High-f_score names in that window were often "Undervalued" cyclicals at peak earnings.
 
 Every other CONFIRMED ticker stops after Step 4 (ranked table only).
 
@@ -117,20 +130,20 @@ History: 2026-09-14 the gate moved from `rr >= 1.5` to `target_atr >= 1.5` (stop
 2x ATR); 2026-10-06 to `target_atr >= 2.4` (stop 3.2x ATR, RR_RATIO 0.75); 2026-10-07 removed
 as a gate entirely, kept as the flag above.
 
-## Step 5 — Market Researcher (mandatory for HIGH conviction CONFIRMED + top 20 Medium conviction CONFIRMED)
+## Step 5 — Market Researcher (mandatory for HIGH conviction CONFIRMED + top 20 Medium conviction CONFIRMED by composite)
 
 For every **CONFIRMED** ticker flagged **HIGH conviction** in Step 4, invoke `market-researcher.md` immediately.
 Do not skip this step — it is not optional for High conviction CONFIRMED names.
 
 For **Medium conviction CONFIRMED** tickers: invoke `market-researcher.md` for the **top 20
-by f_score** (descending) — mandatory, not optional, for that subset (the quality pool above).
+by composite score** (descending) — mandatory, not optional, for that subset (the quality pool above).
 If fewer than 20 Medium CONFIRMED tickers exist that day, research all of them.
 
 Any other Medium conviction CONFIRMED ticker (outside that top 20): market-researcher remains
 optional — call it only if a specific catalyst or risk
 event (e.g. earnings within the lookahead window) warrants it. A ticker researched under
 this optional path is not part of the Test Group Log population (see after Step 9) unless
-it also independently qualifies via High conviction or top-10-by-f_score.
+it also independently qualifies via High conviction or the top 20 by composite score.
 
 Rationale: bounds Step 5's daily research volume to a predictable ~15 tickers (High
 conviction is typically small, plus 10 Medium) rather than scaling with the full CONFIRMED
@@ -291,7 +304,7 @@ performance can be compared against the quality pool.
 ## Test Group Log — write the JSON file
 
 After Step 12 completes for every ticker in the Step 5 research population (all High
-conviction CONFIRMED + the top 20 Medium conviction CONFIRMED by f_score) **and Step 12b
+conviction CONFIRMED + the top 20 Medium conviction CONFIRMED by composite score) **and Step 12b
 completes for the rescued top 10**, write the results to `data/scan_test_group.json`
 using the Write tool — quality-pool rows under `candidates`, rescued rows under
 `rescued_candidates`, in the same file.
@@ -389,7 +402,8 @@ a key):
 
 Field notes:
 - `conviction` doubles as the selection reason under this rule — "High" means it qualified
-  via the mandatory-High path, "Medium" means it qualified via top-20-by-f_score. The only
+  via the mandatory-High path, "Medium" means it qualified via top-20-by-composite (by
+  f_score before 2026-11-17). The only
   other path into this file is Step 12b's `rescued_candidates`: a Medium-conviction ticker
   researched only because of the optional catalyst clause in Step 5 does not go in this log
   unless it also independently made the top 20.
@@ -437,6 +451,10 @@ Field notes:
 - `final_verdict_reason`: Step 12's one-line adjudication (why the verdict landed where it
   did); `null` alongside a `null` `final_verdict`. Never leave this blank when
   `final_verdict` is set — a BUY still gets a one-line "why," not just PASS/WAIT.
+  For a WAIT the reason must end with a `trigger:` clause that has a price number, e.g.
+  `trigger: close above $89.81` or `trigger: close above MA50 $168.82` (all four forms in
+  `final-analyst.md` → "WAIT trigger format"; added 2026-11-17). The A/B tests in `ab_tests/`
+  read that clause; a WAIT without a number is invisible to them.
 - `research_summary`: 1–2 sentences, the key market-researcher finding for that ticker.
 - `target`: always write the pipeline's own target. `scan_logger.py` stores it as
   `target_pipeline` and tracks the row against `max(target, entry + 1.2 × (entry − stop))`
