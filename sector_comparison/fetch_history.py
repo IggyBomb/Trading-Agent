@@ -21,7 +21,11 @@ Coverage
   Only US-GAAP filers with values in USD. Tickers with an exchange suffix (.L .DE .PA .MI .AS ...)
   get status "non-US: no EDGAR" and no values; IFRS filers get "no US-GAAP facts".
   Fiscal years are anchored on the revenue facts of 10-K filings (duration 340-380 days). When a
-  later 10-K restates a year, the latest filing wins. TTM is not used: "last" = last fiscal year.
+  later 10-K restates a year, the latest filing wins. Fiscal-year ends less than 60 days apart
+  are one year (52/53-week drift: CIEN 2018-10-31 / 2018-11-03): the latest filing is kept.
+  Ends 60-300 days apart are overlapping 12-month periods around a fiscal-year change (KDP,
+  LHX): the end off the current fiscal-year convention is dropped. Both noted.
+  TTM is not used: "last" = last fiscal year.
 
 Per ticker, over the last --years fiscal years (default 10):
   fiscal_years, first_fy, last_fy      how much history was found (FY = calendar year of the FY end)
@@ -40,9 +44,11 @@ Per ticker, over the last --years fiscal years (default 10):
   avg_net_income_mn                    mean net income over the window, USD millions
   avg_fcf_mn                           mean (operating cash flow - capex), USD millions
   avg_ebitda_minus_capex_mn            mean (operating income + D&A - capex), USD millions. A year's
-                                       D&A above (positive) revenue AND above 10x the median D&A of the other
-                                       years is a scale error in the filing (COHR FY2023: 681.7 bn
-                                       on 5.2 bn revenue) and is treated as missing (noted)
+                                       D&A above 10x (positive) revenue AND above 10x the median D&A
+                                       of the other years is a scale error in the filing (COHR
+                                       FY2023: 681.7 bn on 5.2 bn revenue, 132x) and is treated as
+                                       missing (noted); D&A merely above revenue can be real (ASTS
+                                       FY2024: new satellites)
   avg / min / max / last_op_margin     operating income / revenue
   op_margin_pct_own_history            share of the earlier years with a lower margin than the last
                                        year (ties count half): 1.0 = highest margin of the window
@@ -243,6 +249,13 @@ FIN_NOTE = ("financial track ({}): ROE used, no ROIC / FCF (client funding and b
 # statement yet; when that CIK has no USD revenue, the operating predecessor is tried.
 PREDECESSOR_CIK = {"XOM": 34088}   # ExxonMobil Holdings Corp (2115436) -> Exxon Mobil Corp
 
+# Fiscal-year ends closer than FY_DRIFT_DAYS are one year under two dates (52/53-week drift:
+# CIEN, ONTO, 2-3 days): the latest filing wins. Ends closer than FY_OVERLAP_DAYS come from a
+# fiscal-year change with overlapping 12-month periods (KDP: Keurig Sep years inside DPS calendar
+# years; LHX: Jun -> Dec): the end off the current convention is dropped. Real consecutive years
+# are 336+ days apart (ABF.L Sep -> Aug change).
+FY_DRIFT_DAYS, FY_OVERLAP_DAYS = 60, 300
+
 PB_ZERO_NOTE = "pb_now <= 0 left empty: cover share count looks partial (multi-class share counts?)"
 
 FIELDS = ["ticker", "status", "fiscal_years", "first_fy", "last_fy", "revenue_last_mn",
@@ -406,6 +419,53 @@ def fin_revenue_years(facts):
     return out
 
 
+def filed_by_end(facts, tags):
+    """{fy_end: latest filing date} over the 10-K facts of about one year of `tags`."""
+    out = {}
+    for tag in tags:
+        for e in _entries(facts, tag, "USD"):
+            if e.get("form") not in ANNUAL_FORMS or not e.get("start") or not e.get("end"):
+                continue
+            if 340 <= (d(e["end"]) - d(e["start"])).days <= 380:
+                k = e["end"][:10]
+                out[k] = max(out.get(k, ""), e.get("filed", ""))
+    return out
+
+
+def merge_close_ends(ends, filed):
+    """Sorted fiscal-year ends with duplicates removed. Returns (ends, [(dropped, kept, why)]).
+    1. ends < FY_DRIFT_DAYS apart are one year (52/53-week drift): the latest filing wins,
+       the later end on a tie.
+    2. ends < FY_OVERLAP_DAYS apart are overlapping 12-month periods around a fiscal-year
+       change: the end whose calendar position is further from the last fiscal-year end
+       (the current convention) is dropped, so the old convention's years go, not a year."""
+    out, merged = [], []
+    for e in sorted(ends):
+        if out and (d(e) - d(out[-1])).days < FY_DRIFT_DAYS:
+            prev = out[-1]
+            keep = e if filed.get(e, "") >= filed.get(prev, "") else prev
+            merged.append((prev if keep == e else e, keep, "52/53-week drift"))
+            out[-1] = keep
+        else:
+            out.append(e)
+    if out:
+        last = d(out[-1]).timetuple().tm_yday
+        def off(x):                           # circular distance from the current FY-end position
+            k = abs(d(x).timetuple().tm_yday - last)
+            return min(k, 365 - k)
+        i = 0
+        while i < len(out) - 1:
+            a, b = out[i], out[i + 1]
+            if (d(b) - d(a)).days < FY_OVERLAP_DAYS:
+                drop, keep = (a, b) if off(a) >= off(b) else (b, a)
+                merged.append((drop, keep, "fiscal-year change"))
+                out.remove(drop)
+                i = max(i - 1, 0)
+            else:
+                i += 1
+    return out, merged
+
+
 def instant_series(facts, tags, ends, unit="USD", tol_days=10):
     """{fy_end: value} for balance-sheet facts dated within tol_days of each fiscal-year end."""
     out = {}
@@ -473,7 +533,11 @@ def build_years(facts, n_years, track=""):
     else:
         rev = annual_series(facts, TAGS["nii"]) if bank else general
     anchor = rev or annual_series(facts, TAGS["net_income"])
-    ends = sorted(anchor)[-n_years:]
+    filed = filed_by_end(facts, [t for k in ("revenue", "revenue_gross", "revenue_lease", "rev_net_int",
+                                             "nii", "nonint_inc", "net_income") for t in TAGS[k]])
+    all_ends, merged = merge_close_ends(anchor, filed)   # before the window: 10 distinct years
+    ends = all_ends[-n_years:]
+    merged = [m for m in merged if m[1] in ends or m[0] > ends[0]] if ends else []
     series = {k: annual_series(facts, tags) for k, tags in TAGS.items()
               if k not in ("diluted_sh", "revenue", "revenue_gross", "revenue_lease")}
     series["revenue"] = general
@@ -530,7 +594,7 @@ def build_years(facts, n_years, track=""):
         if bank:
             bank_fields(y, track)
         years.append(y)
-    return years, bool(rev)
+    return years, bool(rev), merged
 
 
 def bank_fields(y, track="bank"):
@@ -586,13 +650,13 @@ def compute(years, bank=False):
     da_bad = []                                # scale errors in the filing (COHR FY2023: 681.7 bn)
     for i, a in enumerate(da):
         others = [x for j, x in enumerate(da) if j != i and x is not None]
-        if a is not None and rev[i] and rev[i] > 0 and a > rev[i] and others and a > 10 * median(others):
+        if a is not None and rev[i] and rev[i] > 0 and a > 10 * rev[i] and others and a > 10 * median(others):
             da_bad.append(i)
     for i in da_bad:
         years[i]["da"] = da[i] = None
     if da_bad:
         notes.append("D&A in FY" + ", FY".join(years[i]["fy_end"][:4] for i in da_bad) +
-                     " above revenue and 10x the median of the other years (scale error in the "
+                     " above 10x revenue and 10x the median of the other years (scale error in the "
                      "filing?): treated as missing")
     cogs, eq, inv = col("cogs"), col("equity"), col("inventory")
     checks = ((("op_income", "pre-tax income"), ("equity", "equity"), ("provisions", "provisions"),
@@ -1123,14 +1187,14 @@ def process(ticker, sec, cik_map, n_years, with_prices, track=""):
         track, bank = "", False
         pre_notes.append(f"{INDUSTRY.get(ticker) or 'financial'} industry but no net-revenue / NII "
                          "tags (asset-light payments): industrial track kept, ROIC not ROE")
-    years, has_rev = build_years(facts, n_years, track) if ok_facts else ([], False)
+    years, has_rev, merged = build_years(facts, n_years, track) if ok_facts else ([], False, [])
     if not has_rev and ticker.upper() in PREDECESSOR_CIK:
         alt_cik = PREDECESSOR_CIK[ticker.upper()]
         alt = sec.facts(alt_cik)
         if alt and "us-gaap" in alt.get("facts", {}):
-            alt_years, alt_rev = build_years(alt, n_years, track)
+            alt_years, alt_rev, alt_merged = build_years(alt, n_years, track)
             if alt_rev:
-                facts, years, has_rev, ok_facts = alt, alt_years, True, True
+                facts, years, has_rev, ok_facts, merged = alt, alt_years, True, True, alt_merged
                 pre_notes.append(f"EDGAR: ticker-list CIK {cik} has no USD revenue (new holding "
                                  f"company), predecessor CIK {alt_cik} ({alt.get('entityName', '')}) used")
     if not ok_facts:
@@ -1138,6 +1202,9 @@ def process(ticker, sec, cik_map, n_years, with_prices, track=""):
     if not has_rev:
         return yahoo_fallback(ticker, "no USD revenue", n_years, with_prices, bank)
     vals, notes = compute(years, bank)
+    if merged:
+        pre_notes.append("overlapping fiscal-year ends: " + ", ".join(
+            f"{a} dropped for {b} ({why})" for a, b, why in merged))
     notes = pre_notes + notes
     if track == "fin":
         src = sorted({y.get("revenue_source") for y in years if y.get("revenue_source")})
