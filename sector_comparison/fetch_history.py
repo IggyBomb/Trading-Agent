@@ -28,12 +28,21 @@ Per ticker, over the last --years fiscal years (default 10):
   revenue_last_mn                      revenue of the last fiscal year, USD millions. Per year the
                                        LARGEST of Revenues, RevenueFromContract...ExcludingAssessedTax,
                                        SalesRevenueNet, SalesRevenueGoodsNet, RevenuesNetOfInterest-
-                                       Expense ("Revenues" can be a sub-total: GIS JV revenue); the
-                                       excise-gross ...IncludingAssessedTax only if none exists
+                                       Expense, RegulatedAndUnregulatedOperatingRevenue (utilities:
+                                       DTE) ("Revenues" can be a sub-total: GIS JV revenue); the
+                                       excise-gross ...IncludingAssessedTax only if none exists; then
+                                       the REIT rent tags OperatingLeaseLeaseIncome, OperatingLeases-
+                                       IncomeStatementLeaseRevenue, RealEstateRevenueNet where larger
+                                       (CPT), only in years that already have a value: non-REIT
+                                       lessor income (WYNN, CPRT, DTE, MPC) adds no year and does
+                                       not block the excise-gross fallback
   revenue_cagr                         (revenue last / revenue first) ^ (1 / (years - 1)) - 1
   avg_net_income_mn                    mean net income over the window, USD millions
   avg_fcf_mn                           mean (operating cash flow - capex), USD millions
-  avg_ebitda_minus_capex_mn            mean (operating income + D&A - capex), USD millions
+  avg_ebitda_minus_capex_mn            mean (operating income + D&A - capex), USD millions. A year's
+                                       D&A above (positive) revenue AND above 10x the median D&A of the other
+                                       years is a scale error in the filing (COHR FY2023: 681.7 bn
+                                       on 5.2 bn revenue) and is treated as missing (noted)
   avg / min / max / last_op_margin     operating income / revenue
   op_margin_pct_own_history            share of the earlier years with a lower margin than the last
                                        year (ties count half): 1.0 = highest margin of the window
@@ -46,7 +55,9 @@ Per ticker, over the last --years fiscal years (default 10):
                                        lease liabilities (finance + operating; operating leases are
                                        on the balance sheet only from 2019, ASC 842), average of
                                        start and end of year; years with invested capital <= 0 or
-                                       < 5% of revenue are skipped (noted). Equity: when
+                                       < 2% of total assets are skipped (noted; not a revenue test:
+                                       drug distributors such as MCK / CAH / COR run negative working
+                                       capital, invested capital 1-3% of revenue). Equity: when
                                        StockholdersEquity < 1% of equity incl. NCI (pre-merger shell,
                                        SW FY2022) the NCI-inclusive total is used. Financial debt =
                                        the largest of LongTermDebt,
@@ -62,6 +73,15 @@ Per ticker, over the last --years fiscal years (default 10):
                                        can push book equity near zero or below (e.g. STX), which makes
                                        ROE explode or flip sign. The notes say in which years ROE
                                        would not have been meaningful (equity <= 0 or < 5% of assets).
+                                       avg_roic is the MEAN: every year counts and one-off charges
+                                       are real costs, so it is the right figure for a full cycle
+  roic_median                          median yearly ROIC (bank track: ROE): the normal year, ignores
+                                       both extremes (e.g. a cyclical at its peak)
+  roic_trimmed                         mean without the best and the worst year (5+ years): drops one
+                                       single event but keeps repeated troughs
+                                       Notes flag when the three tell different stories: last 3 years
+                                       10+ points from the median (returns have changed), or mean 5+
+                                       points above / below the median (high / low years)
   avg_fcf_margin                       mean (operating cash flow - capex) / revenue
   revenue_vs_trend                     last revenue vs the log-linear trend of the window
                                        (0.25 = 25% above trend); needs 4+ years
@@ -145,8 +165,15 @@ ALL_FORMS = {"10-K", "10-K/A", "10-Q", "10-Q/A"}
 # contract revenue); the excise-gross tag in "revenue_gross" only when none of them exists.
 TAGS = {
     "revenue":    ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-                   "SalesRevenueNet", "SalesRevenueGoodsNet", "RevenuesNetOfInterestExpense"],
+                   "SalesRevenueNet", "SalesRevenueGoodsNet", "RevenuesNetOfInterestExpense",
+                   "RegulatedAndUnregulatedOperatingRevenue"],     # utilities (DTE from FY2018)
     "revenue_gross": ["RevenueFromContractWithCustomerIncludingAssessedTax"],
+    # REITs: rent is lease income, not contract revenue (CPT: ~8 mn of contract revenue vs
+    # ~1.5 bn of lease income). Competes in the largest-of only in years that already have a
+    # revenue value: non-REITs tag small lessor income too (WYNN, CPRT, DTE, MPC: 17-270 mn),
+    # which must neither block the excise-gross fallback nor add lease-only years
+    "revenue_lease": ["OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue",
+                      "RealEstateRevenueNet"],
     # financial track (Capital Markets / Credit Services): net revenue as reported
     "rev_net_int": ["RevenuesNetOfInterestExpense"],
     "op_income":  ["OperatingIncomeLoss"],
@@ -227,7 +254,7 @@ FIELDS = ["ticker", "status", "fiscal_years", "first_fy", "last_fy", "revenue_la
           "pb_now", "pb_median_history", "pb_min_history", "pb_max_history",
           "pb_pct_own_history", "fetched_at", "notes",
           "cost_of_risk_avg", "cost_of_risk_max", "cost_of_risk_last", "efficiency_ratio_avg",
-          "sector_track"]
+          "sector_track", "roic_median", "roic_trimmed"]
 RAW_FIELDS = ["ticker", "fy_end", "revenue", "op_income", "net_income", "da", "cfo", "capex",
               "cogs", "equity", "assets", "debt", "debt_source", "finance_leases", "operating_leases",
               "ic_financial", "ic_total", "tax_rate", "nopat", "roe", "roic_financial", "roic_total",
@@ -344,7 +371,9 @@ def annual_series(facts, tags, unit="USD"):
 
 def revenue_series(facts):
     """{fy_end: (value, tag)}: per fiscal year the largest of TAGS["revenue"] (latest filing
-    within each tag); the excise-gross tag only for years where none of them has a value."""
+    within each tag); the excise-gross tag only for years where none of them has a value; then
+    the REIT lease tags (TAGS["revenue_lease"]) win where they are larger, in years that
+    already have a value (they never add a year)."""
     out = {}
     for tag in TAGS["revenue"]:
         for k, (v, _) in annual_series(facts, [tag]).items():
@@ -352,6 +381,10 @@ def revenue_series(facts):
                 out[k] = (v, tag)
     for k, c in annual_series(facts, TAGS["revenue_gross"]).items():
         out.setdefault(k, c)
+    for tag in TAGS["revenue_lease"]:
+        for k, (v, _) in annual_series(facts, [tag]).items():
+            if k in out and v > out[k][0]:
+                out[k] = (v, tag)
     return out
 
 
@@ -442,7 +475,7 @@ def build_years(facts, n_years, track=""):
     anchor = rev or annual_series(facts, TAGS["net_income"])
     ends = sorted(anchor)[-n_years:]
     series = {k: annual_series(facts, tags) for k, tags in TAGS.items()
-              if k not in ("diluted_sh", "revenue", "revenue_gross")}
+              if k not in ("diluted_sh", "revenue", "revenue_gross", "revenue_lease")}
     series["revenue"] = general
     series["diluted_sh"] = annual_series(facts, TAGS["diluted_sh"], unit="shares")
     inst = {k: instant_series(facts, tags, ends) for k, tags in INSTANT_TAGS.items()}
@@ -550,6 +583,17 @@ def compute(years, bank=False):
         return [y.get(k) for y in years]
 
     rev, oi, ni, da, cfo, capex = (col(k) for k in ("revenue", "op_income", "net_income", "da", "cfo", "capex"))
+    da_bad = []                                # scale errors in the filing (COHR FY2023: 681.7 bn)
+    for i, a in enumerate(da):
+        others = [x for j, x in enumerate(da) if j != i and x is not None]
+        if a is not None and rev[i] and rev[i] > 0 and a > rev[i] and others and a > 10 * median(others):
+            da_bad.append(i)
+    for i in da_bad:
+        years[i]["da"] = da[i] = None
+    if da_bad:
+        notes.append("D&A in FY" + ", FY".join(years[i]["fy_end"][:4] for i in da_bad) +
+                     " above revenue and 10x the median of the other years (scale error in the "
+                     "filing?): treated as missing")
     cogs, eq, inv = col("cogs"), col("equity"), col("inventory")
     checks = ((("op_income", "pre-tax income"), ("equity", "equity"), ("provisions", "provisions"),
                ("gross_loans", "loans"), ("nonint_exp", "noninterest expense")) if bank else
@@ -626,6 +670,27 @@ def avg_base(vals, i):
     return (vals[i] + prev) / 2 if (prev is not None and prev > 0 and vals[i] > 0) else vals[i]
 
 
+def return_stats(vals, label, out, notes):
+    """Mean, median and trimmed mean of yearly returns; each answers a different question
+    (see docstring). Adds a note when they tell different stories."""
+    if len(vals) < 3:
+        return
+    mn, md = mean(vals), median(vals)
+    out["avg_roic"], out["roic_median"] = rnd(mn), rnd(md)
+    if len(vals) >= 5:
+        out["roic_trimmed"] = rnd(mean(sorted(vals)[1:-1]))
+    last3 = mean(vals[-3:])
+    if abs(last3 - md) >= 0.10:
+        notes.append(f"{label}: last 3 years {last3:.0%} vs median {md:.0%}: returns have changed "
+                     "(new business or cycle extreme), 10-year figures lag, compare with the snapshot")
+    elif mn - md >= 0.05:
+        notes.append(f"{label}: mean {mn:.0%} above median {md:.0%}: high years lift it; "
+                     "median = normal year, trimmed if it is one single year")
+    elif md - mn >= 0.05:
+        notes.append(f"{label}: mean {mn:.0%} below median {md:.0%}: low years drag it; "
+                     "trimmed if it is one single event, mean if troughs repeat (real costs)")
+
+
 def bank_metrics(years, out, notes, rev, ni, fy):
     """Bank track: ROE on common equity (in avg_roic), cost of risk, efficiency ratio."""
     n = len(years)
@@ -639,8 +704,7 @@ def bank_metrics(years, out, notes, rev, ni, fy):
         if base > 0:
             years[i]["roe"] = round(nic[i] / base, 4)
             roe.append(nic[i] / base)
-    if len(roe) >= 3:
-        out["avg_roic"] = rnd(mean(roe))
+    return_stats(roe, "ROE", out, notes)
     notes.append(BANK_NOTE)
     if all(y.get("preferred") is None for y in years):
         notes.append("no preferred stock found: common equity = total equity")
@@ -719,17 +783,16 @@ def roic_metrics(years, out, notes, eq, ni, oi, rev, fy, col):
         if b_tot <= 0:
             skipped.append(fy[i])
             continue
-        if rev[i] and rev[i] > 0 and b_tot < 0.05 * rev[i]:     # base too thin: ratio explodes
+        if assets[i] and assets[i] > 0 and b_tot < 0.02 * assets[i]:   # base too thin: ratio explodes
             thin.append(fy[i])
             continue
         years[i]["roic_total"] = round(nopat / b_tot, 4)
         roic.append(nopat / b_tot)
-    if len(roic) >= 3:
-        out["avg_roic"] = rnd(mean(roic))
+    return_stats(roic, "ROIC", out, notes)
     if skipped:
         notes.append("ROIC: invested capital (equity + debt) <= 0 in FY" + ", FY".join(skipped) + ", year skipped")
     if thin:
-        notes.append("ROIC: invested capital below 5% of revenue in FY" + ", FY".join(thin) +
+        notes.append("ROIC: invested capital below 2% of total assets in FY" + ", FY".join(thin) +
                      ", year skipped (base too small for a meaningful ratio)")
     no_debt = sum(1 for i in range(n) if eq[i] is not None and debt[i] is None)
     if no_debt == n:
