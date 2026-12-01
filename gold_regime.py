@@ -152,6 +152,22 @@ def classify(real_yield, y2, dxy, gld, gdx) -> dict:
     }
 
 
+# Added 2026-12-01. macro_regime_classifier's DEFLATION rows favour "Gold" from
+# the textbook matrix (growth and inflation falling -> rate cuts -> real yields
+# fall). This script measures that channel directly (real yield, dollar, GLD
+# trend), so on gold it has the last word. Its own regime flag is unchanged.
+def gold_guard_favored(favored: list, gold: dict) -> tuple[list, str | None]:
+    """Drops "Gold" from a favored-sector list while the gold regime is HEADWIND.
+    `gold` is data/gold_regime.json as loaded by watchlist_ranker.load_gold_regime():
+    {} when missing or stale, which changes nothing (fail-closed, as in the ranker).
+    Returns (favored, reason or None)."""
+    if not gold or gold.get("regime") != "HEADWIND" or "Gold" not in favored:
+        return favored, None
+    notes = "; ".join(gold.get("notes") or [])
+    return ([s for s in favored if s != "Gold"],
+            "Gold dropped: gold regime HEADWIND" + (f" ({notes})" if notes else ""))
+
+
 def main():
     start = (datetime.today() - timedelta(days=FETCH_DAYS)).strftime("%Y-%m-%d")
     print("\n  Fetching gold-regime inputs...")

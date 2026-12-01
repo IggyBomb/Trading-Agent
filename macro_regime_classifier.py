@@ -33,7 +33,9 @@ OUTPUT_PATH = "./data/macro_regime.json"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import MINSKY_HY_OAS_TIGHT, MINSKY_REAL_YIELD_JUMP, MINSKY_DEBT_GDP_PCTILE  # noqa: E402
 from config import INFLATION_HIGH_CPI_YOY  # noqa: E402
-from gold_regime import fetch_fred  # noqa: E402  (public FRED CSV, no key)
+from gold_regime import fetch_fred, gold_guard_favored  # noqa: E402  (public FRED CSV, no key)
+from config import GOLD_REGIME_PATH, GOLD_REGIME_MAX_AGE_HOURS  # noqa: E402
+from watchlist_ranker import load_gold_regime  # noqa: E402  (same freshness rule as the ranker)
 
 # FRED series for minsky_score(): series id -> start date. Debt/GDP needs the
 # long history for its percentile; the daily ones only need ~3 months.
@@ -443,6 +445,8 @@ def main():
     cpi_yoy, cpi_month                = fetch_cpi_yoy()
     regime, favored_sectors, regime_override = apply_inflation_level_guard(
         regime, favored_sectors, growth_state, inflation_state, cpi_yoy)
+    favored_sectors, gold_override    = gold_guard_favored(
+        favored_sectors, load_gold_regime(GOLD_REGIME_PATH, GOLD_REGIME_MAX_AGE_HOURS))
     inflation_level = ("UNKNOWN" if cpi_yoy is None
                        else "HIGH" if cpi_yoy >= INFLATION_HIGH_CPI_YOY else "NORMAL")
     minsky_pts, minsky_checks         = minsky_score(data, fetch_minsky_fred())
@@ -468,6 +472,8 @@ def main():
     if regime_override:
         print(f"  ⚠ LEVEL GUARD: {regime_override}")
     print(f"  Favoured:   {', '.join(favored_sectors)}")
+    if gold_override:
+        print(f"  ⚠ GOLD GUARD: {gold_override}")
     if contradicted:
         print(f"  ⚠ SECTOR CROSS-CHECK: {len(contradicted)} favoured sector(s) contradicted by actual price action")
         for c in contradicted:
@@ -533,6 +539,7 @@ def main():
         "cpi_yoy":         cpi_yoy,
         "cpi_month":       cpi_month,
         "regime_override": regime_override,
+        "gold_override":   gold_override,
         "favored_sectors": favored_sectors,
         "sector_cross_check": sector_check,
         "minsky_score":    minsky_pts,

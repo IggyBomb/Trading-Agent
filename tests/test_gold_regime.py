@@ -91,3 +91,44 @@ def test_stale_file_ignored(tmp_path):
     assert wr.load_gold_regime(str(p), 36) == {}
     p.write_text(json.dumps({"generated_at": datetime.now(timezone.utc).isoformat(), "adjustment": -10}))
     assert wr.load_gold_regime(str(p), 36)["adjustment"] == -10
+
+
+# -- gold guard on macro_regime_classifier's favored list (2026-12-01) --------
+DEFLATION = ["Bonds (TLT)", "Gold", "Defensives", "Cash"]
+HEADWIND = {"regime": "HEADWIND", "adjustment": -10,
+            "notes": ["10Y real yield +53bp over 3M", "dollar +4.9% over 3M, above MA50"]}
+
+
+def test_gold_guard_headwind_drops_gold_keeps_order():
+    favored, reason = gr.gold_guard_favored(DEFLATION, HEADWIND)
+    assert favored == ["Bonds (TLT)", "Defensives", "Cash"]
+    assert reason.startswith("Gold dropped: gold regime HEADWIND")
+    assert "real yield" in reason
+
+
+def test_gold_guard_leaves_input_list_untouched():
+    favored = list(DEFLATION)
+    gr.gold_guard_favored(favored, HEADWIND)
+    assert favored == DEFLATION
+
+
+def test_gold_guard_neutral_or_tailwind_keeps_gold():
+    for regime in ("NEUTRAL", "TAILWIND"):
+        assert gr.gold_guard_favored(DEFLATION, {"regime": regime}) == (DEFLATION, None)
+
+
+def test_gold_guard_missing_or_stale_file_changes_nothing():
+    assert gr.gold_guard_favored(DEFLATION, {}) == (DEFLATION, None)
+
+
+def test_gold_guard_no_gold_in_list():
+    goldilocks = ["Technology", "Growth", "Broad equities"]
+    assert gr.gold_guard_favored(goldilocks, HEADWIND) == (goldilocks, None)
+
+
+def test_gold_guard_reads_stale_file_as_empty(tmp_path):
+    old = (datetime.now(timezone.utc) - timedelta(hours=48)).isoformat()
+    p = tmp_path / "gold_regime.json"
+    p.write_text(json.dumps({**HEADWIND, "generated_at": old}))
+    gold = wr.load_gold_regime(str(p), 36)
+    assert gr.gold_guard_favored(DEFLATION, gold) == (DEFLATION, None)
