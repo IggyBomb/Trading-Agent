@@ -111,10 +111,11 @@ run_step "alt_data        " "pipeline/alt_data.py" "CATALYST"
 
 echo ""
 echo "── SUPPORT"
+# gold_regime before macro_regime: the classifier reads gold_regime.json (gold guard)
+run_step "gold_regime     " "pipeline/gold_regime.py" "SUPPORT"
 run_step "macro_regime    " "pipeline/macro_regime_classifier.py" "SUPPORT"
 run_step "macro_fred      " "pipeline/macro_data_fred.py" "SUPPORT"
 run_step "sector_rotation " "pipeline/sector_rotation.py" "SUPPORT"
-run_step "gold_regime     " "pipeline/gold_regime.py" "SUPPORT"
 run_step "watchlist_ranker" "pipeline/watchlist_ranker.py" "SUPPORT"
 run_step "rescue_bw      " "pipeline/rescue_bw.py" "SUPPORT"
 
