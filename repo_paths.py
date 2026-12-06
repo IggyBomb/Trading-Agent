@@ -19,7 +19,7 @@ They still import each other by bare name (`from watchlist_ranker import ...`,
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # repo root
     import repo_paths  # noqa: E402,F401
 
-and scripts in other folders (ab_tests, universe_log, research, dashboard, tests) import this
+and scripts in other folders (ab_tests, universe_log, research, UI/dashboard, tests) import this
 module after putting the repo root on the path. The folders go right after the root, before
 the installed packages, as the root itself was before the move.
 

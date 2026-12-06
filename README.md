@@ -44,7 +44,7 @@ python universe_log/universe_log.py report
 | `long_term_analysis/` | Long-term workflow: pre-screen, models; `reports/` holds every deep dive | `pre_screen.py` |
 | `research/` | Score-panel regressions | `build_score_panel.py`, `run_regressions.py` |
 | `publishing/` | Market-outlook publishing with a compliance guard | `publish.py` |
-| `dashboard/` | Local web dashboard | `server.py` |
+| `UI/` | Local web dashboard (`UI/dashboard/`) + React UI kit (`UI.zip`) | `dashboard/server.py` |
 | `No financial Advice/` | Disclaimer text used by the agents and publishing | `disclaimer.py` |
 | `tests/` | `python -m pytest tests` | |
 
