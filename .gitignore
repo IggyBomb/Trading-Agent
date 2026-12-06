@@ -20,6 +20,8 @@ logs/*
 !logs/.gitkeep
 # personal trading session notes
 sessions/
+# PDF reports on your own portfolio_human positions (added 2026-12-06)
+portfolio_human/reports/
 
 # ─────────────────────────────────────────────────────────────────────────────
 # GENERATED DATA — rebuilt by run_pipeline.sh, not source. Keep folder, drop contents.
@@ -30,6 +32,9 @@ data/*
 !data/watchlist.txt
 # quant system is source code (quant.db stays out: it lives in data/, not data/quant/)
 !data/quant/
+# scan outputs in the repo root, rewritten by every /scan (untracked 2026-12-06)
+scan_step1_4_output.json
+scan_short_screen_output.json
 
 # ─────────────────────────────────────────────────────────────────────────────
 # MACHINE-SPECIFIC / TOOLING — recreated locally, not portable.

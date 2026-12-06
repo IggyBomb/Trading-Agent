@@ -93,7 +93,7 @@ CONVICTION_FILTER = {"High", "Medium"}  # tickers passed to fundamental + alt da
 # -- Fundamental refresh cadence ----------------------------------------------
 # Fundamentals (FCF, income, PE, revenue growth) move at earnings pace, not
 # daily -- re-scoring the same ticker every scan wastes yfinance calls for no
-# fresher signal. fundamental_agent.py now scores the FULL valid universe
+# fresher signal. pipeline/fundamental_agent.py now scores the FULL valid universe
 # (not just CONVICTION_FILTER tickers), but re-fetches a given ticker only
 # once its cached score is older than this many days; everything still-fresh
 # is carried over unchanged from the previous run's fundamental_data.json.
@@ -104,15 +104,15 @@ FUNDAMENTAL_MAX_AGE_DAYS    = 7
 FUNDAMENTAL_MAX_NEW_PER_RUN = 400
 
 # -- Alt-data refresh cadence -------------------------------------------------
-# Same problem as fundamental_agent.py, worse multiplier: alt_data.py makes
+# Same problem as pipeline/fundamental_agent.py, worse multiplier: pipeline/alt_data.py makes
 # ~4-5 network calls per ticker (2 of them Finnhub, which is both rate-limited
-# AND the free-tier source), not 1. alt_data.py now scores the FULL valid
+# AND the free-tier source), not 1. pipeline/alt_data.py now scores the FULL valid
 # universe (not just CONVICTION_FILTER tickers), via the same staleness-cache
 # pattern. TTL is shorter than fundamentals' because insider/MSPR filings are
 # the fastest-moving SCORED signal here (~3d); news sentiment is technically
 # daily but gets stale along with everything else in this single-TTL version
 # -- true per-signal TTLs would need the 5 fetches decoupled, not done yet
-# (see the TODO left in alt_data.py 2026-09-20).
+# (see the TODO left in pipeline/alt_data.py 2026-09-20).
 ALT_DATA_MAX_AGE_DAYS    = 3
 # Lower cap than FUNDAMENTAL_MAX_NEW_PER_RUN on purpose -- same reasoning,
 # more expensive per ticker (4-5 calls vs 1), so fewer new fetches per run.
@@ -174,7 +174,7 @@ GAP_VOL_MULT             = 2.5
 GAP_HOLD_SESSIONS        = 10   # = SR_WINDOW: label lasts while the gap bar sits in the S/R window
 GAP_EARNINGS_WINDOW_DAYS = 1    # report on the gap day or the session before (after-close reports)
 
-# -- Gold regime (gold_regime.py -> watchlist_ranker.regime_penalty) -- 2026-10-30
+# -- Gold regime (pipeline/gold_regime.py -> watchlist_ranker.regime_penalty) -- 2026-10-30
 # Only for yfinance industries in GOLD_INDUSTRIES. Gold has no cash flow: its
 # opportunity cost is the REAL yield, and it is priced in dollars. Rising real
 # yields or a strengthening dollar = headwind, but only once gold's own trend
@@ -191,12 +191,12 @@ GOLD_REGIME_MAX_AGE_HOURS = 36    # older file = ignored (neutral)
 
 # -- Composite score weights (watchlist_ranker.composite) --------------------
 # Single source of truth: edit here, not inside composite(), and every
-# consumer (watchlist_ranker.py's main rank, rescue_bw.py's Rescued_BW, or
+# consumer (pipeline/watchlist_ranker.py's main rank, pipeline/rescue_bw.py's Rescued_BW, or
 # anything else built on build_scored_universe() later) picks it up.
 # Must sum to 1.0 -- composite() doesn't re-normalize for you.
 COMPOSITE_WEIGHTS = {"tech": 0.45, "fund": 0.25, "alt": 0.20, "volatility": 0.10}
 
-# Rescued_BW uses its own split (rescue_bw.py only, never watchlist_ranker.py's
+# Rescued_BW uses its own split (pipeline/rescue_bw.py only, never pipeline/watchlist_ranker.py's
 # main rank): heavier on technical/momentum, lighter on fundamentals, since
 # these are specifically the tickers whose composite score DIDN'T make the
 # main cut -- for a ticker in an early bubble-watch stage, how it's actually
@@ -230,8 +230,17 @@ TRADES_PATH          = str(LOGS_DIR / "trades.jsonl")
 BACKTEST_PATH        = str(DATA_DIR / "backtest_results.json")
 SCAN_CANDIDATES_PATH = str(LOGS_DIR / "scan_candidates.jsonl")
 SCAN_BACKTEST_PATH   = str(DATA_DIR / "scan_backtest_results.json")
+SCAN_TEST_GROUP_PATH = str(DATA_DIR / "scan_test_group.json")
 
-# scan_tracking.db table that scan_logger.py writes and scan_daily_update.py
+# Daily history (added 2026-12-06): the files above keep their fixed names because every
+# script reads them there, but each run also saves a dated copy that is never overwritten
+# (common_utils.save_daily_copy): <name>_<YYYY-MM-DD>.json, a second run the same day gets
+# _<HHMM> added. data/ is gitignored, so none of this goes to git.
+MARKET_DATA_HISTORY_DIR     = DATA_DIR / "market_data_history"
+FUNDAMENTAL_HISTORY_DIR     = DATA_DIR / "fundamental_data_history"
+SCAN_TEST_GROUP_HISTORY_DIR = DATA_DIR / "scan_test_group_history"
+
+# scan_tracking.db table that scan/scan_logger.py writes and scan/scan_daily_update.py
 # tracks. scan_test_group is the frozen pre-bubble-watch table (old tracking
 # rules); everything from the bubble-watch rescue onward goes here, with a
 # selection_group column (HIGH / MEDIUM_POOL / BUBBLE_RESCUED) to compare groups.

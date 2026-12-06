@@ -28,9 +28,9 @@ If a portfolio screenshot is provided, extract all position data from it directl
 ### 2. Portfolio Exposure
 - Count current open positions
 - Flag if already at or above 15 concurrent positions (RISK.md) — note this ticker would need a slot to open, which isn't this agent's call
-- Check sector concentration: flag if this would be a 3rd position in the same sector
+- No limit on positions per sector (removed 2026-12-05, user decision) — never flag or reject for sector count
 - Check correlation: if highly correlated with an existing position (same sector, same beta direction), flag it — doubling up on correlated risk is effectively oversizing
-- These flags are structural risk facts (concentration/correlation), not a verdict on the setup's quality — don't let a CAUTION/REJECT driven only by this check read as "this trade is bad." The 2026-10-08 benchmark found EXPOSURE-flagged trades as the best-performing cohort in the system (+4.94 pts vs S&P, n=5) — though that sample overlaps heavily with a single Energy-sector rally the same report flags as a confound. Treat this as "don't auto-penalize a good setup for being correlated," not as "the concentration cap is proven safe to raise." The 15-position cap and sector-count check stay as written above.
+- These flags are structural risk facts (concentration/correlation), not a verdict on the setup's quality — don't let a CAUTION/REJECT driven only by this check read as "this trade is bad." The 2026-10-08 benchmark found EXPOSURE-flagged trades as the best-performing cohort in the system (+4.94 pts vs S&P, n=5) — though that sample overlaps heavily with a single Energy-sector rally the same report flags as a confound. Treat this as "don't auto-penalize a good setup for being correlated." Since 2026-12-05 (user decision) the cap is 15 positions and there is no per-sector limit; the correlation flag remains.
 
 ### 3. R:R Ratio
 - R:R = (target - entry) / (entry - stop)
@@ -59,7 +59,7 @@ If a portfolio screenshot is provided, extract all position data from it directl
 **VERDICT: APPROVE / CAUTION / REJECT** — a flag only, for quick scanning in the ranked list. It never removes the ticker from Steps 10–12 or from what you show the user: every CONFIRMED ticker proceeds regardless of this label (changed 2026-10-06 — it used to gate; it no longer does).
 
 - **APPROVE**: all six checks below come back OK — nothing to flag.
-- **CAUTION**: one or more checks produced a WARNING/MARGINAL-type finding (size near tier max, sector concentration, correlated exposure, R:R marginal, stop unusually wide) — worth a second look, not disqualifying.
+- **CAUTION**: one or more checks produced a WARNING/MARGINAL-type finding (size near tier max, correlated exposure, R:R marginal, stop unusually wide) — worth a second look, not disqualifying.
 - **REJECT**: one or more checks produced a blocking-type finding (missing stop, daily drawdown limit already hit, R:R below the RISK.md floor, an OVERSIZE violation) — mechanically this can't be sized as proposed, but the ticker itself still appears in the list and still goes to Steps 10–12. Treat REJECT as "fix the mechanics before sizing it" information for Steps 10–12 to use, not as "remove this ticker."
 
 - Position Size: [OK / WARNING / FAIL] — [detail, incl. recommended tier/size]

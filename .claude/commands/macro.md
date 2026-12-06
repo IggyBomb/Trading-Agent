@@ -6,7 +6,7 @@ Runs the macro-analyst agent on demand and produces the full Macro Research Repo
 This is the only place `macro-analyst.md` gets invoked today — there was no dedicated
 command for it before, so whether the bubble watch verdict was ever persisted to
 `data/bubble_watch.json` depended on whether someone happened to ask for a macro
-report in the right words. `watchlist_ranker.py`'s crowded-sector penalty (see
+report in the right words. `pipeline/watchlist_ranker.py`'s crowded-sector penalty (see
 `regime_penalty()`) is gated on that file being fresh, so running `/macro` is now a
 prerequisite for that gate ever firing, not optional background colour.
 
@@ -33,7 +33,7 @@ with `[EST]` or `[carried fwd]`.
 
 If `data/sector_rotation.json` is more than ~24h old, note it explicitly — it's the
 one feed that directly affects whether the bubble-watch entries this run produces
-will actually line up with `watchlist_ranker.py`'s own crowded-sector check (same
+will actually line up with `pipeline/watchlist_ranker.py`'s own crowded-sector check (same
 file, same staleness window that matters there).
 
 ## Step 1 — Load inputs
@@ -70,7 +70,7 @@ After writing it, read it back and print a one-line confirmation:
 ```
 
 If the Write tool call fails for any reason, say so explicitly — do not let the
-report complete silently without this file, since `watchlist_ranker.py`'s gate is
+report complete silently without this file, since `pipeline/watchlist_ranker.py`'s gate is
 fail-closed and a missing file means "no penalty ever fires," indistinguishable
 from "nothing is in a bubble" unless this confirmation line is there to tell them
 apart.
@@ -79,7 +79,7 @@ apart.
 
 End with:
 ```
-Run `python3 watchlist_ranker.py` to see today's bubble watch reflected in the
+Run `python3 pipeline/watchlist_ranker.py` to see today's bubble watch reflected in the
 crowded-sector penalty (data/bubble_watch.json is now <N minutes> old).
 ```
 
@@ -88,7 +88,7 @@ crowded-sector penalty (data/bubble_watch.json is now <N minutes> old).
 ## Rules
 
 - `/macro` only ever produces the report and `bubble_watch.json` — it never screens
-  or ranks tickers itself (that's `/scan` and `watchlist_ranker.py`).
+  or ranks tickers itself (that's `/scan` and `pipeline/watchlist_ranker.py`).
 - If `/macro` is run earlier in the same session, `/scan`'s Step 13 (short-screener,
   conditional on Directional Bias) and Step 11's Kindleberger-driven SHORT BIAS
   override should use that run's verdict rather than asking the question again.

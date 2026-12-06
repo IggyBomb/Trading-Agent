@@ -68,6 +68,15 @@ COLUMNS OF THE TABLE portfolio_human
     stop, target        the system's levels -- shown for reference, NEVER applied here
     system_close_date   the system's closing date -- reference only
 
+  The pick's stretch risk label (copied from the tracker by sync, since 2026-12-04):
+    stretch_label             CALM / STOCK / SECTOR / BOTH at the scan date
+                              (STOCK = stock up more than 8% in 20 sessions,
+                               SECTOR = its sector ETF beat the S&P by more than 4 pts)
+    stretch_risk              1 = BOTH + Undervalued rating: high stretch risk (⚠ in `show`)
+    stretch_own20_pct         the stock's 20-session return, %
+    stretch_sector_rs20_pts   the sector ETF minus the S&P over the same 20 sessions, pts
+  A label only: it never changes or closes a position.
+
   Your position:
     entry_date, entry_price   start as the scan's; change them with set-entry
     entry_source              SYSTEM (scan price) or MANUAL (your own fill; * in `show`)

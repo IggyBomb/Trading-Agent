@@ -74,7 +74,7 @@ Monitor and cross-reference activity across all tiers. Never rely on a single in
 
 ## Data Sources
 
-**Wired in (2026-10-27):** `python3 institutional_data.py TICKERS...` → `data/institutional.json`.
+**Wired in (2026-10-27):** `python3 pipeline/institutional_data.py TICKERS...` → `data/institutional.json`.
 Read it before scoring: it already applies this file's rubric, the 13F lag adjustment, the
 2-elevated-weeks dark pool rule and the options-corroboration rule, and marks each component
 OK / PROXY / UNAVAILABLE. ETF flow is a relative-strength PROXY (no free flow feed); dry powder

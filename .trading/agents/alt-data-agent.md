@@ -12,9 +12,9 @@ Runs after `market-researcher.md` and before `strategy-analyst.md`. Strategy ana
 
 ## Inputs
 
-Read `./data/alt_data.json` produced by `alt_data.py`.
+Read `./data/alt_data.json` produced by `pipeline/alt_data.py`.
 
-If the file is missing or stale (>24 hours old): flag it and instruct the user to run `python3 alt_data.py`.
+If the file is missing or stale (>24 hours old): flag it and instruct the user to run `python3 pipeline/alt_data.py`.
 
 ---
 

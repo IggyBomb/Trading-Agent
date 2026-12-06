@@ -44,6 +44,10 @@ CREATE TABLE IF NOT EXISTS {TABLE} (
     strategy_type      TEXT,
     sector             TEXT,
     final_verdict      TEXT,
+    stretch_label      TEXT,     -- CALM / STOCK / SECTOR / BOTH (copied from the tracker)
+    stretch_risk       INTEGER,  -- 1 = BOTH + Undervalued (HIGH STRETCH RISK)
+    stretch_own20_pct  REAL,     -- stock return over the 20 sessions before the scan, %
+    stretch_sector_rs20_pts REAL, -- sector ETF minus S&P over the same 20 sessions, pts
     system_entry       REAL,     -- the scan's entry price
     stop               REAL,     -- the system's stop (for reference only, never applied here)
     target             REAL,     -- the system's target (reference only)
@@ -82,10 +86,22 @@ def now():
     return datetime.now().isoformat(timespec="seconds")
 
 
+# stretch risk label of the pick (2026-12-04), copied from the tracker by sync
+STRETCH_COLUMNS = [("stretch_label", "TEXT"), ("stretch_risk", "INTEGER"),
+                   ("stretch_own20_pct", "REAL"), ("stretch_sector_rs20_pts", "REAL")]
+# plain words for `show` (the table keeps the short codes)
+STRETCH_WORDS = {"CALM": "no big run-up", "STOCK": "stock ran up",
+                 "SECTOR": "sector ran up", "BOTH": "stock+sector ran up"}
+
+
 def open_db(path=DB_PATH):
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.execute(SCHEMA)
+    have = {r[1] for r in conn.execute(f"PRAGMA table_info({TABLE})")}
+    for col, typ in STRETCH_COLUMNS:          # older tables: add the columns at the end
+        if col not in have:
+            conn.execute(f"ALTER TABLE {TABLE} ADD COLUMN {col} {typ}")
     return conn
 
 
@@ -196,6 +212,20 @@ def copy_new_buys(conn):
     return added
 
 
+def copy_stretch(conn):
+    """Fill the stretch columns from the tracker for rows that don't have them yet.
+    Does nothing if the tracker has no stretch columns."""
+    names = [c for c, _ in STRETCH_COLUMNS]
+    have = {r[1] for r in conn.execute(f"PRAGMA table_info({SOURCE_TABLE})")}
+    if not set(names) <= have:
+        return
+    sets = ", ".join(f"{c} = (SELECT t.{c} FROM {SOURCE_TABLE} t "
+                     f"WHERE t.scan_date = {TABLE}.scan_date AND t.ticker = {TABLE}.ticker)"
+                     for c in names)
+    conn.execute(f"UPDATE {TABLE} SET {sets} WHERE stretch_label IS NULL")
+    conn.commit()
+
+
 def copy_system_results(conn):
     """Copy the system's own outcome for the same pick, so the two can be compared."""
     rows = conn.execute(f"""
@@ -230,6 +260,7 @@ def sync(conn, fetch=download):
     added = copy_new_buys(conn)
     for d, t, status in added:
         log.info("added %s %s (%s)", d, t, status)
+    copy_stretch(conn)
     copy_system_results(conn)
     n = refresh_prices(conn, fetch)
     log.info("sync done: %d new BUY(s), %d row(s) re-priced", len(added), n)
@@ -342,14 +373,16 @@ def show(conn, fetch=download):
         print(f"\n{status} ({len(part)})")
         if not part:
             continue
-        print(f"  {'id':>3} {'ticker':<8} {'entry day':<10} {'entry':<22} "
+        print(f"  {'id':>3} {'ticker':<8} {'run-up before buy':<32} {'entry day':<10} {'entry':<22} "
               f"{'last' if status == 'OPEN' else 'exit':<22} {'return':>8} {'S&P':>8} {'vs S&P':>8}   system")
         for r in part:
             px = r["last_price"] if status == "OPEN" else r["exit_price"]
             sysres = (f"{r['system_outcome']} {r['system_pct']:+.2f}%" if r["system_outcome"]
                       else "still open")
             entry_mark = "*" if r["entry_source"] == "MANUAL" else " "
-            print(f"  {r['id']:>3} {r['ticker']:<8} {r['entry_date']:<10} "
+            stretch = (STRETCH_WORDS.get(r["stretch_label"], "-")
+                       + (" ⚠ HIGH RISK" if r["stretch_risk"] == 1 else ""))
+            print(f"  {r['id']:>3} {r['ticker']:<8} {stretch:<32} {r['entry_date']:<10} "
                   f"{money(r['ticker'], r['entry_price'], eurusd) + entry_mark:<22} "
                   f"{money(r['ticker'], px, eurusd):<22} {pct(r['pct'])} {pct(r['sp500_pct'])} "
                   f"{pct(r['vs_sp500_pts'])}   {sysres}")
@@ -369,6 +402,9 @@ def show(conn, fetch=download):
                 print(f"  you vs the system's rules on the same {len(both)} pick(s): "
                       f"{h:+.2f}% vs {s:+.2f}% per position")
     print("\n  * = your own entry price (set-entry). Prices unadjusted; dividends not included.")
+    print("  run-up before buy: stock up more than 8% in the 20 days before the scan, and/or its sector")
+    print("  more than 4 pts ahead of the S&P. ⚠ HIGH RISK = both ran up and the stock was rated cheap")
+    print("  (Undervalued) -- the group that lost most often in the review.")
 
 
 # ---------------------------------------------------------------- main

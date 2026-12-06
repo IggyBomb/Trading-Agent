@@ -278,7 +278,7 @@ def from_trades_jsonl(path: Union[str, Path], *,
     if not path.exists():
         raise ComplianceError(
             f"{path} does not exist. In Trading-Agent this file is created on "
-            f"the first trade_logger.py entry, so 'missing' means 'nothing has "
+            f"the first trades/trade_logger.py entry, so 'missing' means 'nothing has "
             f"been logged' — never 'no positions held'. Refusing to build a "
             f"position disclosure from it."
         )

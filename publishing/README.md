@@ -8,7 +8,7 @@ Questa cartella è **staccata** dal resto di Trading-Agent.
   giornale operazioni in `../logs/trades.jsonl`.
 
 Il tuo sistema di trading personale continua a funzionare esattamente come prima.
-`sentiment_agent.py`, `fundamental_agent.py`, `No financial Advice/disclaimer.py`
+`pipeline/sentiment_agent.py`, `pipeline/fundamental_agent.py`, `No financial Advice/disclaimer.py`
 e tutti i file in `.trading/agents/` non sono stati toccati.
 
 ## Perché esiste

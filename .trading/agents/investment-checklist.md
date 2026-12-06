@@ -1,6 +1,6 @@
 # Investment Checklist — 86 checks
 
-Source: `checklist di investimento e analisi.docx` (user's own checklist, repo root).
+Source: `docs/checklist di investimento e analisi.docx` (user's own checklist, repo root).
 Used by `long-term-analyst.md` Deep-Dive Mode, Step 13 (Investment Checklist
 Scorecard) — a side scorecard, never a gate on the verdict.
 

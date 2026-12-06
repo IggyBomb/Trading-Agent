@@ -24,7 +24,7 @@ writing — a review built on stale data is worse than a late one:
 
 There is no `publish.py data TICKER` equivalent for this type — read the three
 JSON files directly, or run the three private-track scripts fresh
-(`sentiment_agent.py`, `macro_regime_classifier.py`, `sector_rotation.py`)
+(`pipeline/sentiment_agent.py`, `pipeline/macro_regime_classifier.py`, `pipeline/sector_rotation.py`)
 before drafting.
 
 **Never read** `../logs/trades.jsonl` for content, same reason as

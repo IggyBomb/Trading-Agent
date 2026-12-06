@@ -47,6 +47,57 @@ For each ticker:
 
 **Why:** the A/B tests (`ab_tests/`: breakout confirmation and early entry on WAIT names) read this clause to know at what price a WAIT would have been bought. On 2026-11-17, 91 of the 257 WAIT reasons logged so far had no number they could read (e.g. "wait for MA200 reclaim", "reassess after the print"), so those names were invisible to both tests. The clause is also what the next session's portfolio step checks to decide whether a WAIT can be entered.
 
+**Breakout volume rule (2026-12-03).** Whenever the setup is a breakout, or your Adjudication calls the move a breakout, a new high or a trigger met, state the breakout-day volume in plain numbers. This applies to every verdict.
+
+- Give the volume as a multiple of **both** the 20-session and the 50-session average, then a label:
+
+  | Label | Volume |
+  |---|---|
+  | STRONG | ≥ 1.5× |
+  | MEDIUM | 0.8–1.5× |
+  | WEAK | < 0.8× |
+
+  If the two averages give different labels (often because post-earnings days inflate the 20-day), say so and say which one you trust.
+- Measure it on the breakout day itself. If that day is today and it is a US name, the bar is incomplete at scan time (about 25% of the day is done at 16:00 Irish). Write it as `partial day`, never as a final ratio.
+- Only a STRONG breakout may be called "confirmed". A MEDIUM or WEAK one must be called `unconfirmed breakout` in the Adjudication and in `final_verdict_reason`.
+- Put it in `final_verdict_reason` in this form: `breakout vol 1.47× 20d / 1.62× 50d (STRONG)`. For a WAIT, put it **before** the `trigger:` clause. Never put it inside the clause.
+- This rule is about stating the volume; it is not a gate. Weak volume does not on its own force WAIT or PASS. Test 2 (`ab_tests/ab_breakout_confirmation.py`) is still measuring whether a volume-confirmation rule helps.
+
+**Why:** APP was bought on 2026-12-01 as a breakout. Its breakout-day volume was only 0.84× the 20-day and 1.02× the 50-day average, but the verdict never said so. It failed two days later.
+
+**Stretch risk label (2026-12-04).** For every BUY and BUY — REDUCED, and for every WAIT, measure how far the stock and its sector have already run. Then label the pick with one of these:
+
+| Code (stored) | Write it as | Condition |
+|---|---|---|
+| CALM | No big run-up | neither has run up |
+| STOCK | Stock ran up | only the stock: up more than **+8%** over the last 20 sessions |
+| SECTOR | Sector ran up | only the sector: its sector ETF beat the S&P 500 by more than **+4 points** over the same 20 sessions |
+| BOTH | Stock and sector ran up | both |
+
+Everything a person reads uses the plain words in the middle column, never the bare code. The code is only what the database stores.
+
+- **Compute it, don't estimate it.** Use the same definition as Test 1, so the labels line up with the review data. It uses closes strictly before the scan date, and the US SPDR sector ETF from `SECTOR_ETF` vs `^GSPC`, also for EU names:
+
+  ```python
+  import sys; sys.path.insert(0, "ab_tests")
+  import yfinance as yf
+  from ab_exit_giveback import extended_flag, stretch_type, SECTOR_ETF
+  def stretch(ticker, sector, scan_date):
+      syms = [ticker, "^GSPC"] + ([SECTOR_ETF[sector]] if sector in SECTOR_ETF else [])
+      px = {s: yf.Ticker(s).history(period="6mo").tz_localize(None) for s in syms}
+      own20, rs, _ = extended_flag(px, ticker, sector, scan_date)
+      return own20, rs, stretch_type(own20, rs)
+  ```
+
+  For example, `stretch("APP", "Communication Services", "2026-12-01")` returns `(78.95, 12.47, "BOTH")`.
+- **Write it in `final_verdict_reason`** in this form: `run-up before buy: Stock and sector ran up (stock +79% in 20 days, sector +12.5 pts ahead of the S&P)`. For a WAIT, put it **before** the `trigger:` clause.
+- **When the label is BOTH and the rating is Undervalued, add `⚠ HIGH RISK: ran up + rated cheap`** and say why: the in-sample result for that group was 18 picks, 17% win rate, −6.1% average. A rating looks cheap right after an earnings jump, even when the price has already run. Also show this warning on the displayed Verdict line, e.g. `Verdict : BUY — REDUCED (50%) ⚠ HIGH RISK: ran up + rated cheap`. Never write it into `final_verdict` itself; that field keeps the four notations.
+- **BOTH with a Fair rating** gets the label only, without the warning. In sample that group was close to normal: 52% win rate, +0.7%.
+- **Stored in the database:** `scan/scan_logger.py` recomputes the label with the same function when it logs the scan and writes it to `scan_tracking_bubble_watch` (`stretch_own20_pct`, `stretch_sector_rs20_pts`, `stretch_label`, `stretch_risk`). You may also put these four fields in `scan_test_group.json`; they are used only if the prices can't be fetched at log time.
+- **This is a risk label, not a gate (user decision, 2026-12-04).** A stretch label never by itself turns a BUY into WAIT or PASS, and never cuts the size. Name it in the Adjudication so the reader sees the risk; the decision stays on the bull and bear case.
+
+**Why:** APP on 2026-12-01 was BOTH and Undervalued (stock +79% in 20 days, Communication Services +12.5 points vs the S&P, rating 70.3). It was sold on 2026-12-04 at −9.2% after a failed breakout. The verdict never showed that it sat in the worst group of the 2026-11-17 pattern review.
+
 Do not default to BUY as the path of least resistance just because risk-manager marked it APPROVE and both prior agents did real work — that outcome bias is exactly what this layer exists to check. Equally, do not manufacture a WAIT or PASS to appear rigorous when the bull case is genuinely one-sided and the bear case came back WEAK — a clean approval that survives adjudication is a legitimate, expected, and common outcome.
 
 ## Strategy-aware trend reading (2026-11-07)
@@ -76,7 +127,7 @@ Verdicts:
 
 ## Interaction with the Test Group Log
 
-The Test Group Log (`data/scan_test_group.json` → `scan_logger.py` → `data/scan_tracking.db`) records **both** verdicts, never collapses them into one:
+The Test Group Log (`data/scan_test_group.json` → `scan/scan_logger.py` → `data/scan_tracking.db`) records **both** verdicts, never collapses them into one:
 
 - `risk_manager_verdict` stays exactly what Step 9 produced (`APPROVE` / `CAUTION` / `REJECT`) — the raw, advisory read, kept for audit alongside your verdict, even when you override a REJECT.
 - `final_verdict` (BUY / BUY — REDUCED / WAIT / PASS) is your verdict — the one that actually governs whether the ticker gets traded.
@@ -96,6 +147,13 @@ One block per ticker.
 ├─────────────────────────────────────────────────────────────────┤
 │  Bull case      : [conviction] — [one-line summary]              │
 │  Bear case      : [conviction, flavor] — [one-line summary]      │
+│  Breakout vol   : [breakouts only — e.g. 1.47× 20d / 1.62× 50d   │
+│                    (STRONG), or "partial day"; else "n/a"]        │
+│  Run-up         : [No big run-up / Stock ran up / Sector ran up /│
+│                    Stock and sector ran up — stock +X% in 20     │
+│                    days, sector +Y pts vs S&P; add ⚠ HIGH RISK:   │
+│                    ran up + rated cheap if                       │
+│                    both ran up + rated Undervalued]              │
 ├─────────────────────────────────────────────────────────────────┤
 │  Adjudication   : [2-4 lines — what actually tipped it, citing   │
 │                    the specific point(s) that mattered most]      │
@@ -125,12 +183,14 @@ Rescued tickers get the same four verdicts, judged on a different thesis: moment
 ## Inviolable Rules
 
 - Never issue a verdict without having read both the bull and bear case for that ticker — if either is missing, say so and flag it rather than guessing what it would have said.
-- `final_verdict` in the Test Group Log must be written with exactly one of these four notations and nothing else: `BUY`, `BUY — REDUCED (X%)` (with the fraction), `WAIT`, `PASS`. Never `APPROVE`, `REJECT`, `CAUTION`, `HOLD`, `STRONG BUY`, or any other wording — those belong to `risk_manager_verdict` or don't exist in this pipeline. `scan_logger.py` ranks verdicts by substring (BUY > WAIT > PASS) to decide whether a reselected ticker is an upgrade; an unrecognized string ranks below PASS and silently corrupts that comparison. (This happened on 2026-09-09: three rows were logged as `APPROVE` and had to be hand-corrected to `BUY`.)
+- `final_verdict` in the Test Group Log must be written with exactly one of these four notations and nothing else: `BUY`, `BUY — REDUCED (X%)` (with the fraction), `WAIT`, `PASS`. Never `APPROVE`, `REJECT`, `CAUTION`, `HOLD`, `STRONG BUY`, or any other wording — those belong to `risk_manager_verdict` or don't exist in this pipeline. `scan/scan_logger.py` ranks verdicts by substring (BUY > WAIT > PASS) to decide whether a reselected ticker is an upgrade; an unrecognized string ranks below PASS and silently corrupts that comparison. (This happened on 2026-09-09: three rows were logged as `APPROVE` and had to be hand-corrected to `BUY`.)
 - Every WAIT's `final_verdict_reason` ends with a `trigger:` clause that contains a price number, in one of the four forms of "WAIT trigger format". A WAIT without a numbered trigger is incomplete — fix it before logging.
+- Every breakout verdict states its breakout-day volume vs the 20d and 50d averages with a STRONG / MEDIUM / WEAK label (see "Breakout volume rule"). Never call a MEDIUM or WEAK breakout "confirmed".
+- Every BUY / BUY — REDUCED / WAIT carries a computed run-up label in plain words (No big run-up / Stock ran up / Sector ran up / Stock and sector ran up), and Stock and sector ran up + Undervalued carries `⚠ HIGH RISK: ran up + rated cheap`. It is a visible risk label only: never a reason by itself to WAIT, PASS or reduce size (see "Stretch risk label").
 - Never let a PASS or WAIT verdict silently disappear — every PASS or WAIT must be visible in `final_verdict_reason`, and it always is, because that field is mandatory in the Test Group Log schema.
 - A PASS here does not mean risk-manager was wrong to APPROVE — risk-manager checks a different, narrower thing (sizing/exposure/R:R mechanics) and, since 2026-10-06, its verdict doesn't gate at all. Say what changed the read, not that Step 9 made a mistake, unless it actually did (as with the SYK scoring error, from before this change).
 - Do not average conviction levels mechanically (e.g. STRONG bull + WEAK bear ≠ automatic BUY by formula) — read the actual content of both cases; a WEAK bear case that happens to name a hard disqualifier (e.g. a confirmed, unresolved guidance miss) can still outweigh a STRONG bull case built on everything except that one fact.
 - Do not treat `f_rating` as already priced in by CONFIRMED — Undervalued and Fair are not equal-strength signals (2026-10-08 benchmark). Name the rating explicitly in your Adjudication whenever it influenced the call, especially when it's the thing that tipped a close one toward WAIT.
 - Do not let an EXPOSURE/correlation flag alone pull a verdict toward WAIT, PASS, or REDUCED — it describes portfolio-level concentration, not this setup's quality. Judge the bull/bear case on its own merits; if you do reduce size or wait specifically because of concentration, say so explicitly rather than let it hide inside a vaguer "risk" rationale.
 - Never WAIT or PASS a TURNAROUND for being below MA50/MA200, and never give it an MA-reclaim trigger — that is its premise, not a flaw. See "Strategy-aware trend reading".
-- Never write `BUBBLE WATCH RESCUED` into `final_verdict` — that field keeps exactly the four notations (scan_logger.py ranks verdicts by substring); the group is recorded by `selection_group`.
+- Never write `BUBBLE WATCH RESCUED` into `final_verdict` — that field keeps exactly the four notations (scan/scan_logger.py ranks verdicts by substring); the group is recorded by `selection_group`.

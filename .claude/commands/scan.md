@@ -6,7 +6,7 @@ You are a trading setup scanner backed by fundamental analysis. When invoked:
 
 Before scanning for new ideas, run `exit-analyst.md` on all currently open positions.
 
-- Run `python3 trade_logger.py open` and `python3 position_monitor.py` to get the current position list
+- Run `python3 trades/trade_logger.py open` and `python3 monitors/position_monitor.py` to get the current position list
 - Pass each open position to `exit-analyst.md`
 - Output the EXIT VERDICT block for each position: HOLD / TRAIL / PARTIAL / EXIT
 - Only after this step is complete, proceed to Step 1
@@ -19,16 +19,16 @@ If no open positions exist, skip this step and proceed directly to Step 1.
 
 ## Step 1 — Load data
 
-- Read technical signals from `./data/market_data.json` (pre-fetched by `fetch_data.py`)
-- Read fundamental scores from `./data/fundamental_data.json` (pre-fetched by `fundamental_agent.py`)
+- Read technical signals from `./data/market_data.json` (pre-fetched by `pipeline/fetch_data.py`)
+- Read fundamental scores from `./data/fundamental_data.json` (pre-fetched by `pipeline/fundamental_agent.py`)
 - If `fundamental_data.json` is missing, print:
-  `⚠ [FUNDAMENTAL PILLAR INCOMPLETE — fundamental_data.json missing. Run: python3 fundamental_agent.py. Proceeding on technicals only.]`
+  `⚠ [FUNDAMENTAL PILLAR INCOMPLETE — fundamental_data.json missing. Run: python3 pipeline/fundamental_agent.py. Proceeding on technicals only.]`
   and continue without blocking.
 - If `sentiment_data.json` is missing, print:
-  `⚠ [SENTIMENT PILLAR INCOMPLETE — sentiment_data.json missing. Run: python3 sentiment_agent.py. Sizing tier unknown.]`
+  `⚠ [SENTIMENT PILLAR INCOMPLETE — sentiment_data.json missing. Run: python3 pipeline/sentiment_agent.py. Sizing tier unknown.]`
   and continue without blocking.
 - If `alt_data.json` is missing, print:
-  `⚠ [CATALYST PILLAR INCOMPLETE — alt_data.json missing. Run: python3 alt_data.py. Alt data scores unavailable.]`
+  `⚠ [CATALYST PILLAR INCOMPLETE — alt_data.json missing. Run: python3 pipeline/alt_data.py. Alt data scores unavailable.]`
   and continue without blocking.
 
 Never stop the scan due to missing data. Flag and proceed — the user makes all final decisions.
@@ -57,8 +57,8 @@ For each ticker assess:
 
 ## Step 4 — Rank and output
 
-Run `python3 scan_step1_4.py` — it does Steps 2 and 4 mechanically, attaches the
-`watchlist_ranker.py` composite score to every row, and prints the quality pool.
+Run `python3 scan/scan_step1_4.py` — it does Steps 2 and 4 mechanically, attaches the
+`pipeline/watchlist_ranker.py` composite score to every row, and prints the quality pool.
 
 Sort order:
 1. CONFIRMED setups — by composite score descending (f_score as tie-break)
@@ -69,7 +69,7 @@ Output format (one line per ticker):
 TICKER | Setup | Entry | Stop | Target | Tech | Composite | F-Score | Rating | Flag
 
 - Tech = High / Medium
-- Composite = 0–100 `watchlist_ranker.py` score (45% tech / 25% fund / 20% alt / 10% volatility + regime penalty)
+- Composite = 0–100 `pipeline/watchlist_ranker.py` score (45% tech / 25% fund / 20% alt / 10% volatility + regime penalty)
 - F-Score = 0–100 (-- if unavailable)
 - Rating = Undervalued / Fair / Overvalued (-- if unavailable)
 - Flag = CONFIRMED / CAUTION / (blank if no fundamental data)
@@ -171,7 +171,7 @@ After strategy-analyst output is complete, invoke `institutional-flow.md` for ev
 First run the data step, with every quality-pool ticker on one line:
 
 ```bash
-python3 institutional_data.py TICKER1 TICKER2 ...   # writes data/institutional.json
+python3 pipeline/institutional_data.py TICKER1 TICKER2 ...   # writes data/institutional.json
 ```
 
 It scores the agent's five components from the free sources that exist: 13F top holders
@@ -203,7 +203,7 @@ this step proceeds to Step 10 regardless of its verdict. Treat REJECT as "mechan
 can't be sized as proposed" information for Steps 10–12 to weigh, not as grounds to drop
 the ticker from the list.
 
-Provide the current portfolio snapshot (from RISK.local.md or user-supplied screenshot) so the risk manager can check sector concentration, position count, and drawdown status.
+Provide the current portfolio snapshot (from RISK.local.md or user-supplied screenshot) so the risk manager can check position count (max 15), drawdown status and correlation with open positions. There is no limit on positions per sector (removed 2026-12-05, user decision).
 
 ## Step 10 — Buy Analyst
 
@@ -244,7 +244,7 @@ Step 12's verdict. Step 9's risk summary is context for that verdict, not a prio
 ## Step 12b — Bubble Watch Rescue (after Step 12, before the Test Group Log)
 
 Added 2026-10-10. A second, separate candidate group alongside the quality pool: tickers in
-the top 100 of `watchlist_ranker.py`'s composite ranking whose sector/industry sits at an
+the top 100 of `pipeline/watchlist_ranker.py`'s composite ranking whose sector/industry sits at an
 early bubble-watch stage (Stage 2 Boom or Stage 3 Euphoria only; Stage 4 is never rescued,
 confirmed or not — changed 2026-10-29) — names that
 may keep running *because* they are in a bubble. They get the same full analyst treatment
@@ -260,7 +260,7 @@ performance can be compared against the quality pool.
    If either fails, print
    `⚠ [BUBBLE RESCUE SKIPPED — <reason>. rescued_candidates = []]`, write an empty
    `rescued_candidates` list in the Test Group Log, and continue.
-2. **Re-run the rescue now:** `PYTHONIOENCODING=utf-8 python rescue_bw.py`. Do not reuse the
+2. **Re-run the rescue now:** `PYTHONIOENCODING=utf-8 python pipeline/rescue_bw.py`. Do not reuse the
    16:00 pipeline's `data/rescued_bw.json` — it was built before today's macro wrote today's
    bubble watch. Read the fresh `data/rescued_bw.json` → `Rescued_BW` list (already sorted
    by rescue `score`, descending; each row carries `normal_rank`, `bubble_etf`,
@@ -271,7 +271,7 @@ performance can be compared against the quality pool.
    output (ticker, normal_rank, score) but not analysed or logged.
 4. **Levels are mandatory:** take `setup`, `conviction`, `entry`, `stop`, `target`, `rr` from
    `market_data.json` and `f_score` / `rating` from `fundamental_data.json`. `entry`, `stop`
-   and `target` must all be non-null — `scan_daily_update.py` cannot track a row without them.
+   and `target` must all be non-null — `scan/scan_daily_update.py` cannot track a row without them.
    If any is missing, flag `⚠ [NO LEVELS — not logged]` for that ticker and skip it.
    Low technical conviction and any `rating` (including Overvalued) are allowed for this
    group — state both, they are information, not filters.
@@ -314,11 +314,15 @@ deliberate (avoids a pile of per-day files accumulating over a months-long test)
 means the file must be read into SQLite before the next `/scan` run overwrites it, or that
 day's results are lost with no trace.
 
-**Immediately after writing the JSON, run `python scan_logger.py`** (same session, same
+Since 2026-12-06 `scan/scan_logger.py` also saves a dated copy that is never overwritten:
+`data/scan_test_group_history/scan_test_group_<scan_date>.json` (it prints the path). Keep
+writing the fixed filename above; the dated copy is made from it.
+
+**Immediately after writing the JSON, run `python scan/scan_logger.py`** (same session, same
 step) to load it into `data/scan_tracking.db` before moving on to Step 13. Do not treat
 this as optional or defer it to "later in the session" — the whole point of running it
 now is to close the window where an unread file could get overwritten by a future `/scan`
-run. Report `scan_logger.py`'s own output (its per-group table: HIGH / MEDIUM_POOL /
+run. Report `scan/scan_logger.py`'s own output (its per-group table: HIGH / MEDIUM_POOL /
 BUBBLE_RESCUED — in JSON / inserted / skipped-open / skipped-duplicate) to the user as
 part of this step's output.
 
@@ -417,19 +421,20 @@ Field notes:
   rows — do not add them to `candidates` (the logger fills them with NULL there).
 - `strategy_type`: the real strategy-analyst.md classification, not a mechanical proxy.
 - `institutional_score` / `institutional_alignment`: from Step 8 — the
-  `institutional_data.py` score (or the agent's documented override). Since 2026-10-27
+  `pipeline/institutional_data.py` score (or the agent's documented override). Since 2026-10-27
   US names get a real score; EU-only names stay `50` / `"CAUTIOUS"` (`DATA UNAVAILABLE`)
   per institutional-flow.md's fallback rule — write that honestly rather than
   fabricating a more specific score. Scans before 2026-10-23 have 50 everywhere because
   no source was wired yet.
 - `risk_manager_verdict`: exactly Step 9's conclusion (APPROVE / CAUTION / REJECT),
-  including a REJECT driven purely by portfolio exposure (no open slots) — do not filter
+  including a REJECT driven purely by portfolio exposure (no open slot, or correlation) — do not filter
   those out of the file just because the setup itself was sound. Kept as-is even when
   `final_verdict` overrides it — this is the raw, mechanical read, preserved for audit.
 - `risk_manager_reason`: WHY Step 9 landed on REJECT or CAUTION — mandatory for both,
   never left blank; `null` only for APPROVE. Format: `CATEGORY: one-line detail`, where
   CATEGORY is the check that failed, exactly one of:
-  - `EXPOSURE` — no open slot (5 positions) or sector/correlation limit (2 per sector)
+  - `EXPOSURE` — no open slot (15 positions) or highly correlated with an open position (no
+    per-sector limit since 2026-12-05; older rows may cite the old 5-position / 2-per-sector limits)
   - `RR` — R:R below 1.5:1 at the 2x ATR stop
   - `TARGET_ATR` — Step 4 gate, `target_atr < 1.5`
   - `SIZE` — position over the active sentiment tier maximum
@@ -440,7 +445,7 @@ Field notes:
   - `MACRO` — sector on the macro short list / macro headwind, with no company-specific issue
   A marginal R:R (1.5–2.0) counts as `RR` only when it is the stated reason for CAUTION.
   If several checks failed, use the first one in this list as CATEGORY and name the others
-  in the detail. Example: `"EXPOSURE: 5/5 positions open; R:R also MARGINAL at 1.7:1"`.
+  in the detail. Example: `"EXPOSURE: 0.85 correlation with open DIS; R:R also MARGINAL at 1.7:1"`.
   This is what separates a sound setup rejected only for portfolio room from a setup the
   risk manager actually judged bad — the test group compares the two, so never collapse
   them into a bare REJECT.
@@ -456,10 +461,10 @@ Field notes:
   `final-analyst.md` → "WAIT trigger format"; added 2026-11-17). The A/B tests in `ab_tests/`
   read that clause; a WAIT without a number is invisible to them.
 - `research_summary`: 1–2 sentences, the key market-researcher finding for that ticker.
-- `target`: always write the pipeline's own target. `scan_logger.py` stores it as
+- `target`: always write the pipeline's own target. `scan/scan_logger.py` stores it as
   `target_pipeline` and tracks the row against `max(target, entry + 1.2 × (entry − stop))`
   (`TARGET_FLOOR_R`, since 2026-10-10), so near-entry consolidation targets don't close
-  the row on day one. `scan_daily_update.py` skips the scan-day bar — tracking starts
+  the row on day one. `scan/scan_daily_update.py` skips the scan-day bar — tracking starts
   the next session.
 
 Write this file every session Step 9 completes for the test-group population, even if a
@@ -493,7 +498,7 @@ After Steps 0–13 complete (Step 14 is the separate `/contrarian` companion, no
 prerequisite), identify which output tickers are genuinely worth a live price/volume
 watch rather than a static wait-and-recheck-later. Two independent sources feed this:
 
-1. **Mechanical detection** — run `python3 watchlist_monitor.py --auto`. It reads the
+1. **Mechanical detection** — run `python3 monitors/watchlist_monitor.py --auto`. It reads the
    full CONFIRMED list (`scan_step1_4_output.json`, both conviction tiers — add
    `--conviction High` to narrow it) cross-referenced into `market_data.json`, and
    flags tickers on two narrow, non-circular criteria. Note this only covers
@@ -506,7 +511,7 @@ watch rather than a static wait-and-recheck-later. Two independent sources feed 
      specifically (not support/resistance — those define the entry/stop/target
      themselves, so "close to support" is true of nearly every scanned setup by
      construction and was tried and discarded as a filter; see the docstring in
-     `watchlist_monitor.py` for the full reasoning if resurrecting that idea)
+     `monitors/watchlist_monitor.py` for the full reasoning if resurrecting that idea)
 
 2. **Judgment calls surfaced during Steps 7–9** — any ticker whose STRATEGY VERDICT or
    RISK MANAGER output explicitly said "don't chase," "wait for pullback to X," or
@@ -519,7 +524,7 @@ Combine both lists, present them to the user, and **ask before starting any moni
 this step never auto-starts a watch. If the user wants one:
 
 - Set up a recurring check via the `loop` skill or `CronCreate`, invoking
-  `watchlist_monitor.py TICKER --level LEVEL --direction above|below --entry ENTRY
+  `monitors/watchlist_monitor.py TICKER --level LEVEL --direction above|below --entry ENTRY
   --stop STOP --target TARGET [--vol-threshold 1.5]` per ticker/level being watched.
 - **Default cadence: every 15 minutes**, not every minute. Checking volume more often
   than that mostly re-measures noise rather than new signal — see the volume
@@ -538,7 +543,7 @@ this step never auto-starts a watch. If the user wants one:
 regress this):** same-day cumulative volume compared against a full 20-day average is
 systematically biased low until late in the session — e.g. 20% into the trading day
 reads as "~0.2x average volume" even on a completely average day, because only 20% of
-the day's volume has had a chance to print. `watchlist_monitor.py` instead projects a
+the day's volume has had a chance to print. `monitors/watchlist_monitor.py` instead projects a
 full session's volume from the elapsed fraction of the NYSE session (9:30–16:00 ET)
 before comparing to the 20-day average. Never compare raw same-day volume to a full-day
 average directly — it reads "thin" all day regardless of real participation. The
@@ -562,11 +567,11 @@ never pulls back, "no signal" is the correct outcome.
 
 ## Step 16 — Test_PTF management (every run, after Step 12)
 
-`Test_PTF` (`data/test_ptf.json`, managed with `test_ptf.py`) is the paper portfolio that
+`Test_PTF` (`data/test_ptf.json`, managed with `trades/test_ptf.py`) is the paper portfolio that
 measures whether this pipeline produces alpha. Started 2026-10-02 with €100,000 notional,
 benchmark IWDA.AS (MSCI World, EUR). Every `/scan` run manages it:
 
-1. Run `python3 test_ptf.py` first — fills orders queued last session at today's open,
+1. Run `python3 trades/test_ptf.py` first — fills orders queued last session at today's open,
    enforces stops mechanically, snapshots NAV vs the shadow benchmark. Report the output.
 2. Review each open position against today's full stack (macro verdict, fundamentals,
    alt data, technicals, news, earnings dates) using the SWING / strategy-analyst exit
@@ -584,10 +589,10 @@ benchmark IWDA.AS (MSCI World, EUR). Every `/scan` run manages it:
    toward the same 5-BUY limit; their `--reason` starts with `BUBBLE WATCH RESCUED` and
    names the invalidation (bubble watch for `bubble_etf` flipping to Stage 4 confirmed).
 
-Every `test_ptf.py` command also mirrors the book into SQLite (`data/scan_tracking.db`,
+Every `trades/test_ptf.py` command also mirrors the book into SQLite (`data/scan_tracking.db`,
 `ptf_orders` / `ptf_positions` / `ptf_history` tables, plus view `v_ptf_tickers` linking each
-holding to the `scan_test_group` row that selected it) via `ptf_db.py` — automatic, no extra
-step. If its output shows `[ptf_db] WARNING`, run `python3 test_ptf.py sync-db`.
+holding to the `scan_test_group` row that selected it) via `trades/ptf_db.py` — automatic, no extra
+step. If its output shows `[ptf_db] WARNING`, run `python3 trades/test_ptf.py sync-db`.
 
 Orders always fill at the next session's open (no same-close fills — the scan runs
 after the close). Never edit `data/test_ptf.json` by hand to change history — the alpha

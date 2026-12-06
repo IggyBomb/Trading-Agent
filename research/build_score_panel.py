@@ -5,11 +5,11 @@ historically and attach forward outcomes, producing a ticker-date panel for
 regression (Stata .dta + CSV).
 
 WHAT IT REPRODUCES (by importing the live functions, so it stays in sync with
-whatever fetch_data.py / watchlist_ranker.py / config.py currently say):
-  fetch_data.py      : trend, volume ratio, S/R, setup, conviction, ATR, stop,
+whatever pipeline/fetch_data.py / pipeline/watchlist_ranker.py / config.py currently say):
+  pipeline/fetch_data.py      : trend, volume ratio, S/R, setup, conviction, ATR, stop,
                        target, rr, target_atr, MA50/MA200, RSI, 52w high,
                        liquidity + ATR% tradability filters
-  watchlist_ranker.py: score_technical(), volatility(), composite()
+  pipeline/watchlist_ranker.py: score_technical(), volatility(), composite()
 
 GAP DETECTOR: gap_event / gap_days_ago / gap_up / gap_size_atr columns come
 from fetch_data.detect_gap(). Historical earnings dates are not fetched, so all
@@ -25,7 +25,7 @@ So composite_px tests the RANKER'S PRICE LAYER, not the full strategy.
 KNOWN BIASES — read before interpreting results:
   - Survivorship: the universe is TODAY's watchlist.txt; names delisted since
     the start date are missing -> forward returns are biased upward.
-  - auto_adjust=True prices (same as fetch_data.py) -> splits/dividends
+  - auto_adjust=True prices (same as pipeline/fetch_data.py) -> splits/dividends
     back-adjusted; fine for returns, but the price filters (MIN_PRICE) use
     adjusted, not as-traded, prices in early years.
   - EU volume from yfinance is unreliable (see BUG2 notes) -> region flag lets
@@ -50,6 +50,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+import repo_paths  # noqa: E402,F401  (adds pipeline/, scan/, monitors/, trades/, tools/ - 2026-12-06)
 
 from config import (  # noqa: E402
     MIN_PRICE, MIN_AVG_VOLUME, EU_MIN_AVG_VOLUME, JP_MIN_AVG_VOLUME,

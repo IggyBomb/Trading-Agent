@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 
 class TickerSignal(BaseModel):
-    """One record in market_data.json 'signals' — the fetch_data.py → watchlist_ranker.py contract."""
+    """One record in market_data.json 'signals' — the pipeline/fetch_data.py → pipeline/watchlist_ranker.py contract."""
 
     ticker: str
     price: float = Field(allow_inf_nan=False)   # NaN price = corrupted fetch
@@ -57,7 +57,7 @@ class TickerSignal(BaseModel):
 
 
 class FundamentalRecord(BaseModel):
-    """One record in fundamental_data.json 'fundamentals' — the fundamental_agent.py contract.
+    """One record in fundamental_data.json 'fundamentals' — the pipeline/fundamental_agent.py contract.
 
     NOTE: the container is a DICT keyed by ticker, not a list:
         {"summary": {...}, "fundamentals": {"AAPL": {...}, ...}}
@@ -101,7 +101,7 @@ class FundamentalRecord(BaseModel):
     
     
 # ═══════════════════════════════════════════════════════════════════════════
-#  ALT DATA — alt_data.json  (alt_data.py)
+#  ALT DATA — alt_data.json  (pipeline/alt_data.py)
 #
 #  Container is a DICT keyed by ticker, like fundamental_data.json:
 #      {"generated_at": ..., "tickers": {"PODD": {...}, ...}}
@@ -206,7 +206,7 @@ class NewsSentimentRecord(BaseModel):
 
 
 class AltDataRecord(BaseModel):
-    """One ticker in alt_data.json 'tickers' — the alt_data.py contract.
+    """One ticker in alt_data.json 'tickers' — the pipeline/alt_data.py contract.
 
     NOTE the scoring floor: a record with no data anywhere still sums to
     9 + 2 + 10 + 10 + 10 = 41 points, so alt_data_score does not really run
@@ -238,7 +238,7 @@ class AltDataSnapshot(BaseModel):
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-#  SENTIMENT — sentiment_data.json  (sentiment_agent.py)
+#  SENTIMENT — sentiment_data.json  (pipeline/sentiment_agent.py)
 #
 #  ONE document, not a per-ticker dict: market-wide sentiment for a single run.
 #  Every fetch_*() wraps its body in try/except and returns None on failure, so

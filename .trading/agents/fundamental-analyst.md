@@ -1257,7 +1257,7 @@ Sort: CONFIRMED first (by f_score desc), then CAUTION.
 ## If fundamental_data.json is Missing or Stale (> 24h old)
 
 Print a single line:
-`[FUNDAMENTAL DATA MISSING — run: python3 fundamental_agent.py]`
+`[FUNDAMENTAL DATA MISSING — run: python3 pipeline/fundamental_agent.py]`
 Then proceed with technical-only scan output.
 
 ---

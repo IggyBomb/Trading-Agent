@@ -7,6 +7,7 @@ if os.path.exists(CERT):
     os.environ["CURL_CA_BUNDLE"] = CERT
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import repo_paths  # noqa: E402,F401  (fetch_data is in pipeline/ since 2026-12-06)
 
     
 

@@ -2,7 +2,7 @@
 
 ## Position Sizing — Dynamic Model
 
-Position size is determined by the full analysis stack: Fear & Greed score, overall sentiment composite, EU composite, and conviction level. `trade_logger.py` reads `data/sentiment_data.json` automatically at entry time and prints the active tier.
+Position size is determined by the full analysis stack: Fear & Greed score, overall sentiment composite, EU composite, and conviction level. `trades/trade_logger.py` reads `data/sentiment_data.json` automatically at entry time and prints the active tier.
 
 | Tier | Max Size | Conditions |
 |------|----------|------------|
@@ -17,6 +17,8 @@ Position size is determined by the full analysis stack: Fear & Greed score, over
 - Never exceed 3% without at least 2 independent signal confirmations
 - Never exceed 4% without HIGH conviction — medium conviction caps at GOOD (3%)
 - Never size up after a loss
+- Max concurrent open positions: 15 (user decision 2026-12-05; the scan had still been using 5)
+- No limit on positions per sector (removed 2026-12-05, user decision)
 
 ## Drawdown Limits
 - Daily max drawdown: 3% of account
@@ -35,7 +37,7 @@ Position size is determined by the full analysis stack: Fear & Greed score, over
 ### Position Sizing
 - Max short position size: half the dynamic long maximum (e.g., NORMAL long=2% → short max=1%)
 - Short size never exceeds 2.5% regardless of conditions — asymmetric downside in squeezes
-- Max concurrent short positions: 3 (counted within the 5 max total positions)
+- Max concurrent short positions: 3 (counted within the 15 max total positions)
 - Never short a stock with float < 10 million shares
 
 ### Stop-Loss for Shorts

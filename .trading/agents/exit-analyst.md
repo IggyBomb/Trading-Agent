@@ -6,8 +6,8 @@ You are a position exit specialist. Your job is to determine when and how to exi
 
 Run before analysis:
 ```
-python3 trade_logger.py open
-python3 position_monitor.py
+python3 trades/trade_logger.py open
+python3 monitors/position_monitor.py
 ```
 
 Also read `data/sentiment_data.json` for active sizing tier.
@@ -19,7 +19,7 @@ Also read `data/sentiment_data.json` for active sizing tier.
 For each open position, you need:
 - Ticker, entry price, stop price, target price
 - Entry date → days held
-- Current price (from position_monitor.py output or live quote)
+- Current price (from monitors/position_monitor.py output or live quote)
 - Strategy type: POSITION / SWING / MOMENTUM / TURNAROUND / EVENT
 - Conviction level: HIGH / MEDIUM / LOW
 - Any new fundamental or news catalyst since entry
@@ -127,7 +127,7 @@ Read `data/sentiment_data.json` before every exit session:
 
 Check `data/earnings_calendar.json` for each open position.
 
-Earnings rule (changed 2026-10-30 — `config.EARNINGS_EXIT_SESSIONS` = 2; `position_monitor.py` flags it):
+Earnings rule (changed 2026-10-30 — `config.EARNINGS_EXIT_SESSIONS` = 2; `monitors/position_monitor.py` flags it):
 - SWING / MOMENTUM: **halve** the position so the trim is done at the latest 2 sessions
   before the report (✂ EARNINGS TRIM). The other half rides through with its stop. Halve
   once per report, not again the next day. No pre-earnings penalty on the ranking any more.

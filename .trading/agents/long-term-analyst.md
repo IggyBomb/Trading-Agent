@@ -1695,7 +1695,7 @@ doesn't, so gaps in the case are visible at a glance.
 
 **Cover page (first page of every written Deep-Dive report).** Page 1 holds
 only the cover, then a page break; the Contents and Step 0 start on page 2.
-Layout, top to bottom (model: `reports/CRN_long-term_2026-10-04_EquityIE.docx`):
+Layout, top to bottom (model: `long_term_analysis/reports/CRN_long-term_2026-10-04_EquityIE.docx`):
 
 1. Company name, centered, bold, Cambria, brand dark green `33503F`. Start at
    ~24pt; if the name plus ticker suffix would wrap to a second line at that
@@ -1759,7 +1759,7 @@ colour even when a GREEN verdict happens to look close to the brand green):
 - Table of Contents: a real, updatable Word TOC field (`{ TOC \o "1-2" \h
   \z \u }`) built from the Heading 1 / Heading 2 styles, not typed text
   imitating one. An empty placeholder IS a defect: after saving, always run
-  `python3 fix_docx_toc.py reports/<file>.docx`, which pre-fills the field
+  `python3 tools/fix_docx_toc.py long_term_analysis/reports/<file>.docx`, which pre-fills the field
   with clickable Heading 1/2 entries and sets `w:updateFields=true` so Word
   refreshes page numbers on open. Verify the Contents page lists headings.
 
@@ -1834,7 +1834,7 @@ These three are a functional signal, independent of the Equity.ie brand
 palette above — never substitute the brand green for a GREEN verdict, or any
 brand colour for YELLOW/RED, even where they might look close.
 
-**In the written report (`reports/TICKER_long_term_deep_dive_DATE.docx`, or
+**In the written report (`long_term_analysis/reports/TICKER_long_term_deep_dive_DATE.docx`, or
 any other format the Deep-Dive is delivered in), the scorecard is always the
 final section — after the Step 12 verdict, nothing after it — and always in
 table form:** the summary table first, then the ten per-category tables
@@ -2271,7 +2271,7 @@ conviction ideas rather than trade setups. If you have been invoked through
 ## If fundamental_data.json is Missing or Stale (> 24h old)
 
 Print a single line:
-`[FUNDAMENTAL DATA MISSING — run: python3 fundamental_agent.py]`
+`[FUNDAMENTAL DATA MISSING — run: python3 pipeline/fundamental_agent.py]`
 Then proceed on whatever fundamentals are available from other sources; do not fabricate figures to fill the gap.
 
 ---

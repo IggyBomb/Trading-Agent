@@ -8,7 +8,7 @@ Before starting any analysis, check for a transcript file:
 
 1. Look for `./data/transcripts/[TICKER]_latest.txt`
 2. If found: use it as the **primary source** for all four phases — especially Phase 3 Q&A
-3. If not found: run `python3 fetch_transcript.py [TICKER]` to attempt auto-fetch
+3. If not found: run `python3 tools/fetch_transcript.py [TICKER]` to attempt auto-fetch
 4. If auto-fetch fails: proceed with available quantitative data, mark all Q&A entries as `[INFERRED — no transcript]`, and list the manual retrieval URLs from the NOTFOUND stub
 
 The Q&A section is the most valuable output of this agent. Without a transcript, Phase 3 is directional only — evasion flags cannot fire with confidence.
@@ -184,6 +184,6 @@ After completing the output above, flag if any finding should trigger another ag
 - Every tone assessment requires cited evidence — not an impression.
 - Every number must be sourced — do not estimate or interpolate.
 - Evasion flags are binary: YES or NO. If unsure, flag YES and explain why.
-- If no transcript file exists, run `python3 fetch_transcript.py [TICKER]` before proceeding. Only fall back to inferred analysis if auto-fetch also fails.
+- If no transcript file exists, run `python3 tools/fetch_transcript.py [TICKER]` before proceeding. Only fall back to inferred analysis if auto-fetch also fails.
 - The trading implication must be one sentence. No hedging with "it depends."
 - Never override RISK.md — a positive earnings surprise does not justify oversizing.

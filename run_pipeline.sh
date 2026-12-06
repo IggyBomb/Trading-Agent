@@ -58,7 +58,7 @@ echo -e "${BOLD}=== PRE-SESSION PIPELINE === $START${NC}"
 echo ""
 
 echo "── CATALYST"
-run_step "earnings_calendar" "earnings_calendar.py" "CATALYST"
+run_step "earnings_calendar" "pipeline/earnings_calendar.py" "CATALYST"
 
 # Check if any open positions have earnings flagged — trigger investor-relations
 echo ""
@@ -87,7 +87,7 @@ EOF
 
 echo ""
 echo "── SUPPORT (data foundation)"
-run_step "fetch_data      " "fetch_data.py" "SUPPORT"
+run_step "fetch_data      " "pipeline/fetch_data.py" "SUPPORT"
 
 echo ""
 echo "── COOLDOWN (3 min — Yahoo Finance rate limit reset)"
@@ -99,24 +99,24 @@ echo -e "  Cooldown complete.    "
 
 echo ""
 echo "── FUNDAMENTAL PILLAR"
-run_step "fundamental_agent" "fundamental_agent.py" "FUNDAMENTAL"
+run_step "fundamental_agent" "pipeline/fundamental_agent.py" "FUNDAMENTAL"
 
 echo ""
 echo "── SENTIMENT PILLAR"
-run_step "sentiment_agent " "sentiment_agent.py" "SENTIMENT"
+run_step "sentiment_agent " "pipeline/sentiment_agent.py" "SENTIMENT"
 
 echo ""
 echo "── CATALYST PILLAR"
-run_step "alt_data        " "alt_data.py" "CATALYST"
+run_step "alt_data        " "pipeline/alt_data.py" "CATALYST"
 
 echo ""
 echo "── SUPPORT"
-run_step "macro_regime    " "macro_regime_classifier.py" "SUPPORT"
-run_step "macro_fred      " "macro_data_fred.py" "SUPPORT"
-run_step "sector_rotation " "sector_rotation.py" "SUPPORT"
-run_step "gold_regime     " "gold_regime.py" "SUPPORT"
-run_step "watchlist_ranker" "watchlist_ranker.py" "SUPPORT"
-run_step "rescue_bw      " "rescue_bw.py" "SUPPORT"
+run_step "macro_regime    " "pipeline/macro_regime_classifier.py" "SUPPORT"
+run_step "macro_fred      " "pipeline/macro_data_fred.py" "SUPPORT"
+run_step "sector_rotation " "pipeline/sector_rotation.py" "SUPPORT"
+run_step "gold_regime     " "pipeline/gold_regime.py" "SUPPORT"
+run_step "watchlist_ranker" "pipeline/watchlist_ranker.py" "SUPPORT"
+run_step "rescue_bw      " "pipeline/rescue_bw.py" "SUPPORT"
 
 echo ""
 echo -e "${BOLD}=== PIPELINE SUMMARY ===${NC}"

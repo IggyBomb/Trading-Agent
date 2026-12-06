@@ -6,7 +6,7 @@ run_all_ab_tests.py -- runs every A/B shadow test in this folder, in order.
   TEST 2  ab_breakout_confirmation.py  breakout confirmation      table ab_breakout_confirmation
   TEST 3  ab_early_entry_wait.py       early entry on WAIT names  table ab_early_entry_wait
 
-Run it after the 22:45 tracker (scan_daily_update.py) has written the day's outcomes.
+Run it after the 22:45 tracker (scan/scan_daily_update.py) has written the day's outcomes.
 One test failing does not stop the others; the exit code is 1 if any test failed.
 What each test is testing: README.txt in this folder.
 

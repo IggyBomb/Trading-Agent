@@ -34,11 +34,11 @@ Call this agent after `/scan` has completed. The user sees both outputs side by 
 
 ## When Called
 
-You will receive output from `contrarian_scan.py` via `data/contrarian_data.json`.
+You will receive output from `scan/contrarian_scan.py` via `data/contrarian_data.json`.
 
 If `contrarian_data.json` is missing or stale (>24 hours old):
 ```
-⚠ [CONTRARIAN DATA MISSING — run: python3 contrarian_scan.py]
+⚠ [CONTRARIAN DATA MISSING — run: python3 scan/contrarian_scan.py]
 ```
 Proceed with whatever tickers the user specifies manually if the file is absent. Never block.
 

@@ -22,13 +22,7 @@
     "explorer.fileNesting.enabled": true,
     "explorer.fileNesting.expand": false,
     "explorer.fileNesting.patterns": {
-      "config.py": "RISK.md, ARCHITECTURE.md, run_pipeline.sh",
-      "fetch_data.py": "earnings_calendar.py, build_watchlist.py",
-      "fundamental_agent.py": "sentiment_agent.py, macro_regime_classifier.py, sector_rotation.py, watchlist_ranker.py",
-      "alt_data.py": "fetch_transcript.py",
-      "trade_logger.py": "populate_trades.py, backtest.py",
-      "risk_dashboard.py": "position_monitor.py, correlation_check.py",
-      "pre_market_scanner.py": "price_alert_monitor.py, contrarian_scan.py"
+      "config.py": "common_utils.py, repo_paths.py, schemas.py, RISK.md, run_pipeline.sh"
     },
 
     // ── Explorer ─────────────────────────────────────────────
@@ -66,21 +60,21 @@
         "name": "Run Pipeline",
         "type": "debugpy",
         "request": "launch",
-        "program": "${workspaceFolder}/fetch_data.py",
+        "program": "${workspaceFolder}/pipeline/fetch_data.py",
         "console": "integratedTerminal"
       },
       {
         "name": "Risk Dashboard",
         "type": "debugpy",
         "request": "launch",
-        "program": "${workspaceFolder}/risk_dashboard.py",
+        "program": "${workspaceFolder}/monitors/risk_dashboard.py",
         "console": "integratedTerminal"
       },
       {
         "name": "Trade Logger",
         "type": "debugpy",
         "request": "launch",
-        "program": "${workspaceFolder}/trade_logger.py",
+        "program": "${workspaceFolder}/trades/trade_logger.py",
         "console": "integratedTerminal",
         "args": ["open"]
       },
@@ -88,14 +82,14 @@
         "name": "Contrarian Scan",
         "type": "debugpy",
         "request": "launch",
-        "program": "${workspaceFolder}/contrarian_scan.py",
+        "program": "${workspaceFolder}/scan/contrarian_scan.py",
         "console": "integratedTerminal"
       },
       {
         "name": "Backtest — Validate",
         "type": "debugpy",
         "request": "launch",
-        "program": "${workspaceFolder}/backtest.py",
+        "program": "${workspaceFolder}/trades/backtest.py",
         "args": ["validate"],
         "console": "integratedTerminal"
       }

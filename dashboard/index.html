@@ -229,7 +229,7 @@ dialog .hint { font-size: 12px; color: var(--muted); margin: 0; }
 
   <section id="old">
     <h2>Old test portfolio</h2>
-    <p class="sub">Equal-weight tracker of earlier /scan picks. "Booked" closes each trade on the first day its stop or target traded (at that level, or the open if it gapped through) — the return the plan actually delivered. "Mark-to-market" is what test_portfolio.py prints.</p>
+    <p class="sub">Equal-weight tracker of earlier /scan picks. "Booked" closes each trade on the first day its stop or target traded (at that level, or the open if it gapped through) — the return the plan actually delivered. "Mark-to-market" is what trades/test_portfolio.py prints.</p>
     <div class="kpis" id="old-kpis"></div>
     <h3>Positions</h3>
     <div class="tw"><table id="old-table"></table></div>
@@ -631,7 +631,7 @@ function renderOld() {
   });
   $("#old-table").innerHTML = `<tr><th>Ticker</th><th>Entry date</th><th>Entry</th><th>Price</th><th>Mark-to-market</th><th>Booked</th><th class="l">Levels</th><th class="l">How it ended</th></tr>` + rows.join("") +
     `<tr><td colspan="4"><b>Equal-weighted</b></td><td class="num ${cls(avg(mtm))}">${pct(avg(mtm))}</td><td class="num ${cls(avg(booked))}"><b>${pct(avg(booked))}</b></td><td></td><td></td></tr>`;
-  $("#old-kpis").innerHTML = [["Booked, all", avg(booked), `${booked.length} positions`], ["Booked, scan trades only", avg(scanOnly), "excludes long-term positions"], ["Mark-to-market", avg(mtm), "test_portfolio.py view"]]
+  $("#old-kpis").innerHTML = [["Booked, all", avg(booked), `${booked.length} positions`], ["Booked, scan trades only", avg(scanOnly), "excludes long-term positions"], ["Mark-to-market", avg(mtm), "trades/test_portfolio.py view"]]
     .map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v num ${cls(v)}">${pct(v)}</div><div class="s">${s}</div></div>`).join("");
 }
 

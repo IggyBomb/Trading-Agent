@@ -4,6 +4,9 @@ swing_trades_db_to_sheet.py - copy the portfolio_human table to the shared Googl
 
 One-way: the db is opened read-only, the Sheet tab is cleared and rewritten.
 Tab "portfolio_human" = the table, tab "last_update" = when it was copied.
+Since 2026-12-04 each row also shows how far the stock and its sector had run up before
+the buy, in plain words ("Stock and sector ran up" ...; "⚠ HIGH RISK" = both ran up and the
+stock was rated Undervalued). The db keeps the short codes CALM / STOCK / SECTOR / BOTH.
 
 Needs: pip install gspread, and the service account key in secrets/google_service_account.json
 (the Sheet must be shared with that account as Editor).
@@ -30,22 +33,59 @@ TAB = "portfolio_human"
 INFO_TAB = "last_update"
 # the system tracker's own result for the same pick - not shown in the Sheet
 DROP_COLUMNS = {"system_outcome", "system_exit_date", "system_exit_price", "system_pct"}
+# stretch risk label of the pick, joined from the tracker on (scan_date, ticker);
+# shown right after final_verdict. stretch_risk 1 is written as "⚠ HIGH".
+TRACKER = "scan_tracking_bubble_watch"
+STRETCH_COLUMNS = ["stretch_label", "stretch_risk", "stretch_own20_pct", "stretch_sector_rs20_pts"]
+AFTER_COLUMN = "final_verdict"
+# plain-language headers and labels for the Sheet (the db keeps the short codes)
+STRETCH_HEADERS = {
+    "stretch_label": "run_up_before_buy",
+    "stretch_risk": "run_up_risk",
+    "stretch_own20_pct": "stock_change_20d_pct",
+    "stretch_sector_rs20_pts": "sector_vs_sp500_20d_pts",
+}
+STRETCH_WORDS = {
+    "CALM": "No big run-up",
+    "STOCK": "Stock ran up",
+    "SECTOR": "Sector ran up",
+    "BOTH": "Stock and sector ran up",
+}
+RISK_WORDS = "⚠ HIGH RISK: ran up + rated cheap"
 
 log = logging.getLogger("swing_trades_db_to_sheet")
 
 
 def read_table():
-    """Header + rows of TABLE without DROP_COLUMNS, ordered by id. None -> empty cell."""
+    """Header + rows of TABLE without DROP_COLUMNS, plus the tracker's stretch
+    columns after AFTER_COLUMN, ordered by id. None -> empty cell."""
     conn = sqlite3.connect(f"file:{DB_PATH.as_posix()}?mode=ro", uri=True)
     try:
         cols = [c[1] for c in conn.execute(f"PRAGMA table_info({TABLE})")]
-        header = [c for c in cols if c not in DROP_COLUMNS]
-        cur = conn.execute(f"SELECT {', '.join(header)} FROM {TABLE} ORDER BY id")
+        base = [c for c in cols if c not in DROP_COLUMNS and c not in STRETCH_COLUMNS]
+        tracker = {c[1] for c in conn.execute(f"PRAGMA table_info({TRACKER})")}
+        # stretch: from portfolio_human itself when it has the column, else from the tracker
+        stretch = [c for c in STRETCH_COLUMNS if c in cols or c in tracker]
+        at = base.index(AFTER_COLUMN) + 1 if AFTER_COLUMN in base else len(base)
+        header = base[:at] + stretch + base[at:]
+        select = [f"COALESCE(p.{c}, t.{c})" if c in stretch and c in cols and c in tracker
+                  else f"t.{c}" if c in stretch and c not in cols
+                  else f"p.{c}" for c in header]
+        cur = conn.execute(
+            f"SELECT {', '.join(select)} FROM {TABLE} p "
+            f"LEFT JOIN {TRACKER} t ON t.scan_date = p.scan_date AND t.ticker = p.ticker "
+            "ORDER BY p.id")
+        risk_i = header.index("stretch_risk") if "stretch_risk" in header else None
+        label_i = header.index("stretch_label") if "stretch_label" in header else None
         rows = []
         for r in cur.fetchall():
             row = []
-            for v in r:
-                if v is None:
+            for i, v in enumerate(r):
+                if i == risk_i:
+                    v = RISK_WORDS if v == 1 else ""
+                elif i == label_i:
+                    v = STRETCH_WORDS.get(v, v or "")
+                elif v is None:
                     v = ""
                 elif isinstance(v, float):
                     v = round(v, 4)
@@ -53,7 +93,7 @@ def read_table():
             rows.append(row)
     finally:
         conn.close()
-    return header, rows
+    return [STRETCH_HEADERS.get(c, c) for c in header], rows
 
 
 def get_tab(sh, title, rows, cols):

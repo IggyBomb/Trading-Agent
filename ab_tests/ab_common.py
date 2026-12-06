@@ -20,6 +20,7 @@ ROOT = AB_DIR.parent                              # .../trading_agent
 for p in (str(ROOT), str(AB_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
+import repo_paths  # noqa: E402,F401  (adds pipeline/, scan/, monitors/, trades/, tools/ - 2026-12-06)
 
 DB_PATH = ROOT / "data" / "scan_tracking.db"
 LOG_DIR = ROOT / "logs"

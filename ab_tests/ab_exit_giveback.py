@@ -10,7 +10,7 @@ Nothing here changes the real tracker. For every row of the bubble-watch table
 (config.SCAN_TRACKING_TABLE) it keeps a twin row with two exits replayed on the
 same daily bars:
 
-  A = control    stop / target / expected_close_date   (same rules as scan_daily_update.py)
+  A = control    stop / target / expected_close_date   (same rules as scan/scan_daily_update.py)
   B = give-back  same as A, plus: once the best high since entry is >= +ARM_PCT %,
                  sell at the close of any day that closes below
                  entry + KEEP_FRACTION * (best high - entry)
@@ -111,7 +111,7 @@ def replay(bars, entry, stop, target, close_date, giveback):
     """Walk daily bars (DataFrame: Open/High/Low/Close, DatetimeIndex, sessions
     AFTER the entry day only) and return the exit, or None if still open.
 
-    Same conventions as scan_daily_update.py: target wins if target and stop are
+    Same conventions as scan/scan_daily_update.py: target wins if target and stop are
     both touched on one bar; fills are at the level. The give-back check runs on
     the close, after stop/target. Returns dict(outcome, date, price) or None."""
     peak = entry

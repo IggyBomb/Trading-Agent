@@ -3,16 +3,16 @@
 dashboard/server.py — local dashboard for the paper books, scans, certs and market context.
 
 Reads test_ptf.json, test_portfolio.json, scan_tracking.db and the pipeline's data/*.json.
-Every change to the Test_PTF book goes through test_ptf.py's own CLI (one source of truth
+Every change to the Test_PTF book goes through trades/test_ptf.py's own CLI (one source of truth
 for the accounting rules); the dashboard never edits a data file directly. Paper only:
-nothing here touches trade_logger.py, logs/trades.jsonl or the publishing track.
+nothing here touches trades/trade_logger.py, logs/trades.jsonl or the publishing track.
 
 Jobs it can start in the background:
   - run_pipeline.sh       refused while NYSE or Xetra/Euronext is open (volume_ratio
                           would read the in-progress bar)
-  - test_ptf.py update    fills queued orders, checks stops, snapshots NAV; asks for
+  - trades/test_ptf.py update    fills queued orders, checks stops, snapshots NAV; asks for
                           confirmation while a market is open (intraday marks)
-  - institutional_data.py Smart Money Score for the given tickers
+  - pipeline/institutional_data.py Smart Money Score for the given tickers
 
 Usage (from the repo root):
     python3 dashboard/server.py            # http://localhost:8000
@@ -40,6 +40,7 @@ from zoneinfo import ZoneInfo
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)  # the modules below use ./data paths
 sys.path.insert(0, ROOT)
+import repo_paths  # noqa: E402,F401  (adds pipeline/, scan/, monitors/, trades/, tools/ - 2026-12-06)
 
 import yfinance as yf
 
@@ -195,7 +196,7 @@ def fetch_close(ticker):
 
 def booked_exit(p):
     """Old test portfolio: first day the low touched the stop or the high the target since entry,
-    booked at that level (or the open, if it gapped through). Same rule test_ptf.py uses for stops."""
+    booked at that level (or the open, if it gapped through). Same rule trades/test_ptf.py uses for stops."""
     if p.get("kind") == "long_term":
         return p["ticker"], None
     try:
@@ -312,8 +313,8 @@ def ptf_action(body):
     if a in ("buy", "sell"):
         src = _text(body.get("source"), "source", required=False) or f"dashboard {date.today().isoformat()}"
         args += ["--source", src]
-    r = subprocess.run([PY, "test_ptf.py", *args], capture_output=True, text=True, timeout=180)
-    return {"ok": r.returncode == 0, "cmd": "python3 test_ptf.py " + " ".join(args),
+    r = subprocess.run([PY, "trades/test_ptf.py", *args], capture_output=True, text=True, timeout=180)
+    return {"ok": r.returncode == 0, "cmd": "python3 trades/test_ptf.py " + " ".join(args),
             "output": (r.stdout + r.stderr).strip()}
 
 
@@ -364,12 +365,12 @@ def start_job(body):
     if kind == "pipeline":
         cmd = ["bash", "run_pipeline.sh"]
     elif kind == "ptf_update":
-        cmd = [PY, "test_ptf.py"]
+        cmd = [PY, "trades/test_ptf.py"]
     else:
         tickers = [_ticker(t) for t in re.split(r"[\s,]+", str(body.get("tickers", "")).strip()) if t]
         if not tickers:
             raise BadRequest("give at least one ticker")
-        cmd = [PY, "institutional_data.py", *tickers[:40]]
+        cmd = [PY, "pipeline/institutional_data.py", *tickers[:40]]
     with JOBS_LOCK:
         if any(j["kind"] == kind and j["status"] == "running" for j in JOBS.values()):
             raise BadRequest(f"a {JOB_KINDS[kind]['label']} job is already running")

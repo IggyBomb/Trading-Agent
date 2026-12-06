@@ -46,14 +46,19 @@ HOW TO RUN  (from C:\Users\marti\trading_agent)
 NIGHTLY SCHEDULE
 ----------------
   Task Scheduler  \Trading\scan_daily_update   Mon-Fri 22:45 Irish time
-    action 1  scan_daily_update.py     the real tracker (outcomes of the real picks)
+    action 1  scan_daily_update.py     OLD PATH, since 2026-12-06 a launcher -> runs
+                                       scan\scan_daily_update.py, the real tracker
+                                       (outcomes of the real picks)
     action 2  scan_shadow_exit.py      OLD NAME, now a launcher -> runs run_all_ab_tests.py
                                        (= Test 1, Test 2 and Test 3)
     action 3  scan_shadow_breakout.py  OLD NAME, since 2026-11-18 a launcher -> runs
                                        portfolio_human\portfolio_human.py sync (NOT an A/B test:
                                        your own BUY portfolio, read portfolio_human\README.txt)
+                                       and since 2026-12-06 universe_log\universe_log.py nightly
+                                       (whole-universe daily log, read universe_log\README.txt)
+    action 4  robots\swing_trades_db_to_sheet.py   portfolio_human -> Google Sheet "swing_db"
 
-  The two old names stay in the repo root only because changing the task needs admin rights.
+  The three old names stay in the repo root only because changing the task needs admin rights.
 
   Logs:
     logs\scan_shadow_exit_cron.log       the whole nightly A/B run (all three tests, appended)
@@ -65,12 +70,15 @@ NIGHTLY SCHEDULE
 
     $py  = 'C:\Users\marti\AppData\Local\Programs\Python\Python311\python.exe'
     $dir = 'C:\Users\marti\trading_agent'
-    $a1  = New-ScheduledTaskAction -Execute 'cmd.exe' -WorkingDirectory $dir -Argument "/c $py scan_daily_update.py >> logs\scan_daily_update_logs\scan_daily_update.log 2>&1"
+    $a1  = New-ScheduledTaskAction -Execute 'cmd.exe' -WorkingDirectory $dir -Argument "/c $py scan\scan_daily_update.py >> logs\scan_daily_update_logs\scan_daily_update.log 2>&1"
     $a2  = New-ScheduledTaskAction -Execute 'cmd.exe' -WorkingDirectory $dir -Argument "/c $py ab_tests\run_all_ab_tests.py >> logs\ab_tests_cron.log 2>&1"
     $a3  = New-ScheduledTaskAction -Execute 'cmd.exe' -WorkingDirectory $dir -Argument "/c $py portfolio_human\portfolio_human.py sync >> logs\portfolio_human_cron.log 2>&1"
-    Set-ScheduledTask -TaskPath '\Trading\' -TaskName 'scan_daily_update' -Action $a1,$a2,$a3
+    $a4  = New-ScheduledTaskAction -Execute 'cmd.exe' -WorkingDirectory $dir -Argument "/c $py universe_log\universe_log.py nightly >> logs\universe_log_cron.log 2>&1"
+    $a5  = New-ScheduledTaskAction -Execute 'cmd.exe' -WorkingDirectory $dir -Argument "/c $py robots\swing_trades_db_to_sheet.py >> logs\swing_trades_db_to_sheet_cron.log 2>&1"
+    Set-ScheduledTask -TaskPath '\Trading\' -TaskName 'scan_daily_update' -Action $a1,$a2,$a3,$a4,$a5
 
-  After that, delete scan_shadow_exit.py and scan_shadow_breakout.py from the repo root.
+  After that, delete scan_daily_update.py, scan_shadow_exit.py and scan_shadow_breakout.py
+  from the repo root (the launchers; the real scripts are in scan\, ab_tests\, portfolio_human\n  and universe_log\).
   The nightly logs then become logs\ab_tests_cron.log and logs\portfolio_human_cron.log.
 
 

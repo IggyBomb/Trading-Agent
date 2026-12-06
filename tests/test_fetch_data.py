@@ -1,4 +1,4 @@
-# test_fetch_data.py — unit tests for every calculation in fetch_data.py.
+# test_fetch_data.py — unit tests for every calculation in pipeline/fetch_data.py.
 #
 # Technique: KNOWN-ANSWER TESTING. Every input is simple enough to compute the
 # expected result by hand; the hand-math is in the comment next to each assert.

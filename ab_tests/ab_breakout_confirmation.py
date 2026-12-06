@@ -15,7 +15,7 @@ after the scan is the breakout day. Two entries are replayed on the same bars:
   A = old rule   buy at the close of the first close above the level
   B = new rule   ("Breakout confirmation", 2026-11-11 -- shadow only: removed from
                  final-analyst.md on 2026-11-14, so the live agent runs A. The
-                 rule text is in reports/breakout_confirmation_rule_2026-11-11.patch)
+                 rule text is in rules_ideas/breakout_confirmation_rule_2026-11-11.patch)
                  buy that close only if it is >= CLEAR_PCT % above the level on
                  >= VOL_MULT x the 20-session average volume, or if the previous
                  close was already above the level; otherwise buy the NEXT close
