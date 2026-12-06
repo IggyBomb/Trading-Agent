@@ -386,7 +386,7 @@ class EuIndexRecord(BaseModel):
 
 
 class VstoxxRecord(BaseModel):
-    """eu_internals.VSTOXX — ^V2TX with ^VDAX fallback; absent if both empty."""
+    """eu_internals.VSTOXX — official STOXX h_v2tx.txt file; absent if download fails."""
 
     spot: float
     prev: float

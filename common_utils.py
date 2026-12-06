@@ -77,3 +77,32 @@ def keep_awake():
     ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
 
 
+
+
+# VSTOXX (EU volatility index) is no longer on Yahoo Finance: ^V2TX, ^VDAX and
+# every variant tried return 404 (checked 2026-12-01). STOXX publishes the
+# official daily closes as a plain text file (Date;Symbol;Indexvalue, since 1999).
+VSTOXX_URL = "https://www.stoxx.com/document/Indices/Current/HistoricalData/h_v2tx.txt"
+
+
+# fetch_vstoxx_closes returns the VSTOXX daily closes as a pandas Series
+# (DatetimeIndex, oldest first), or None if the download or parse fails.
+def fetch_vstoxx_closes(timeout=20):
+    import io
+    import urllib.request
+    import pandas as pd
+    try:
+        req = urllib.request.Request(VSTOXX_URL, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            text = resp.read().decode("utf-8", errors="replace")
+        df = pd.read_csv(io.StringIO(text), sep=";")
+        df["Date"] = pd.to_datetime(df["Date"], format="%d.%m.%Y", errors="coerce")
+        df["Indexvalue"] = pd.to_numeric(df["Indexvalue"], errors="coerce")
+        closes = df.dropna(subset=["Date", "Indexvalue"]).set_index("Date")["Indexvalue"].sort_index()
+        if len(closes) and closes.index[-1] < pd.Timestamp.today().normalize() - pd.Timedelta(days=7):
+            log.warning("VSTOXX file stale: last close %s", closes.index[-1].date())
+            return None
+        return closes if len(closes) >= 2 else None
+    except Exception as e:
+        log.warning("VSTOXX download from STOXX failed: %s", e)
+        return None

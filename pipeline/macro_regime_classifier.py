@@ -42,6 +42,7 @@ OUTPUT_PATH = "./data/macro_regime.json"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import MINSKY_HY_OAS_TIGHT, MINSKY_REAL_YIELD_JUMP, MINSKY_DEBT_GDP_PCTILE  # noqa: E402
 from config import INFLATION_HIGH_CPI_YOY  # noqa: E402
+from common_utils import fetch_vstoxx_closes  # noqa: E402  (STOXX official file; ^V2TX gone from Yahoo)
 from gold_regime import fetch_fred, gold_guard_favored  # noqa: E402  (public FRED CSV, no key)
 from config import GOLD_REGIME_PATH, GOLD_REGIME_MAX_AGE_HOURS  # noqa: E402
 from watchlist_ranker import load_gold_regime  # noqa: E402  (same freshness rule as the ranker)
@@ -82,7 +83,7 @@ INDICATORS = {
     # Dollar
     "DX-Y.NYB": "Dollar Index",
     # EU
-    "^V2TX":   "VSTOXX (EU VIX proxy)",
+    "^V2TX":   "VSTOXX (EU VIX proxy)",   # fetched from stoxx.com, not Yahoo — see fetch_indicator
 }
 
 
@@ -96,36 +97,49 @@ INDICATORS = {
 FETCH_DAYS = 400
 
 
+def _indicator_stats(closes: pd.Series) -> dict | None:
+    """Return / moving-average summary for one daily close series (oldest first)."""
+    closes = closes.dropna()
+    n      = len(closes)
+    if n < 5:
+        return None
+    last   = float(closes.iloc[-1])
+
+    def ret(periods):
+        return round((last / float(closes.iloc[-1 - periods]) - 1) * 100, 2) if n > periods else None
+
+    def ma(periods):
+        return round(float(closes.rolling(periods).mean().iloc[-1]), 4) if n >= periods else None
+
+    return {
+        "last":        round(last, 4),
+        "ret_1m":      ret(22),
+        "ret_3m":      ret(63),
+        "ret_6m":      ret(126),
+        "above_ma50":  last > (ma(50) or 0) if ma(50) else None,
+        "above_ma200": last > (ma(200) or 0) if ma(200) else None,
+        "ma50":        ma(50),
+        "ma200":       ma(200),
+    }
+
+
 def fetch_indicator(ticker: str, days: int = FETCH_DAYS) -> dict | None:
     end   = datetime.today()
     start = end - timedelta(days=days)
     try:
+        if ticker == "^V2TX":
+            # Not on Yahoo any more — official STOXX file instead (common_utils).
+            closes = fetch_vstoxx_closes()
+            if closes is None:
+                return None
+            return _indicator_stats(closes[closes.index >= start])
         hist = yf.download(ticker, start=start.strftime("%Y-%m-%d"),
                            end=end.strftime("%Y-%m-%d"), progress=False, auto_adjust=True)
         if isinstance(hist.columns, pd.MultiIndex):
             hist.columns = hist.columns.droplevel(1)
-        if "Close" not in hist.columns or len(hist) < 5:
+        if "Close" not in hist.columns:
             return None
-        closes = hist["Close"].dropna()
-        n      = len(closes)
-        last   = float(closes.iloc[-1])
-
-        def ret(periods):
-            return round((last / float(closes.iloc[-1 - periods]) - 1) * 100, 2) if n > periods else None
-
-        def ma(periods):
-            return round(float(closes.rolling(periods).mean().iloc[-1]), 4) if n >= periods else None
-
-        return {
-            "last":        round(last, 4),
-            "ret_1m":      ret(22),
-            "ret_3m":      ret(63),
-            "ret_6m":      ret(126),
-            "above_ma50":  last > (ma(50) or 0) if ma(50) else None,
-            "above_ma200": last > (ma(200) or 0) if ma(200) else None,
-            "ma50":        ma(50),
-            "ma200":       ma(200),
-        }
+        return _indicator_stats(hist["Close"])
     except Exception:
         return None
 
@@ -222,9 +236,24 @@ def fetch_cpi_yoy() -> tuple[float | None, str | None]:
         return None, None
     last = cpi.index[-1]
     prev = last - pd.DateOffset(years=1)
-    if prev not in cpi.index:
-        return None, None
-    return round((float(cpi.iloc[-1]) / float(cpi[prev]) - 1) * 100, 1), str(last.date())
+    if prev in cpi.index:
+        base = float(cpi[prev])
+    else:
+        # Year-ago month never published (Oct 2025 shutdown gap): estimate it
+        # as the geometric mean of the two neighbouring months. Without this
+        # the Oct-2026 print returned None and switched the level guard off
+        # (2026-12-01: CPI ~4% YoY, regime wrongly called DEFLATION).
+        before, after = prev - pd.DateOffset(months=1), prev + pd.DateOffset(months=1)
+        if before in cpi.index and after in cpi.index:
+            base = (float(cpi[before]) * float(cpi[after])) ** 0.5
+        else:
+            # Fall back to the latest month that has a real year-ago value.
+            for m in reversed(cpi.index[:-1]):
+                p = m - pd.DateOffset(years=1)
+                if p in cpi.index:
+                    return round((float(cpi[m]) / float(cpi[p]) - 1) * 100, 1), str(m.date())
+            return None, None
+    return round((float(cpi.iloc[-1]) / base - 1) * 100, 1), str(last.date())
 
 
 # Added 2026-11-01. classify_inflation() reads direction only, so with CPI at

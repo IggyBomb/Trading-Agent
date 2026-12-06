@@ -48,6 +48,7 @@ except ImportError:
 # ── Schema contract (schemas.py) ─────────────────────────────────────────────
 from pydantic import ValidationError
 from schemas import SentimentSnapshot
+from common_utils import fetch_vstoxx_closes  # VSTOXX from stoxx.com (gone from Yahoo)
 
 OUTPUT_PATH = "./data/sentiment_data.json"
 
@@ -536,16 +537,12 @@ def fetch_eu_internals():
                 log.warning(f"eu_internals: {sym} ({label}) failed — omitted: {e}", exc_info=True)
                 continue
 
-        # VSTOXX — European volatility index (equivalent of VIX)
-        # ^V2TX not always available on Yahoo Finance; try VDAX as fallback
+        # VSTOXX — European volatility index (equivalent of VIX).
+        # No longer on Yahoo (^V2TX and ^VDAX both 404) — official STOXX file.
         try:
-            vstoxx_sym = "^V2TX"
-            h = yf.Ticker(vstoxx_sym).history(period="3mo")
-            if h.empty:
-                vstoxx_sym = "^VDAX"
-                h = yf.Ticker(vstoxx_sym).history(period="3mo")
-            if not h.empty:
-                vc     = h["Close"].values
+            closes = fetch_vstoxx_closes()
+            if closes is not None:
+                vc     = closes.values
                 v_spot = round(float(vc[-1]), 2)
                 v_prev = round(float(vc[-2]), 2)
                 window = vc[-252:] if len(vc) >= 252 else vc
@@ -558,7 +555,7 @@ def fetch_eu_internals():
                     "label":      label_vix(v_spot),
                 }
             else:
-                log.warning("eu_internals: VSTOXX unavailable (^V2TX and ^VDAX both empty) — omitted")
+                log.warning("eu_internals: VSTOXX unavailable (stoxx.com download failed) — omitted")
         except Exception as e:
             log.warning(f"eu_internals: VSTOXX failed — omitted: {e}", exc_info=True)
 
