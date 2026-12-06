@@ -291,7 +291,8 @@ def test_process_ticker_schema_contract():
     assert result["ma50"] > result["ma200"]        # must hold in a steady uptrend
     assert result["52w_high"] == pytest.approx(200 * 1.02, abs=0.01)  # planted max
     assert result["trend"] == "up"
-    assert result["rr"] == 1.5                     # fixed risk/reward by design
+    assert isinstance(result["rr"], float)         # real R:R since 2026-08-25, no longer fixed at 1.5
+    assert isinstance(result["target_atr"], float)
 
 
 def test_process_ticker_rejects_illiquid():

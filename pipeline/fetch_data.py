@@ -150,6 +150,7 @@ def avg_volume(volumes):
     """20-day average volume. Drops missing (NaN) days first, then requires
     21 valid observations — otherwise np.mean over a slice containing NaN
     returns NaN and crashes round(avg_vol) downstream (see GATO, 2026-07)."""
+    volumes = np.asarray(volumes, dtype=float)  # tests pass lists; live data is already numpy
     volumes = volumes[~np.isnan(volumes)]   # drop missing days on a local copy
     if len(volumes) < 21:
         return None
