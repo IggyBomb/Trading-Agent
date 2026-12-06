@@ -205,6 +205,20 @@ pre.log { background: var(--code); border: 1px solid var(--line); border-radius:
 const $ = s => document.querySelector(s);
 let D = null;
 
+// ── where the data comes from ─────────────────────────────────────────────
+// Served by UI/dashboard/server.py these stay live API calls, exactly as before.
+// In the static build for S3 + CloudFront, publishing/publish_dashboard.py injects
+// window.__STATIC__ and writes the same replies as flat files next to this page.
+const STATIC = !!window.__STATIC__;
+const API = {
+  data: STATIC ? "api/data.json" : "/api/data",
+  perf: STATIC ? "api/perf.json" : "/api/perf",
+};
+// A report spec is keyed by the PDF's repo-relative path either way. A static file cannot take
+// that path in a query string, so the publish step names each file and lists it in data.json
+// under report_files; this looks the name up there.
+const reportUrl = p => STATIC ? (D && D.report_files || {})[p] : "/api/report?f=" + encodeURIComponent(p);
+
 const fmt = (n, d = 2) => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (n, d = 2) => n == null || isNaN(n) ? "–" : (n >= 0 ? "+" : "−") + fmt(Math.abs(n), d) + "%";
 const sgn = (n, d = 1) => n == null || isNaN(n) ? "–" : (n >= 0 ? "+" : "−") + fmt(Math.abs(n), d);
@@ -278,7 +292,7 @@ function renderPortfolio() {
 
 let PERF = null;  // /api/perf: the daily equal-weight lines for the open and the closed trades
 async function loadPerf(force = false) {
-  try { const p = await (await fetch("/api/perf" + (force ? "?force=1" : ""))).json(); if (p.error) throw new Error(p.error); PERF = p; }
+  try { const p = await (await fetch(API.perf + (!STATIC && force ? "?force=1" : ""))).json(); if (p.error) throw new Error(p.error); PERF = p; }
   catch (e) { if (!PERF) PERF = { error: e.message, trades: {}, series: [] }; }
   if (D) { renderPortfolio(); renderPerf(); }
 }
@@ -378,7 +392,9 @@ async function showReport(path) {
   try {
     if (!SPECS.has(path)) {
       body.innerHTML = `<p class="muted">Loading…</p>`;
-      const res = await fetch("/api/report?f=" + encodeURIComponent(path)), j = await res.json();
+      const url = reportUrl(path);
+      if (!url) throw new Error("this report was not published");
+      const res = await fetch(url), j = await res.json();
       if (j.error) throw new Error(j.error);
       SPECS.set(path, j);
     }
@@ -434,7 +450,7 @@ addEventListener("hashchange", route);
 (async () => {
   try {
     for (let i = 0; ; i++) {  // retry a dropped connection twice before giving up
-      try { D = await (await fetch("/api/data")).json(); break; }
+      try { D = await (await fetch(API.data)).json(); break; }
       catch (e) { if (i >= 2) throw e; await new Promise(r => setTimeout(r, 1000)); }
     }
     if (D.error) throw new Error(D.error);

@@ -53,3 +53,5 @@ node_modules/
 
 PIPELINE_NOTES.md
 TESTING.md
+# staged static dashboard (publishing/publish_dashboard.py)
+build/
