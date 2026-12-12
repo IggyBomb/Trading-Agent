@@ -188,3 +188,13 @@ def test_level_too_far_from_price_is_skipped():
     conn = _db()
     _add(conn, "2026-11-03", "AAA", "trigger: close above $150.00")    # +58% from 95
     assert t3.find_trigger_events(conn, "events") == []
+
+
+def test_conditional_triggers_have_no_level():
+    # fixed 2026-12-12: CCL's after-the-report trigger was read as a plain $30.00 close-above trigger
+    r = "Fair, report 18 Dec; trigger: after the report on 2026-12-18, then close above $30.00 (EUR 27.77)"
+    assert parse_trigger(r, "CCL") == (None, None, None, None)
+    r = "orderly pullback; trigger: pullback holding MA20 $295.81 (EUR 273.80)"
+    assert parse_trigger(r, "TRGP") == (None, None, None, None)
+    r = "breakout pending; trigger: close above $157.27 (EUR 145.79)"
+    assert parse_trigger(r, "SHOP")[:2] == (157.27, "PRICE")

@@ -14,6 +14,8 @@ What it writes (into build/dashboard/ by default):
     api/data.json           {"portfolio": [...], "report_files": {...}}
     api/report/<name>.json  the newest report of each OPEN position (what the page shows)
     api/perf.json           only with --with-perf (the page does not read it yet)
+    api/macro.json          the latest daily macro report (Macro tab; the static page shows only the latest)
+    api/regime.json         the pipeline's regime files (Market regime tab)
 
 It writes a STAGING DIRECTORY and never syncs the repo, because .env, secrets/ and
 RISK.local.md sit next to the data and must not be reachable by an allowlist mistake.
@@ -126,6 +128,16 @@ def build_perf(out: Path) -> None:
         json.dumps(portfolio_perf(force=True), default=str), encoding="utf-8")
 
 
+def build_macro_regime(out: Path) -> None:
+    """Macro and Market regime tabs (added 2026-12-12): the same replies as /api/macro (latest
+    report, other dates dropped because the static page cannot ask for them) and /api/regime."""
+    from server import macro_payload, regime_payload
+    m = macro_payload()
+    m["dates"] = [m["date"]] if m.get("date") else []
+    (out / "api" / "macro.json").write_text(json.dumps(m, default=str), encoding="utf-8")
+    (out / "api" / "regime.json").write_text(json.dumps(regime_payload(), default=str), encoding="utf-8")
+
+
 def build_pages(out: Path) -> list:
     """Copy login.html and privacy.html, filling in the bits that depend on configuration.
 
@@ -209,6 +221,7 @@ def main(argv=None):
     (tmp / "api").mkdir(parents=True)
 
     n = build_data(tmp)
+    build_macro_regime(tmp)
     if a.with_perf:
         build_perf(tmp)
     build_index(tmp)

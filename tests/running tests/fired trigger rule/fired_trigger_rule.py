@@ -87,6 +87,24 @@ def parse_trigger(reason):
     return float(m.group("lvl").replace(",", "")) if m else None
 
 
+def conditional_trigger(reason):
+    """True when the LAST `trigger:` clause is a pullback / after-the-report trigger."""
+    if not reason or "trigger:" not in reason:
+        return False
+    clause = reason[reason.rfind("trigger:") + len("trigger:"):].strip().lower()
+    return clause.startswith(("after the report", "pullback"))
+
+
+def trigger_level(t3_level, reason):
+    """Level for one WAIT: Test 3's stored level (it also fills MA triggers written without a number),
+    else our own parse. Never for a pullback / after-the-report trigger, whatever Test 3 stored
+    (fixed 2026-12-12: Test 3 read CCL's "after the report on 2026-12-18, then close above $30.00"
+    as a plain $30.00 trigger, so this test bought CCL on 11 Dec, a week before the report)."""
+    if conditional_trigger(reason):
+        return None
+    return t3_level or parse_trigger(reason)
+
+
 # ---------------------------------------------------------------- market conditions (daily macro report)
 # Context only (report split added 2026-12-08 at the user's request): never changes a run or the decision.
 VIX_SPLIT = 20.0            # report split: fill day with VIX below / at or above this
@@ -222,7 +240,7 @@ def load_observations(tracking_db=TRACKING_DB, history_dir=SCAN_HISTORY_DIR):
             continue
         rows.append({"date": r["scan_date"], "ticker": r["ticker"], "verdict": r["final_verdict"][:4].upper(),
                      "price": r["entry"],
-                     "level": t3.get((r["scan_date"], r["ticker"])) or parse_trigger(r["final_verdict_reason"]),
+                     "level": trigger_level(t3.get((r["scan_date"], r["ticker"])), r["final_verdict_reason"]),
                      "stop": r["stop"], "target": r["target_pipeline"] or r["target"],
                      "strategy": r["strategy_type"], "sector": r["sector"], "rating": r["rating"],
                      "stretch": r["stretch_label"], "src": "tracker"})
@@ -240,7 +258,7 @@ def load_observations(tracking_db=TRACKING_DB, history_dir=SCAN_HISTORY_DIR):
             if verdict not in ("WAIT", "PASS") or (day, r.get("ticker")) in seen:
                 continue
             rows.append({"date": day, "ticker": r["ticker"], "verdict": verdict, "price": r.get("entry"),
-                         "level": t3.get((day, r["ticker"])) or parse_trigger(r.get("final_verdict_reason")),
+                         "level": trigger_level(t3.get((day, r["ticker"])), r.get("final_verdict_reason")),
                          "stop": r.get("stop"), "target": r.get("target"), "strategy": r.get("strategy_type"),
                          "sector": r.get("sector"), "rating": r.get("rating"),
                          "stretch": r.get("stretch_label"), "src": "copy"})

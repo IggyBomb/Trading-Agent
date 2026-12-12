@@ -170,6 +170,13 @@ def parse_trigger(reason, ticker):
     i = text.lower().find("trigger:")
     if i >= 0:                       # new-format reasons: only read the trigger clause
         text = text[i:]
+        # Conditional triggers are not a plain price level (fixed 2026-12-12): "after the report on
+        # 2026-12-18, then close above $30.00" (CCL) must not count as "close above $30.00" before
+        # the report, and "pullback holding $X" is a level to hold from above, not to cross.
+        # Same check as Test 4's parse_trigger. Before the fix 7 rows (ADSK, MDT, PDD, DLTR, ACN,
+        # CCL, PAYX) were read as plain close-above triggers, and Test 4 / Test 5 took them over.
+        if text[len("trigger:"):].strip().lower().startswith(("after the report", "pullback")):
+            return None, None, None, None
     for m in TRIGGER_RE.finditer(text):
         if _foreign(m, ticker):
             continue

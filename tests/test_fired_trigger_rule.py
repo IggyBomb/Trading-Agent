@@ -327,3 +327,14 @@ def test_decision_counts_calm_runs_only(tmp_path, capsys):
     assert "DECISION  CALM: 29/30 fully closed out-of-sample fired runs. NOT YET." in text
     assert "info      ALL: 60 fully closed" in text and "PASS." in text      # ALL would pass, but it is info only
     conn.close()
+
+
+def test_trigger_level_ignores_test3_level_for_conditional_triggers():
+    # fixed 2026-12-12: Test 3 stored 30.0 for CCL's after-the-report trigger and this test bought it
+    ccl = "trigger: after the report on 2026-12-18, then close above $30.00 (EUR 27.77)"
+    assert ftr.conditional_trigger(ccl)
+    assert ftr.trigger_level(30.0, ccl) is None
+    assert ftr.trigger_level(295.81, "trigger: pullback holding MA20 $295.81 (EUR 273.80)") is None
+    assert ftr.trigger_level(157.27, "trigger: close above $157.27 (EUR 145.79)") == 157.27
+    assert ftr.trigger_level(None, "trigger: close above MA50 $282.68 (EUR 262.04)") == 282.68
+    assert ftr.trigger_level(282.0, "enter on a close > MA50") == 282.0     # Test 3 fills MA-only triggers

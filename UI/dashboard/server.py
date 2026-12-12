@@ -21,6 +21,7 @@ dashboard's own origin, so other websites open in the browser can't trigger acti
 """
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -31,6 +32,7 @@ import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
@@ -414,6 +416,110 @@ def data_payload(scan_date=None):
             "live": read_json(LIVE_CACHE), "served": datetime.now().isoformat(timespec="seconds")}
 
 
+# ── daily macro report (data/daily_macro_report/macro_report_<date>.md, saved by /macro) ──
+# Read only. Shown in the dashboard's Macro tab (added 2026-12-06).
+MACRO_DIR = os.path.join(ROOT, "data", "daily_macro_report")
+MACRO_RE = re.compile(r"^macro_report_(\d{4}-\d{2}-\d{2})\.md$")
+_PICKS_FACTS = None
+
+
+def macro_files():
+    """{date: path} of every saved macro report."""
+    try:
+        names = os.listdir(MACRO_DIR)
+    except OSError:
+        return {}
+    return {m.group(1): os.path.join(MACRO_DIR, n) for n in names if (m := MACRO_RE.match(n))}
+
+
+def macro_verdict(text):
+    """[{label, value}] from the report's MACRO VERDICT box; a label or value that wraps onto
+    the next line of the box is joined back (e.g. "Directional" + "Bias")."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if "MACRO VERDICT" in line), None)
+    if start is None:
+        return []
+    rows = []
+    for raw in lines[start + 1:]:
+        line = raw.strip()
+        if line.startswith("└") or line.startswith("```"):
+            break
+        if not line.startswith("│"):
+            continue                                    # ├────┤ separators
+        inner = line.strip("│").rstrip()
+        body = inner.strip()
+        if not body:
+            continue
+        indent = len(inner) - len(inner.lstrip())
+        m = re.match(r"([^:]+?)\s*:\s*(.*)$", body)
+        if m and indent < 6:
+            rows.append({"label": m.group(1).strip(), "value": m.group(2).strip()})
+        elif rows and indent >= 6:
+            rows[-1]["value"] = f'{rows[-1]["value"]} {body}'.strip()
+        elif rows:  # "Bias      Kindleberger ...": label word, then the value's next line
+            parts = re.split(r"\s{2,}", body, maxsplit=1)
+            word, more = parts[0], parts[1] if len(parts) > 1 else ""
+            rows[-1]["label"] = f'{rows[-1]["label"]} {word}'
+            if more.strip():
+                rows[-1]["value"] = f'{rows[-1]["value"]} {more.strip()}'
+    return rows
+
+
+def macro_tracker_tags(path):
+    """How the tracker reads the report: picks_report/picks_facts.macro_tags() ->
+    {tailwind: [...], headwind: [...]} in the tracker's sector names; None if unavailable."""
+    global _PICKS_FACTS
+    if _PICKS_FACTS is None:
+        try:
+            spec = importlib.util.spec_from_file_location("picks_facts", os.path.join(ROOT, "picks_report", "picks_facts.py"))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _PICKS_FACTS = mod
+        except Exception:
+            _PICKS_FACTS = False
+    if not _PICKS_FACTS:
+        return None
+    try:
+        tags = _PICKS_FACTS.macro_tags(Path(path))
+    except Exception:
+        return None
+    return {"tailwind": tags[0], "headwind": tags[1]} if tags else None
+
+
+def macro_payload(day=None):
+    files = macro_files()
+    dates = sorted(files, reverse=True)
+    if not dates:
+        return {"dates": [], "date": None}
+    day = day or dates[0]
+    if day not in files:
+        raise BadRequest("no macro report for that date")
+    with open(files[day], encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    return {"dates": dates, "date": day, "text": text, "verdict": macro_verdict(text),
+            "tracker": macro_tracker_tags(files[day])}
+
+
+# ── market regime: what the pipeline read on its last run (Market regime tab, added 2026-12-07) ──
+# Read only. The automated counterpart of the Macro tab: same files the ranker and /scan read.
+REGIME_FILES = {"regime": "macro_regime.json", "rotation": "sector_rotation.json", "gold": "gold_regime.json",
+                "bubble_watch": "bubble_watch.json", "sentiment": "sentiment_data.json",
+                "earnings": "earnings_calendar.json"}
+
+
+def regime_payload():
+    out = {k: read_json(os.path.join(ROOT, "data", f), {}) for k, f in REGIME_FILES.items()}
+    analyst = None                       # latest macro report's verdict, for the side-by-side
+    files = macro_files()
+    if files:
+        d = max(files)
+        with open(files[d], encoding="utf-8", errors="replace") as f:
+            v = {x["label"]: x["value"] for x in macro_verdict(f.read())}
+        analyst = {"date": d, **{k: v.get(k) for k in ("Regime", "Fragility", "Risk Posture", "Directional Bias", "Macro Bias")}}
+    out["analyst"] = analyst
+    return out
+
+
 # ── request validation ──────────────────────────────────────────
 
 class BadRequest(Exception):
@@ -538,6 +644,13 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(json.load(fh))
             elif u.path == "/api/data":
                 self._json(data_payload(parse_qs(u.query).get("scan", [None])[0]))
+            elif u.path == "/api/regime":
+                self._json(regime_payload())
+            elif u.path == "/api/macro":
+                try:
+                    self._json(macro_payload(parse_qs(u.query).get("date", [None])[0]))
+                except BadRequest as e:
+                    self._json({"error": str(e)}, 400)
             elif u.path == "/api/perf":
                 self._json(portfolio_perf(force=parse_qs(u.query).get("force", ["0"])[0] == "1"))
             elif u.path == "/api/live":

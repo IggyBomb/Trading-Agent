@@ -179,6 +179,79 @@ pre.log { background: var(--code); border: 1px solid var(--line); border-radius:
 .job .hd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .jobctl { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .jobctl .card p { color: var(--muted); font-size: 12px; margin: 4px 0 10px; }
+/* ── Macro tab (daily macro report, added 2026-12-06) ── */
+.mac { max-width: 1100px; }
+.mac .kpis { margin: 6px 0 12px; }
+.mac .kpi .v.down { color: var(--down); } .mac .kpi .v.up { color: var(--up); }
+.mac .kpi .v, .reg .kpi .v { font-size: 20px; overflow-wrap: anywhere; }
+.mac .kv { margin-bottom: 14px; }
+.mac-bias { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 22px; }
+.mac-bias p { margin: 4px 0; } .mac-bias .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.mac-md { line-height: 1.55; }
+.mac-md h2 { font-size: 22px; margin: 26px 0 6px; } .mac-md h3 { font-size: 17px; margin: 28px 0 8px; }
+.mac-md h4 { font-size: 14px; margin: 18px 0 6px; color: var(--muted); }
+.mac-md p { margin: 0 0 10px; } .mac-md ul, .mac-md ol { margin: 0 0 10px; padding-left: 22px; } .mac-md li { margin: 2px 0; }
+.mac-md hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+.mac-md .tw { margin: 4px 0 12px; }
+.mac-md td, .mac-md th { text-align: left; white-space: normal; vertical-align: top; }
+.mac-md code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: .92em; }
+.mac-md pre { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; overflow-x: auto;
+  font: 12.5px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.mac-md pre code { background: none; padding: 0; }
+/* ── Market regime tab (pipeline view, added 2026-12-07) ── */
+.reg { max-width: 1240px; }
+.reg .kpis { margin: 6px 0 14px; }
+.reg .kpi .v.down { color: var(--down); } .reg .kpi .v.up { color: var(--up); } .reg .kpi .v.warn { color: var(--warn); }
+.reg h3 { font-size: 15px; margin: 26px 0 8px; }
+.reg .tw { margin-bottom: 8px; }
+.reg td.l, .reg th.l { text-align: left; }
+.reg td.note { text-align: left; white-space: normal; min-width: 260px; font-size: 12px; color: var(--muted); }
+.reg .stale { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 6px 0 12px; }
+.reg .vs { width: auto; }
+.reg .vs td, .reg .vs th { text-align: left; white-space: normal; }
+.reg .rot-bar { display: flex; gap: 10px; align-items: center; margin: 0 0 8px; }
+/* ── Equity.ie theme (added 2026-12-07) ─────────────────────────────────────
+   Brand colours sampled from the Equity.ie brand images: cream #E7E5DD, dark green #2A4937,
+   gold #B29562, grey-green #7D8B83, sage #C5C9BF. Text colours are darkened/lightened shades
+   of those so every text passes 4.5:1 and every chart line 3:1; gains and losses stay plain
+   green/red (a signal, never a brand colour). Delete this block to go back to the old look. */
+:root {
+  --bg: #E7E5DD; --panel: #F6F4EE; --ink: #333333; --muted: #56655D; --line: #D3D5CC;
+  --accent: #2A4937; --accent-ink: #F6F4EE; --up: #23703A; --up-bg: #DDE8D9; --down: #A8322A; --down-bg: #F2DDD6;
+  --warn: #7F5A12; --warn-bg: #F1E6CC; --neutral-bg: #E0DDD3; --bench: #7C857E; --code: #EEECE4;
+  --s-trade: #2A4937; --s-spx: #8F6F3B;
+  --brand: #2A4937; --gold: #B29562; --head-bg: #2A4937; --head-ink: #F6F4EE; --head-muted: #C5C9BF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121815; --panel: #1A221E; --ink: #E7E5DD; --muted: #9DA8A0; --line: #2C3631;
+    --accent: #A9C4B0; --accent-ink: #121815; --up: #5CC08A; --up-bg: #183022; --down: #F0806F; --down-bg: #3A1F1B;
+    --warn: #E0B35C; --warn-bg: #33290F; --neutral-bg: #26302B; --bench: #6E7871; --code: #151C18;
+    --s-trade: #8DB79C; --s-spx: #C9A96E;
+    --brand: #B9CDBE; --gold: #C9A96E; --head-bg: #1F2B25; --head-ink: #E7E5DD; --head-muted: #9DA8A0;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121815; --panel: #1A221E; --ink: #E7E5DD; --muted: #9DA8A0; --line: #2C3631;
+  --accent: #A9C4B0; --accent-ink: #121815; --up: #5CC08A; --up-bg: #183022; --down: #F0806F; --down-bg: #3A1F1B;
+  --warn: #E0B35C; --warn-bg: #33290F; --neutral-bg: #26302B; --bench: #6E7871; --code: #151C18;
+  --s-trade: #8DB79C; --s-spx: #C9A96E;
+  --brand: #B9CDBE; --gold: #C9A96E; --head-bg: #1F2B25; --head-ink: #E7E5DD; --head-muted: #9DA8A0;
+}
+header { background: var(--head-bg); border-bottom: 3px solid var(--gold); }
+.brand { color: var(--head-ink); font: 700 19px/1.2 Georgia, "Times New Roman", serif; letter-spacing: 0; }
+nav button { color: var(--head-muted); }
+nav button:hover { color: var(--head-ink); }
+nav button.on { background: none; color: var(--head-ink); box-shadow: inset 0 -2px 0 var(--gold); border-radius: 0; }
+.wordmark { margin-left: auto; color: var(--head-muted); font: 700 13px/1 Georgia, "Times New Roman", serif; letter-spacing: .12em; }
+h2, h3, .pf-h, .rpt h2, .rsec h2 { color: var(--brand); font-family: Georgia, "Times New Roman", serif; }
+.kpi .l, th { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; }
+.kpi { border-top: 3px solid var(--gold); }
+a { color: var(--accent); }
+/* header text on the dark-green bar (added with the theme, 2026-12-12) */
+header .status { color: var(--head-muted); }
+.theme-btn { background: transparent; color: var(--head-ink); border-color: var(--head-muted); }
+.theme-btn:hover { border-color: var(--gold); }
 </style>
 <script>
 // Light / dark: the user's choice is kept in localStorage; with none, the system setting decides.
@@ -191,6 +264,8 @@ pre.log { background: var(--code); border: 1px solid var(--line); border-radius:
   <nav id="nav">
     <button data-s="portfolio" class="on">Trades</button>
     <button data-s="reports">Reports</button>
+    <button data-s="macro">Macro</button>
+    <button data-s="regime">Market regime</button>
   </nav>
   <div class="status" id="asof"></div>
   <button class="theme-btn" id="theme-btn" type="button" title="Switch light / dark mode" aria-label="Switch light / dark mode"></button>
@@ -217,6 +292,17 @@ pre.log { background: var(--code); border: 1px solid var(--line); border-radius:
     <div class="rpt" id="rep-body"></div>
   </section>
 
+  <section id="macro">
+    <div class="rep-bar">
+      <select id="mac-pick" aria-label="Report date"></select>
+    </div>
+    <div class="mac" id="mac-body"></div>
+  </section>
+
+  <section id="regime">
+    <div class="reg" id="reg-body"></div>
+  </section>
+
 </main>
 
 
@@ -241,6 +327,8 @@ const STATIC = !!window.__STATIC__;
 const API = {
   data: STATIC ? "api/data.json" : "/api/data",
   perf: STATIC ? "api/perf.json" : "/api/perf",
+  macro: STATIC ? "api/macro.json" : "/api/macro",   // static build: latest report only
+  regime: STATIC ? "api/regime.json" : "/api/regime",
 };
 // A report spec is keyed by the PDF's repo-relative path either way. A static file cannot take
 // that path in a query string, so the publish step names each file and lists it in data.json
@@ -503,16 +591,218 @@ function renderSpec(s) {
   return h;
 }
 
-// ── tabs: #trades (default) or #report=<pdf path> ──
+// ── macro: the daily macro report saved by /macro (data/daily_macro_report/macro_report_<date>.md) ──
+// Markdown is rendered from escaped text only: nothing in the file can add its own HTML.
+function mdInline(t) {
+  return esc(t)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+function md(text) {
+  const L = String(text || "").replace(/\r\n/g, "\n").split("\n"), out = [];
+  const fence = l => /^\s*```/.test(l), head = l => /^#{1,6}\s/.test(l), rule = l => /^\s*(-{3,}|\*{3,})\s*$/.test(l);
+  const item = l => /^\s*([-*+]|\d+\.)\s+/.test(l), tbl = i => /^\s*\|/.test(L[i]) && /^\s*\|?\s*:?-{2,}/.test(L[i + 1] || "");
+  const cells = l => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+  const list = items => {            // items: [{ind, ord, t}] -> nested <ul>/<ol>
+    let h = "", i = 0;
+    while (i < items.length) {
+      const base = items[i].ind, kids = [];
+      let j = i + 1;
+      while (j < items.length && items[j].ind > base) kids.push(items[j++]);
+      h += `<li>${mdInline(items[i].t)}${kids.length ? list(kids) : ""}</li>`;
+      i = j;
+    }
+    const tag = items[0].ord ? "ol" : "ul";
+    return `<${tag}>${h}</${tag}>`;
+  };
+  for (let i = 0; i < L.length;) {
+    const l = L[i];
+    if (!l.trim()) { i++; continue; }
+    if (fence(l)) { const b = []; i++; while (i < L.length && !fence(L[i])) b.push(L[i++]); i++; out.push(`<pre><code>${esc(b.join("\n"))}</code></pre>`); }
+    else if (head(l)) { const n = l.match(/^#+/)[0].length, tg = "h" + Math.min(n + 1, 4); out.push(`<${tg}>${mdInline(l.replace(/^#+\s*/, ""))}</${tg}>`); i++; }
+    else if (rule(l)) { out.push("<hr>"); i++; }
+    else if (tbl(i)) {
+      const hd = cells(l), rows = []; i += 2;
+      while (i < L.length && /^\s*\|/.test(L[i])) rows.push(cells(L[i++]));
+      out.push(`<div class="tw"><table><tr>${hd.map(c => `<th>${mdInline(c)}</th>`).join("")}</tr>` +
+        rows.map(r => `<tr>${hd.map((_, k) => `<td>${mdInline(r[k] || "")}</td>`).join("")}</tr>`).join("") + "</table></div>");
+    } else if (item(l)) {
+      const items = [];
+      while (i < L.length && (item(L[i]) || (items.length && L[i].trim() && /^\s{2,}\S/.test(L[i])))) {
+        const x = L[i++];
+        if (item(x)) items.push({ ind: x.match(/^\s*/)[0].length, ord: /^\s*\d+\./.test(x), t: x.replace(/^\s*([-*+]|\d+\.)\s+/, "") });
+        else items[items.length - 1].t += " " + x.trim();
+      }
+      out.push(list(items));
+    } else {
+      const para = [];
+      while (i < L.length && L[i].trim() && !fence(L[i]) && !head(L[i]) && !rule(L[i]) && !item(L[i]) && !tbl(i)) para.push(L[i++].trim());
+      out.push(`<p>${mdInline(para.join(" "))}</p>`);
+    }
+  }
+  return out.join("");
+}
+
+function renderMacro(j) {
+  const v = Object.fromEntries((j.verdict || []).map(r => [r.label, r.value]));
+  const top = ["Directional Bias", "Risk Posture", "Regime", "Fragility"];
+  const head = x => String(x || "–").split(/[—(;]/)[0].trim() || "–";
+  const dir = v["Directional Bias"] || "–", dirCls = /SHORT/i.test(dir) ? "down" : /LONG/i.test(dir) ? "up" : "";
+  const kpis = [
+    `<div class="kpi"><div class="l">Directional bias</div><div class="v ${dirCls}" title="${esc(dir)}">${esc(head(dir))}</div><div class="s">${v["Short Sectors"] ? "short: " + esc(v["Short Sectors"]) : ""}</div></div>`,
+    ...top.slice(1).map(k => `<div class="kpi"><div class="l">${k}</div><div class="v">${esc(head(v[k]))}</div><div class="s">${esc(v[k] || "")}</div></div>`),
+  ].join("");
+  const rest = (j.verdict || []).filter(r => !top.includes(r.label) && !["Macro Bias", "Short Sectors"].includes(r.label));
+  const chips = (a, c) => a && a.length ? a.map(x => `<span class="badge ${c}">${esc(x)}</span>`).join(" ") : `<span class="muted">none</span>`;
+  const t = j.tracker;
+  return `<h2 class="pf-h">Macro verdict · ${esc(j.date)}</h2>
+    <div class="kpis">${kpis}</div>
+    <div class="kv">${rest.map(r => `<div class="k">${esc(r.label)}</div><div>${esc(r.value)}</div>`).join("")}</div>
+    <div class="mac-bias"><p><b>Macro bias:</b> ${esc(v["Macro Bias"] || "–")}</p>` +
+    (t ? `<p><b>Tracker reads:</b> tailwind ${chips(t.tailwind, "b-buy")} · headwind ${chips(t.headwind, "b-down")}</p>
+      <p class="note">Tracker = picks_report/picks_facts.macro_tags(), the reading universe_log and the picks report use. It only knows its own sector names, so words it doesn't map (e.g. "Growth", "Defensives") are dropped.</p>` : "") +
+    `</div><h2 class="pf-h">Full report</h2><div class="mac-md">${md(j.text)}</div>`;
+}
+
+const MACRO = new Map();
+async function showMacro(day) {
+  const body = $("#mac-body"), key = day || "";
+  try {
+    if (!MACRO.has(key)) {
+      body.innerHTML = `<p class="muted">Loading…</p>`;
+      const res = await fetch(STATIC || !day ? API.macro : API.macro + "?date=" + encodeURIComponent(day)), j = await res.json();
+      if (j.error) throw new Error(j.error);
+      MACRO.set(key, j);
+    }
+    const j = MACRO.get(key);
+    $("#mac-pick").innerHTML = (j.dates || []).map(d => `<option value="${esc(d)}"${d === j.date ? " selected" : ""}>${esc(d)}</option>`).join("");
+    body.innerHTML = j.date ? renderMacro(j)
+      : `<p class="muted">No macro reports yet. <code>/macro</code> saves them as data/daily_macro_report/macro_report_&lt;date&gt;.md.</p>`;
+  } catch (e) { body.innerHTML = `<p class="down">Could not load the macro report: ${esc(e.message)}</p>`; }
+}
+
+// ── market regime: what the pipeline read on its last run (macro_regime.json, sector_rotation.json,
+//    gold_regime.json, bubble_watch.json, sentiment_data.json, earnings_calendar.json) ──
+let REG = null, REG_VIEW = "us_sectors";
+const ago = iso => { const d = daysSince(iso); return d == null ? "–" : d < 1 ? `${Math.max(1, Math.round(d * 24))}h ago` : `${d.toFixed(1)} days ago`; };
+const maTxt = v => v == null ? "–" : v ? "above" : "below";
+const badge = (txt, c) => `<span class="badge ${c}">${esc(txt)}</span>`;
+const pctCell = v => `<td class="num ${cls(v)}">${pct(v)}</td>`;
+const ROT_TABS = [["us_sectors", "US sectors"], ["us_industries", "US industries"], ["eu_sectors", "EU sectors"]];
+
+function rotTable(group) {
+  const rows = Object.entries(group || {}).map(([etf, x]) => ({ etf, ...x })).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+  if (!rows.length) return `<p class="muted">No data.</p>`;
+  return `<div class="tw"><table><tr><th>Rank</th><th class="l">ETF</th><th class="l">Name</th><th>1D</th><th>5D</th><th>1M</th><th>3M</th><th>MA50</th><th>MA200</th></tr>` +
+    rows.map(x => `<tr><td class="num">${x.rank ?? "–"}</td><td class="l"><b>${esc(x.etf)}</b></td><td class="l">${esc(x.name)}</td>${pctCell(x.ret_1d)}${pctCell(x.ret_5d)}${pctCell(x.ret_1m)}${pctCell(x.ret_3m)}<td>${maTxt(x.above_ma50)}</td><td>${maTxt(x.above_ma200)}</td></tr>`).join("") +
+    "</table></div>";
+}
+
+function renderRegime(j) {
+  const r = j.regime || {}, s = j.sentiment || {}, g = j.gold || {}, rot = j.rotation || {}, a = j.analyst;
+  const bw = Object.entries((j.bubble_watch || {}).entries || {}), er = j.earnings || {};
+  const last = r.generated_at || rot.generated_at;
+  const minsky = r.minsky_score, gTone = { TAILWIND: "up", HEADWIND: "down" }[g.regime] || "";
+  const kpi = (l, v, sub, c = "") => `<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${v}</div><div class="s">${sub || ""}</div></div>`;
+  let h = `<h2 class="pf-h">Market regime · pipeline</h2>
+    <p class="sub">What the pipeline read on its last run: the files the ranker and /scan use. The analyst's own read is in the Macro tab. Last run ${esc(last ? last.slice(0, 16).replace("T", " ") : "–")} UTC (${ago(last)}).</p>`;
+  if (daysSince(last) > 1.5) h += `<div class="stale">⚠ These files are ${ago(last)}: run the pipeline before trading on them.</div>`;
+  h += `<div class="kpis">` +
+    kpi("Regime", esc(r.regime || "–"), `confidence ${esc(r.confidence || "–")} · growth ${esc(r.growth || "–")} · inflation ${esc(r.inflation || "–")}`) +
+    kpi("Inflation level", esc(r.inflation_level || "–"), r.cpi_yoy != null ? `CPI ${fmt(r.cpi_yoy, 1)}% y/y (${esc(String(r.cpi_month || "").slice(0, 7))})` : "") +
+    kpi("Minsky fragility", minsky != null ? `${minsky}/5` : "–", minsky >= 4 ? "≥4: −10 on every composite" : "below 4: no penalty", minsky >= 4 ? "down" : "") +
+    kpi("Sentiment", s.composite_score != null ? fmt(s.composite_score, 0) : "–", `${esc(s.composite_label || "")}${s.cnn_fear_greed ? ` · Fear &amp; Greed ${fmt(s.cnn_fear_greed.score, 0)}` : ""}`) +
+    kpi("Gold miners", esc(g.regime || "–"), g.adjustment != null ? `${sgn(g.adjustment, 0)} on gold/silver miners` : "", gTone) +
+    kpi("VIX", s.vix ? fmt(s.vix.spot, 1) : "–", s.vix ? `${esc(s.vix.label || "")} · ${esc(s.vix.term_structure || "")} · ${fmt(s.vix.percentile_1y, 0)}th pct 1y` : "") +
+    `</div>`;
+
+  if (a) h += `<h3>Pipeline vs analyst (Macro tab, ${esc(a.date)})</h3>
+    <div class="tw"><table class="vs"><tr><th></th><th>Pipeline (data files)</th><th>Analyst (macro report)</th></tr>
+      <tr><td><b>Regime</b></td><td>${esc(r.regime || "–")} (growth ${esc(r.growth || "–")}, inflation ${esc(r.inflation || "–")})</td><td>${esc(a.Regime || "–")}</td></tr>
+      <tr><td><b>Fragility</b></td><td>Minsky ${minsky ?? "–"}/5${(r.minsky_checks || []).length ? ": " + esc(r.minsky_checks.join("; ")) : ""}</td><td>${esc(a.Fragility || "–")}</td></tr>
+      <tr><td><b>Direction</b></td><td>sentiment ${esc(s.composite_label || "–")}</td><td>${esc(a["Directional Bias"] || "–")} · ${esc(a["Risk Posture"] || "–")}</td></tr>
+    </table></div>
+    <p class="sub" style="font-size:12px">They can disagree: the pipeline scores 3-month market moves and a few FRED series; the analyst also reads data releases, central banks and news. Only the pipeline's numbers reach the ranker.</p>`;
+
+  const fav = r.sector_cross_check || [];
+  h += `<h3>Favoured sectors for ${esc(r.regime || "this regime")}</h3>` + (fav.length ? `<div class="tw"><table><tr><th class="l">Sector</th><th class="l">ETF</th><th class="l">Check vs price</th><th>Rank</th><th>1M</th><th>MA50</th></tr>` +
+    fav.map(x => `<tr><td class="l">${esc(x.sector)}</td><td class="l"><b>${esc(x.ticker || "–")}</b></td><td class="l">${badge(x.status || "–", { CONFIRMED: "b-buy", CONTRADICTED: "b-down" }[x.status] || "b-pass")}</td><td class="num">${x.rank ?? "–"}</td>${pctCell(x.ret_1m)}<td>${maTxt(x.above_ma50)}</td></tr>`).join("") + "</table></div>"
+    : `<p class="muted">${esc((r.favored_sectors || []).join(", ") || "none")}</p>`);
+  const extra = [r.dalio_cycle && `Cycle: ${esc(r.dalio_cycle)}`, r.regime_override && `Override: ${esc(r.regime_override)}`, r.gold_override && `Gold guard: ${esc(r.gold_override)}`].filter(Boolean);
+  if (extra.length) h += `<p class="sub" style="font-size:12px">${extra.join(" · ")}</p>`;
+
+  const bm = Object.entries(rot.benchmarks || {});
+  h += `<h3>Sector rotation</h3>` + (bm.length ? `<div class="tw"><table><tr><th class="l">Benchmark</th><th>1D</th><th>5D</th><th>1M</th><th>3M</th><th>MA50</th><th>MA200</th></tr>` +
+    bm.map(([k, x]) => `<tr><td class="l"><b>${esc(x.name || k)}</b> <span class="muted">${esc(k)}</span></td>${pctCell(x.ret_1d)}${pctCell(x.ret_5d)}${pctCell(x.ret_1m)}${pctCell(x.ret_3m)}<td>${maTxt(x.above_ma50)}</td><td>${maTxt(x.above_ma200)}</td></tr>`).join("") + "</table></div>" : "") +
+    `<div class="rot-bar"><div class="seg">${ROT_TABS.map(([k, l]) => `<button data-rot="${k}" class="${k === REG_VIEW ? "on" : ""}">${l}</button>`).join("")}</div><span class="muted" style="font-size:12px">ranked by the pipeline (sector_rotation.json)</span></div>
+    <div id="reg-rot">${rotTable(rot[REG_VIEW])}</div>`;
+
+  h += `<h3>Bubble watch</h3>` + (bw.length ? `<div class="tw"><table><tr><th class="l">ETF</th><th class="l">Theme</th><th>Stage</th><th class="l">Confirmed</th><th>Checklist</th><th class="l">Note</th></tr>` +
+    bw.map(([k, x]) => `<tr><td class="l"><b>${esc(k)}</b></td><td class="l">${esc(x.theme || "")}</td><td class="num">${x.stage ?? "–"}</td><td class="l">${x.confirmed ? badge("confirmed", "b-down") : badge("not yet", "b-wait")}</td><td class="num">${x.checklist_score ?? "–"}/7</td><td class="note">${esc(x.note || "")}</td></tr>`).join("") +
+    `</table></div><p class="sub" style="font-size:12px">Written by /macro (updated ${ago((j.bubble_watch || {}).generated_at)}). Stage 2–3 names can be rescued by rescue_bw.py; Stage 4 never.</p>` : `<p class="muted">No bubble flagged.</p>`);
+
+  const gi = g.inputs || {};
+  h += `<h3>Gold-miner regime ${g.regime ? badge(g.regime, { TAILWIND: "b-buy", HEADWIND: "b-down" }[g.regime] || "b-pass") : ""}</h3>
+    <div class="kv">
+      <div class="k">Why</div><div>${esc((g.notes || []).join("; ") || "–")}</div>
+      <div class="k">10Y real yield</div><div>${fmt(gi.real_yield_10y, 2)}% (${sgn(gi.real_yield_chg_3m_bp, 0)}bp over 3M)</div>
+      <div class="k">Dollar (DXY)</div><div>${pct(gi.dxy_ret_3m_pct)} over 3M, ${maTxt(gi.dxy_above_ma50)} its MA50</div>
+      <div class="k">Gold (GLD)</div><div>${maTxt(gi.gld_above_ma200)} its MA200; miners vs gold ${maTxt(gi.gdx_gld_ratio_above_ma50)} MA50</div>
+    </div>`;
+
+  const pc = s.put_call || {}, fg = s.cnn_fear_greed || {}, sh = s.safe_haven || {}, cr = s.credit || {};
+  h += `<h3>Sentiment details</h3><div class="kv">
+      <div class="k">Composite (US / EU)</div><div>${fmt(s.composite_score, 0)} ${esc(s.composite_label || "")} (${sgn(s.composite_delta, 1)} vs last run) · EU ${fmt(s.eu_composite_score, 0)} ${esc(s.eu_composite_label || "")}</div>
+      <div class="k">Fear &amp; Greed</div><div>${fmt(fg.score, 0)} ${esc(fg.rating || "")} (a week ago ${fmt(fg.prev_1_week, 0)})</div>
+      <div class="k">Put/call</div><div>${fmt(pc.ratio, 2)} · ${esc(pc.label || "")}</div>
+      <div class="k">Safe havens</div><div>${esc(sh.interpretation || "–")}</div>
+      <div class="k">Credit</div><div>${esc(cr.interpretation || "–")}</div>
+    </div>`;
+
+  const et = (er.tickers || []).slice().sort((x, y) => (x.days_away ?? 99) - (y.days_away ?? 99));
+  h += `<h3>Earnings in the next ${er.lookahead_days ?? 7} days</h3>` + (et.length ? `<div class="tw"><table><tr><th class="l">Ticker</th><th class="l">Date</th><th>Days</th><th>EPS est.</th><th class="l">Conviction</th></tr>` +
+    et.map(x => `<tr><td class="l"><b>${esc(x.ticker)}</b></td><td class="l">${esc(x.earnings_date)}</td><td class="num">${x.days_away ?? "–"}</td><td class="num">${fmt(x.eps_estimate, 2)}</td><td class="l">${esc(x.conviction || "")}</td></tr>`).join("") +
+    `</table></div><p class="sub" style="font-size:12px">From the scan of ${esc(er.scan_date || "–")}: days are counted from that date.</p>` : `<p class="muted">None.</p>`);
+  return h;
+}
+
+async function showRegime() {
+  const body = $("#reg-body");
+  try {
+    if (!REG) {
+      body.innerHTML = `<p class="muted">Loading…</p>`;
+      const j = await (await fetch(API.regime)).json();
+      if (j.error) throw new Error(j.error);
+      REG = j;
+    }
+    body.innerHTML = renderRegime(REG);
+  } catch (e) { body.innerHTML = `<p class="down">Could not load the market regime: ${esc(e.message)}</p>`; }
+}
+$("#reg-body").onclick = e => {
+  const b = e.target.closest("[data-rot]");
+  if (!b || !REG) return;
+  REG_VIEW = b.dataset.rot;
+  document.querySelectorAll("#reg-body [data-rot]").forEach(x => x.classList.toggle("on", x === b));
+  $("#reg-rot").innerHTML = rotTable((REG.rotation || {})[REG_VIEW]);
+};
+
+// ── tabs: #trades (default), #report=<pdf path>, #macro or #macro=<date>, #regime ──
 const go = hash => { location.hash = hash; };
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1)), isRep = h === "reports" || h.startsWith("report=");
-  document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === (isRep ? "reports" : "portfolio")));
-  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.s === (isRep ? "reports" : "portfolio")));
-  if (isRep && D) { showReport(h.startsWith("report=") ? h.slice(7) : $("#rep-pick").value || null); scrollTo(0, 0); }
+  const h = decodeURIComponent(location.hash.slice(1));
+  const tab = h === "reports" || h.startsWith("report=") ? "reports" : h === "macro" || h.startsWith("macro=") ? "macro"
+    : h === "regime" ? "regime" : "portfolio";
+  document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === tab));
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.s === tab));
+  if (tab === "reports" && D) { showReport(h.startsWith("report=") ? h.slice(7) : $("#rep-pick").value || null); scrollTo(0, 0); }
+  if (tab === "macro") { showMacro(h.startsWith("macro=") ? h.slice(6) : null); scrollTo(0, 0); }
+  if (tab === "regime") { showRegime(); scrollTo(0, 0); }
 }
-document.querySelectorAll("#nav button").forEach(x => x.onclick = () => go(x.dataset.s === "reports" ? "reports" : "trades"));
+document.querySelectorAll("#nav button").forEach(x => x.onclick = () => go(x.dataset.s === "portfolio" ? "trades" : x.dataset.s));
 $("#rep-pick").onchange = e => go("report=" + encodeURIComponent(e.target.value));
+$("#mac-pick").onchange = e => go("macro=" + e.target.value);
 addEventListener("hashchange", route);
 
 // This is a daily snapshot, not live prices, so say so - dated by the prices themselves
