@@ -147,17 +147,21 @@ Always these rows, in this order:
   - STRETCHED: buy (reduced size if the scan said so); exits are the breakout level (if a breakout) / system stop / target / planned close.
   - HIGH_RISK: skip candidate. If bought: same exits, and never average down.
   - LATE tailwind + HIGH_RISK: "the weakest combination", 13 picks, -6.9%, 1 win.
-- `timeline`: 5-9 dated rows `[colour, "Ddd D Mon", what happened, close vs level, rule signal]` when
+- `timeline` covers **only the days from the entry date to today** (user decision 2026-12-08). A position
+  bought today has exactly one row: the buy day. Days before the entry (for example a breakout that happened
+  before the buy, when `breakout.breakout_date` is earlier than `entry_date`) never go in the timeline: put
+  them in section 1's Breakout row (level, day-0 close, day-1 test, retest).
+- `timeline`: up to 9 dated rows `[colour, "Ddd D Mon", what happened, close vs level, rule signal]` when
   there is a level: the 4th item is that day's close vs the level from `close_vs_level_pct`, e.g.
   `"+2.9% above"` / `"-6.1% below"`, or `"-"` for a day without a close (an intraday-only row).
   Without a level (kind none) use 4 items `[colour, "Ddd D Mon", what happened, rule signal]`. Built from
   `path_since_entry`, `best_since_entry`, `breakout.days_after`,
-  and best/worst. Always include:
-  - day 0;
-  - the worst low;
+  and best/worst, keeping only bars dated on or after `entry_date`. Always include:
+  - day 0 (the buy day);
+  - the worst low since the entry;
   - the best high since the entry;
-  - any trigger or breakout failure;
-  - the day-1 test (breakouts);
+  - any trigger or breakout failure since the entry;
+  - the day-1 test (breakouts, only when it falls on or after the entry date);
   - today.
 
   Colours: GREEN = going the right way or a rule passed; YELLOW = a warning, noise, or below the entry;
@@ -185,8 +189,22 @@ User decision 2026-12-05: every report has it. Copy `sector_trend`; never recomp
   - **`Stock and sector today`** (required; the renderer refuses a spec without it). Colour =
     `stock_and_sector_today.colour`. This stock: `"Fri 4 Dec: Leonardo +0.5%; Industrials (XLI) -1.0%"` plus
     the other ETFs' 1-day moves (`other_etfs`). Rule text: the `label`, then the `evidence` in brackets.
-    RED = stock down more than 1% and its sector down = the warning sign; say so plainly. If `strong` is true,
-    write "strongest version" and its evidence.
+    **Exit map (2026-12-11, user decision)**, set by `kind` in the facts:
+
+    | `kind` | Situation | Colour | Reading |
+    |---|---|---|---|
+    | `stock` | stock down >1%, sector fine, no news | GREEN | short-term reversal likely: hold, keep the stop |
+    | `stock` / `both*` + bad news | stock down on company news | RED | decline tends to drift on: exit candidate |
+    | `both_turning` | stock and sector down, sector ETF below MA20 and behind the S&P over 5 days | RED | industry trend turning (~1 month): caution / exit candidate |
+    | `both` | stock and sector down, sector trend intact | YELLOW | short drops tend to bounce: not a signal on its own |
+    | `sector` | only the sector down | YELLOW | watch, no action |
+
+    **News check:** when `news_check_needed` is true (stock down >1% today), run ONE standard WebSearch for
+    company news on that date. Only a company-specific negative item (guidance or profit warning, downgrade,
+    lost contract, probe, management exit) counts as bad news: then set the row RED, label it "Stock down on
+    bad news - exit candidate" and name the item with its source. Market-wide or sector news is not bad news
+    for this check. No news found = keep the facts colour and say "no company news found". If `strong` is
+    true, add "strongest version" (stock −3%+, close in the bottom quarter of the day, sector −1%+).
   - **`Macro now`** (required). One or two short sentences: the 20-day trend of the rule sector ETF vs the S&P
     from the table ("XLC +4.2 pts vs the S&P over 20 days") plus the macro report's tag (`now.macro`:
     tailwind / neutral / headwind, early or late). Colour from the chip table (late tailwind = YELLOW).
@@ -200,9 +218,11 @@ User decision 2026-12-05: every report has it. Copy `sector_trend`; never recomp
      day 5+ = stalled), or for other setups the distance to the stop / target and the time left.
   4. A **Don't** line: no partial profits, no breakeven stop, no 10-day-average exit (all lowered results).
      For HIGH_RISK, add "never average down".
-  5. Always one **warning-sign** sentence (it may share a bullet): "Warning sign: <stock> closes more than 1%
-     down on a day <sector ETF> also falls (RED)." If today is already RED, say it happened today and
-     what followed in our data (`evidence`). It is a warning, not an exit rule: it never changes `action_now`.
+  5. Always one **warning-sign** sentence (it may share a bullet), from the exit map: "Warning sign: <stock>
+     falls on company news, or falls with <sector ETF> while the sector closes below its 20-day average
+     (<ETF MA20 with EUR>) and trails the S&P (RED, exit candidate). A drop without news is usually noise."
+     If today is already RED, say why (news item, or sector trend turning). It is an exit candidate, not an
+     exit rule: it never changes `action_now`.
 - `note` (optional, small print): explain a banner vs section 3 colour difference, or a live-price caveat.
 
 If the facts give SELL but you see a reason to hold, still write SELL as the rule's action. You may

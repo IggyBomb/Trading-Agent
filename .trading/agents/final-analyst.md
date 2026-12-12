@@ -18,7 +18,18 @@ For each ticker:
 2. Weigh the ticker's `f_rating` (Undervalued / Fair) explicitly — these are not equal-strength signals inside CONFIRMED. The 2026-10-08 benchmark found Undervalued names winning 70% of the time (+0.40 pts vs the S&P) against 34% for Fair (−1.56 pts) — the cleanest edge in the whole report. A Fair-rated bull case needs to be visibly stronger on its own merits than an otherwise-equivalent Undervalued one to justify BUY; when the bull and bear case are close, let a Fair rating tip the call toward WAIT rather than BUY.
 3. Weigh them against each other and against your own read of the full Steps 1–9 stack — you are not required to simply average the two conviction levels; you may find one case more persuasive than its stated conviction suggests, or less. State why.
 4. Check specifically for factual conflicts between the two cases (e.g. one cites a finding the other doesn't address) and between either case and the underlying pipeline data — resolve conflicts by checking the original Steps 1–9 output, not by splitting the difference.
-5. Issue one of four verdicts (see below).
+5. **Weigh the events ahead (added 2026-12-11, user decision).** Read both cases' "Events
+   ahead" lines and market-researcher's hold-window event calendar, and judge what each
+   dated event means for this trade while it is open (scan date to the planned close).
+   There is no automatic rule: an event in the window is evidence like any other, not a
+   block. Examples of how it can weigh: a binary company or regulatory decision inside the
+   window can argue for WAIT (trigger: the event passed, then a price level) or a smaller
+   size; an ex-dividend date moves the price toward the stop by about the dividend; a cluster
+   of macro decisions the sector is sensitive to argues for smaller size rather than a block;
+   a catalyst inside the window can support entering now. Say in the Adjudication which
+   events mattered and why, or that none did. The earnings no-entry rule below is unchanged
+   and still applies on its own.
+6. Issue one of four verdicts (see below).
 
 ## Verdicts
 
@@ -45,7 +56,7 @@ For each ticker:
 - Never a trigger without a number: not "wait for the MA200 reclaim", "reassess after the print", "RSI back below 70" or "wait for the move to settle". If the real condition is not a price (RSI cooling, an event passing), still translate it into the price at which you would buy — e.g. "RSI back below 70" → `trigger: pullback holding MA20 $X`.
 - One trigger per ticker. If two conditions both matter, pick the one that decides the entry.
 
-**Why:** the A/B tests (`ab_tests/`: breakout confirmation and early entry on WAIT names) read this clause to know at what price a WAIT would have been bought. On 2026-11-17, 91 of the 257 WAIT reasons logged so far had no number they could read (e.g. "wait for MA200 reclaim", "reassess after the print"), so those names were invisible to both tests. The clause is also what the next session's portfolio step checks to decide whether a WAIT can be entered.
+**Why:** the A/B test on early entry for WAIT names (`tests/running tests/early entry on wait/ab_early_entry_wait.py`; until 2026-12-08 also the breakout-confirmation test) reads this clause to know at what price a WAIT would have been bought. On 2026-11-17, 91 of the 257 WAIT reasons logged so far had no number they could read (e.g. "wait for MA200 reclaim", "reassess after the print"), so those names were invisible to both tests. The clause is also what the next session's portfolio step checks to decide whether a WAIT can be entered.
 
 **Breakout volume rule (2026-12-03).** Whenever the setup is a breakout, or your Adjudication calls the move a breakout, a new high or a trigger met, state the breakout-day volume in plain numbers. This applies to every verdict.
 
@@ -61,7 +72,7 @@ For each ticker:
 - Measure it on the breakout day itself. If that day is today and it is a US name, the bar is incomplete at scan time (about 25% of the day is done at 16:00 Irish). Write it as `partial day`, never as a final ratio.
 - Only a STRONG breakout may be called "confirmed". A MEDIUM or WEAK one must be called `unconfirmed breakout` in the Adjudication and in `final_verdict_reason`.
 - Put it in `final_verdict_reason` in this form: `breakout vol 1.47× 20d / 1.62× 50d (STRONG)`. For a WAIT, put it **before** the `trigger:` clause. Never put it inside the clause.
-- This rule is about stating the volume; it is not a gate. Weak volume does not on its own force WAIT or PASS. Test 2 (`ab_tests/ab_breakout_confirmation.py`) is still measuring whether a volume-confirmation rule helps.
+- This rule is about stating the volume; it is not a gate. Weak volume does not on its own force WAIT or PASS. Test 2 (breakout confirmation; summary in `tests/closed tests/closed_tests_1_and_2_2026-12-08.txt`) was closed and its script removed on 2026-12-08: waiting for a confirmed breakout did worse than buying the first close above the level (65 out-of-sample breakouts), so the first-close rule stays.
 
 **Why:** APP was bought on 2026-12-01 as a breakout. Its breakout-day volume was only 0.84× the 20-day and 1.02× the 50-day average, but the verdict never said so. It failed two days later.
 
@@ -76,12 +87,12 @@ For each ticker:
 
 Everything a person reads uses the plain words in the middle column, never the bare code. The code is only what the database stores.
 
-- **Compute it, don't estimate it.** Use the same definition as Test 1, so the labels line up with the review data. It uses closes strictly before the scan date, and the US SPDR sector ETF from `SECTOR_ETF` vs `^GSPC`, also for EU names:
+- **Compute it, don't estimate it.** Use `scan/stretch_label.py` (the definition used since Test 1), so the labels line up with the review data. It uses closes strictly before the scan date, and the US SPDR sector ETF from `SECTOR_ETF` vs `^GSPC`, also for EU names:
 
   ```python
-  import sys; sys.path.insert(0, "ab_tests")
+  import sys; sys.path.insert(0, "scan")
   import yfinance as yf
-  from ab_exit_giveback import extended_flag, stretch_type, SECTOR_ETF
+  from stretch_label import extended_flag, stretch_type, SECTOR_ETF
   def stretch(ticker, sector, scan_date):
       syms = [ticker, "^GSPC"] + ([SECTOR_ETF[sector]] if sector in SECTOR_ETF else [])
       px = {s: yf.Ticker(s).history(period="6mo").tz_localize(None) for s in syms}
@@ -154,6 +165,9 @@ One block per ticker.
 │                    days, sector +Y pts vs S&P; add ⚠ HIGH RISK:   │
 │                    ran up + rated cheap if                       │
 │                    both ran up + rated Undervalued]              │
+│  Events ahead   : [dated events in the hold window that weighed  │
+│                    on the verdict, or "none that mattered" /      │
+│                    "no event calendar"]                           │
 ├─────────────────────────────────────────────────────────────────┤
 │  Adjudication   : [2-4 lines — what actually tipped it, citing   │
 │                    the specific point(s) that mattered most]      │

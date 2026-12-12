@@ -32,11 +32,11 @@ Output:   data/picks daily report/<date>/
           2026-12-04/manual/ holds the hand-made reference reports.
 
 Files:
-  picks_facts.py     facts per position: run-up label (same function as ab_tests/ab_exit_giveback.py),
+  picks_facts.py     facts per position: run-up label (scan/stretch_label.py, same as the scan logger),
                      breakout and macro checks, and sector_trend (the trend table + the
                      stock-and-sector check; study in rules_ideas/stock_sector_down_warning_2026-12-05.pdf). Exits = breakout level / system stop / target /
                      planned close. The give-back exit is NOT used (removed 2026-12-05, user
-                     decision: it had not beaten holding out-of-sample); it stays only as A/B Test 1.
+                     decision: it had not beaten holding out-of-sample; A/B Test 1 closed 2026-12-08).
   report_lib.py      PDF layout, plus validate_spec / render_spec
   render_report.py   spec JSON -> PDF (skips a bad spec and says why)
 

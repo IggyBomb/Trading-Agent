@@ -46,7 +46,8 @@ WHAT EACH ROW HOLDS
 -------------------
   At the snapshot (as the scan saw it that day)
     price at the 16:00 pipeline run (ref_price; intraday for US names), change, trend, setup,
-    conviction, entry/stop/target, R:R, RSI, ATR%, volume ratio, distance to MA20/50/200 and
+    conviction, entry/stop/target, R:R, RSI, ATR%, volume ratio (PARTIAL day for US names: at
+    16:00 they have done ~25% of the day - use d0_vol_ratio20 below), distance to MA20/50/200 and
     the 52-week high, MA slopes, support/resistance, short setup, gap event,
     composite score + rank (same function as pipeline/watchlist_ranker.py, checked equal on 2026-12-04),
     tech/fund/alt scores, regime flags, sessions to earnings,
@@ -59,6 +60,13 @@ WHAT EACH ROW HOLDS
   Filled in later by update
     d0_date / d0_close        the close of the snapshot day (or the last close before it)
     day0_from_ref_pct         16:00 price -> that close
+    d0_volume                 full-day volume of d0 (added 2026-12-07)
+    d0_vol_ratio20 / 50       d0 volume / average of the 20 / 50 sessions before it
+                              (STRONG >= 1.5x, MEDIUM 0.8-1.5x, WEAK < 0.8x, as in the breakout rule)
+    d0_ret_pct, sec_d0_pct    the stock's and its sector ETF's full-day move on d0 (dividend-adjusted;
+                              sec empty when the ETF did not trade that day, e.g. US holiday)
+                              - recomputed every night until the row is complete. Backfilled for
+                              2026-12-04. Report rows: day0_volume, day0_move_x_volume.
     ret_Nd                    stock, N = 1 / 5 / 10 / 20 trading days after d0 (dividend-adjusted)
     spx_Nd, sec_Nd            S&P 500 and the sector ETF over the same dates
     ex_spx_Nd, ex_sec_Nd      stock minus S&P, stock minus sector ETF (points)

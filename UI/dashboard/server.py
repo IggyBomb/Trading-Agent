@@ -104,6 +104,47 @@ def scan_history():
 
 # ── human portfolio ─────────────────────────────────────────────────────────
 
+FX_CACHE = {"at": None, "data": {}}
+FX_LOCK = threading.Lock()
+FX_PAIR = {"USD": "EURUSD=X", "GBp": "EURGBP=X", "GBP": "EURGBP=X", "JPY": "EURJPY=X", "CNY": "EURCNY=X"}
+
+
+def eur_rate_history():
+    """{pair: [(date iso, units of the currency per 1 EUR)]} daily, last ~14 months, cached 10 min.
+    The newest value is today's (live during the day)."""
+    now = datetime.now()
+    if FX_CACHE["at"] and (now - FX_CACHE["at"]).total_seconds() < 600:
+        return FX_CACHE["data"]
+    out = {}
+    with FX_LOCK:  # own lock: perf_payload calls portfolio_payload while holding YF_LOCK
+        for pair in sorted(set(FX_PAIR.values())):
+            try:
+                h = yf.Ticker(pair).history(period="14mo")["Close"].dropna()
+                out[pair] = [(d.strftime("%Y-%m-%d"), float(v)) for d, v in h.items()]
+            except Exception:
+                out[pair] = FX_CACHE["data"].get(pair, [])
+    FX_CACHE.update(at=now, data=out)
+    return out
+
+
+def add_eur_rates(rows):
+    """Dashboard shows prices in EUR (user decision 2026-12-11). One rate per trade, so the EUR
+    prices give the same P&L % as the stored ones: open trades at today's rate, closed trades at
+    the rate of the sale day. r["eur_per_unit"] multiplies a price in r["ccy"] into EUR."""
+    hist = eur_rate_history() if any(r["ccy"] != "EUR" for r in rows) else {}
+    for r in rows:
+        if r["ccy"] == "EUR":
+            r.update(eur_per_unit=1.0, fx_rate=None, fx_date=None)
+            continue
+        series = hist.get(FX_PAIR.get(r["ccy"], ""), [])
+        day = r["exit_date"] if r["status"] == "CLOSED" and r["exit_date"] else "9999"
+        pt = next((p for p in reversed(series) if p[0] <= day), None)
+        if not pt:
+            r.update(eur_per_unit=None, fx_rate=None, fx_date=None)
+            continue
+        r.update(eur_per_unit=(1 / pt[1]) / (100 if r["ccy"] == "GBp" else 1), fx_rate=pt[1], fx_date=pt[0])
+
+
 def portfolio_payload():
     """The scan's BUY picks the user tracks by hand (table portfolio_human, filled nightly by
     portfolio_human/portfolio_human.py sync). Read only: closing stays with that script's CLI."""
@@ -118,6 +159,8 @@ def portfolio_payload():
     idx, today = report_index(), date.today().isoformat()
     for r in rows:
         r["ccy"] = ticker_currency(r["ticker"])
+    add_eur_rates(rows)
+    for r in rows:
         # a report belongs to the trade when it is for the same ticker and dated inside the
         # holding window (a ticker bought twice, like SAN.PA, must not pick up the older trade's)
         base, end = r["ticker"].split(".")[0].upper(), r["exit_date"] or today

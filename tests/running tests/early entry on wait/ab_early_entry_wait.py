@@ -8,12 +8,16 @@ is it better to buy straight away at the scan price than to wait for the trigger
 This is the "late entry" problem: by the time the trigger fires the stock has already moved
 (median +2.8% above the scan price in the backfill) and it often stalls right after.
 
-Population: exactly Test 2's events -- every WAIT row of the tracker whose reason carries a
-parsable price trigger (same parser, sanity check and same-level de-duplication:
-ab_breakout_confirmation.find_trigger_events). Nothing here changes the real tracker.
+Population: every WAIT row of the tracker whose reason carries a parsable price trigger
+("close > $X", "close >= 1% above EUR X", "close above MA200 $X", "close > MA50"), after a
+sanity check and a same-level de-duplication (find_trigger_events below). Until 2026-12-08
+Test 2 (breakout confirmation) used the very same events; when Tests 1 and 2 were closed and
+their scripts removed, the parser and the exit engine were moved here unchanged.
+Nothing here changes the real tracker.
 
 Arms -- same stop, same target, same strategy time stop counted from each arm's own entry
-day, exits replayed on the same unadjusted daily bars with Test 1's control engine:
+day, exits replayed on the same unadjusted daily bars with one exit engine (replay below,
+same conventions as scan/scan_daily_update.py):
   A  WAIT for the trigger   buy at the close of the first close above the trigger level within
                             14 calendar days of the scan (the live rule). Never fires = no trade.
   B  EARLY: buy at the scan buy at the scan price on the scan date (the tracker's entry).
@@ -25,29 +29,40 @@ same days. Rows scanned on/after AB_START_DATE are out-of-sample; earlier rows a
 (the idea was chosen on that backfill: +1.71% vs +0.17% per event on 102 resolved events).
 
 Usage (from the repo root):
-    python ab_tests/ab_early_entry_wait.py            # sync + update + report
-    python ab_tests/ab_early_entry_wait.py --report   # report only
+    python "tests/running tests/early entry on wait/ab_early_entry_wait.py"            # sync + update + report
+    python "tests/running tests/early entry on wait/ab_early_entry_wait.py" --report   # report only
+(Nightly: the 22:45 task's action 2 runs it through the root launcher scan_shadow_exit.py.
+Until 2026-12-08 this lived in ab_tests/, run by ab_tests/run_all_ab_tests.py.)
+Full description, decision rule and history: README.txt in this folder.
 """
 
 import argparse
 import logging
-from datetime import datetime, timedelta
+import re
+from datetime import date, datetime, timedelta
 
 import ab_common  # noqa: F401  (sets the import path and DB/log paths)
 import pandas as pd
+import yfinance as yf
 
+from config import SCAN_TRACKING_TABLE
 from common_utils import keep_awake
-from ab_exit_giveback import SECTOR_ETF, completed_bars, extended_flag, stretch_type
-from ab_breakout_confirmation import (decide, download, find_trigger_events, moving_avg,
-                                      run_trade, spx_change)
+from scan_logger import STRATEGY_TIME_STOP, DEFAULT_TIME_STOP, add_trading_days
+from stretch_label import SECTOR_ETF, extended_flag, stretch_type
 
 log = logging.getLogger("ab_early_entry_wait")
 
+SOURCE_TABLE = SCAN_TRACKING_TABLE    # scan_tracking_bubble_watch
 TABLE = ab_common.TABLE_EARLY_ENTRY_WAIT
 AB_START_DATE = "2026-11-18"   # idea chosen on scans to 2026-11-17: out-of-sample from here
 STAKE_EUR = 1000               # per trade, for the EUR totals in the report
 MIN_EVENTS_FOR_DECISION = 40   # resolved out-of-sample events before judging (see README.txt)
 DECISION_EDGE_PTS = 0.5        # B must beat A by at least this many % points per event
+
+# Trigger events (same values Test 2 used, so the 266 backfill events stay the same)
+WINDOW_DAYS    = 14     # calendar days after the scan a WAIT trigger stays live (~10 sessions)
+SANITY_PCT     = 20.0   # a parsed level further than this from the scan price is a mis-parse
+SAME_LEVEL_PCT = 1.0    # a repeat WAIT within this % of a live event's level is the same event
 
 CREATE_SQL = f"""
 CREATE TABLE IF NOT EXISTS {TABLE} (
@@ -67,7 +82,7 @@ CREATE TABLE IF NOT EXISTS {TABLE} (
     window_end          TEXT,         -- last calendar day the trigger may fire (scan + 14 days)
     out_of_sample       INTEGER,      -- 1 if scan_date >= AB_START_DATE
 
-    -- how stretched the stock was at the scan (closes BEFORE the scan date, Test 1 definition)
+    -- how stretched the stock was at the scan (closes BEFORE the scan date, scan/stretch_label.py)
     own_20d_pct         REAL,
     sector_rs20_pts     REAL,
     stretch_type        TEXT,         -- CALM / STOCK / SECTOR / BOTH
@@ -106,6 +121,194 @@ CREATE TABLE IF NOT EXISTS {TABLE} (
 """
 
 
+# ---------------------------------------------------------------- trigger parser
+# (moved unchanged from ab_breakout_confirmation.py, Test 2, removed 2026-12-08)
+_NUM = r"(?P<num>\d[\d,]*(?:\.\d+)?)"
+TRIGGER_RE = re.compile(
+    r"(?P<who>\b[A-Z]{2,5}\s+)?"                      # "SMH close ..." = another ticker's trigger
+    r"(?P<paren>\(\s*)?"                              # "(close > ...)" = an aside / stale trigger
+    r"close\s+(?:back\s+)?"
+    r"(?:>=?|above|over)\s*"
+    r"(?:\d+(?:\.\d+)?%\s*above\s+)?"                 # "close >= 1% above ..."
+    r"(?:the\s+)?"
+    r"(?:(?:20d|20-day|52w)\s+high\s+)?"
+    r"(?:(?P<ma>MA(?:200|50|20)(?!\d))\s*)?"
+    r"(?:resistance\s+)?"
+    r"(?P<cparen>\(\s*)?~?\s*"
+    r"(?P<cur>\$|EUR\s?|€|�)?\s*"
+    + _NUM +
+    r"(?P<pence>p)?"
+    r"(?!\d|\.\d|\s*[x%])",
+    re.I,
+)
+TRIGGER_MA_ONLY_RE = re.compile(
+    r"(?P<who>\b[A-Z]{2,5}\s+)?(?P<paren>\(\s*)?"
+    r"close\s+(?:back\s+)?(?:>=?|above|over)\s*(?:the\s+)?(?P<ma>MA(?:200|50|20)(?!\d))\b",
+    re.I,
+)
+
+
+def is_us(ticker):
+    return "." not in ticker
+
+
+def _foreign(m, ticker):
+    """True if the match is another instrument's trigger (e.g. 'SMH close >= MA20')
+    or an aside in brackets."""
+    who = (m.group("who") or "").strip()
+    if who and who.upper() == who and who != ticker.split(".")[0]:
+        return True
+    return bool(m.group("paren"))
+
+
+def parse_trigger(reason, ticker):
+    """-> (level or None, kind, source, snippet). kind PRICE/MA20/MA50/MA200;
+    source TEXT, or NEEDS_MA when the MA is named without a usable number."""
+    if not reason:
+        return None, None, None, None
+    text = reason
+    i = text.lower().find("trigger:")
+    if i >= 0:                       # new-format reasons: only read the trigger clause
+        text = text[i:]
+    for m in TRIGGER_RE.finditer(text):
+        if _foreign(m, ticker):
+            continue
+        cur = (m.group("cur") or "").strip().upper()
+        if is_us(ticker) and cur in ("EUR", "€", "�"):
+            continue                 # "(EUR 121.8)" is a conversion of a USD level
+        level = float(m.group("num").replace(",", ""))
+        kind = (m.group("ma") or "PRICE").upper()
+        return level, kind, "TEXT", m.group(0).strip()
+    for m in TRIGGER_MA_ONLY_RE.finditer(text):
+        if _foreign(m, ticker):
+            continue
+        return None, m.group("ma").upper(), "NEEDS_MA", m.group(0).strip()
+    return None, None, None, None
+
+
+def find_trigger_events(conn, table):
+    """WAIT rows of the source table with a parsable price trigger that `table` doesn't
+    hold yet, after the sanity check and the same-level de-duplication.
+    Returns a list of dicts: the source row's fields plus level / kind / source / snippet /
+    window_end."""
+    have = {(r[0], r[1]) for r in conn.execute(f"SELECT scan_date, ticker FROM {table}")}
+    events = {}
+    for r in conn.execute(f"SELECT ticker, level, window_end FROM {table} WHERE level IS NOT NULL"):
+        events.setdefault(r[0], []).append((r[1], r[2]))
+    src = conn.execute(f"""
+        SELECT scan_date, ticker, strategy_type, sector, selection_group, entry, stop, target,
+               final_verdict_reason
+        FROM {SOURCE_TABLE}
+        WHERE final_verdict = 'WAIT' AND entry IS NOT NULL AND stop IS NOT NULL
+          AND target IS NOT NULL AND entry > stop
+        ORDER BY scan_date, ticker
+    """).fetchall()
+    out = []
+    for s in src:
+        if (s["scan_date"], s["ticker"]) in have:
+            continue
+        level, kind, source, snippet = parse_trigger(s["final_verdict_reason"], s["ticker"])
+        if kind is None:
+            continue
+        if level is not None and abs(level / s["entry"] - 1) * 100 > SANITY_PCT:
+            log.info("  %s %s: level %.2f too far from %.2f, skipped (%s)",
+                     s["scan_date"], s["ticker"], level, s["entry"], snippet)
+            continue
+        if level is not None and any(abs(level / lv - 1) * 100 <= SAME_LEVEL_PCT and s["scan_date"] <= we
+                                     for lv, we in events.get(s["ticker"], [])):
+            continue                 # same trigger re-issued while the first one is still live
+        window_end = (date.fromisoformat(s["scan_date"]) + timedelta(days=WINDOW_DAYS)).isoformat()
+        out.append({**dict(s), "level": level, "level_kind": kind, "level_source": source,
+                    "trigger_text": snippet, "window_end": window_end})
+        if level is not None:
+            events.setdefault(s["ticker"], []).append((level, window_end))
+    return out
+
+
+# ---------------------------------------------------------------- trigger crossing + exits
+def moving_avg(close, pos, n):
+    """n-session simple average of closes ending at integer position pos (inclusive)."""
+    if pos + 1 < n:
+        return None
+    return float(close.iloc[pos + 1 - n: pos + 1].mean())
+
+
+def find_cross(df, scan_date, level, window_end):
+    """First close above `level` after the scan and up to window_end (arm A's buy).
+    df: daily history of completed bars. -> {"status": PENDING / NO_CROSS / CROSSED,
+    plus "cross_date" and "cross_close" when CROSSED}. Same result as the first part of
+    Test 2's decide() (its arm-B confirmation logic was dropped with Test 2)."""
+    close = df["Close"]
+    after = [i for i, ix in enumerate(df.index) if pd.Timestamp(scan_date) < ix <= pd.Timestamp(window_end)]
+    p = next((i for i in after if close.iloc[i] > level), None)
+    if p is None:
+        over = len(df) and df.index[-1] >= pd.Timestamp(window_end)
+        return {"status": "NO_CROSS" if over else "PENDING"}
+    return {"status": "CROSSED", "cross_date": df.index[p].strftime("%Y-%m-%d"),
+            "cross_close": round(float(close.iloc[p]), 4)}
+
+
+def replay(bars, entry, stop, target, close_date):
+    """Walk daily bars (sessions AFTER the entry day only) -> dict(outcome, date, price),
+    or None if still open. Same conventions as scan/scan_daily_update.py: target wins if
+    target and stop are both touched on one bar; fills are at the level; otherwise the
+    close of the planned close date."""
+    for ix, b in bars.iterrows():
+        day = ix.strftime("%Y-%m-%d")
+        if b["High"] >= target:
+            return {"outcome": "TARGET_HIT", "date": day, "price": float(target)}
+        if b["Low"] <= stop:
+            return {"outcome": "STOP_HIT", "date": day, "price": float(stop)}
+        if day >= close_date:
+            return {"outcome": "CLOSE_DATE_HIT", "date": day, "price": float(b["Close"])}
+    return None
+
+
+def run_trade(df, entry_date, entry, stop, target, strategy):
+    """Exit for an entry at entry_date's close -> dict(outcome,date,price) or None (open)."""
+    if not (stop < entry < target):
+        return {"outcome": "INVALID", "date": None, "price": None}
+    n = STRATEGY_TIME_STOP.get((strategy or "").upper(), DEFAULT_TIME_STOP)
+    close_date = add_trading_days(date.fromisoformat(entry_date), n).isoformat()
+    bars = df[df.index > pd.Timestamp(entry_date)]
+    return replay(bars, entry, stop, target, close_date)
+
+
+def spx_change(spx, d0, d1):
+    """% change of the S&P close from d0 to d1 (as-of, so EU holidays still line up)."""
+    if spx is None or d0 is None or d1 is None:
+        return None
+    s = spx["Close"].dropna()
+    a, b = s.asof(pd.Timestamp(d0)), s.asof(pd.Timestamp(d1))
+    if pd.isna(a) or pd.isna(b):
+        return None
+    return round((b / a - 1) * 100, 2)
+
+
+# ---------------------------------------------------------------- data helpers
+def download(tickers, start):
+    """Unadjusted daily OHLCV per ticker as {ticker: DataFrame} (matches the scan's levels)."""
+    raw = yf.download(sorted(set(tickers)), start=start, progress=False,
+                      auto_adjust=False, group_by="ticker", threads=True)
+    out = {}
+    for t in set(tickers):
+        try:
+            df = raw[t][["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
+        except KeyError:
+            continue
+        if not df.empty:
+            out[t] = df
+    return out
+
+
+def completed_bars(df):
+    """Drop today's bar unless it is late enough that every market has closed."""
+    now = datetime.now()
+    if now.hour < 22:
+        df = df[df.index.normalize() < pd.Timestamp(now.date())]
+    return df
+
+
 # ---------------------------------------------------------------- per-arm result
 def arm_result(prefix, df, spx, entry_date, entry, row):
     """Replay one entry with the shared exit engine -> dict of `<prefix>_*` columns."""
@@ -131,7 +334,7 @@ def arm_result(prefix, df, spx, entry_date, entry, row):
 
 # ---------------------------------------------------------------- main steps
 def sync_new_rows(conn):
-    """Add Test 2's trigger events that this table doesn't hold yet. Returns how many."""
+    """Add the trigger events this table doesn't hold yet. Returns how many."""
     added = 0
     for e in find_trigger_events(conn, TABLE):
         conn.execute(f"""
@@ -176,13 +379,13 @@ def update_open_rows(conn):
             if level is None:
                 vals["trigger_status"] = "NO_DATA"
             else:
-                f = decide(df, r["scan_date"], level, r["window_end"], r["strategy_type"], r["stop"])
+                f = find_cross(df, r["scan_date"], level, r["window_end"])
                 vals["trigger_status"] = {"PENDING": "WAITING", "NO_CROSS": "NOT_FIRED",
                                           "CROSSED": "FIRED"}[f["status"]]
                 if f["status"] == "CROSSED":
                     vals["trigger_date"] = f["cross_date"]
-                    vals["trigger_vs_scan_pct"] = round((f["a_entry"] / r["scan_price"] - 1) * 100, 2)
-                    vals.update(arm_result("wait", df, spx, f["a_entry_date"], f["a_entry"], r))
+                    vals["trigger_vs_scan_pct"] = round((f["cross_close"] / r["scan_price"] - 1) * 100, 2)
+                    vals.update(arm_result("wait", df, spx, f["cross_date"], f["cross_close"], r))
                 vals.update(arm_result("early", df, spx, r["scan_date"], r["scan_price"], r))
 
         early, wait = vals.get("early_pct"), vals.get("wait_pct")
@@ -191,7 +394,7 @@ def update_open_rows(conn):
         st = vals.get("trigger_status")
         early_done = vals.get("early_outcome") is not None
         wait_done = st == "NOT_FIRED" or vals.get("wait_outcome") is not None
-        # NO_DATA is retried every run (a download can fail one night), like Test 2
+        # NO_DATA is retried every run (a download can fail one night)
         vals["resolved"] = int(st in ("FIRED", "NOT_FIRED") and early_done and wait_done)
         vals["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         sets = ", ".join(f"{k} = :{k}" for k in vals)

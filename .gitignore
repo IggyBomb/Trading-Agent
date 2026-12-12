@@ -9,6 +9,11 @@
 *.pem
 # Google service account key for the Sheets export
 secrets/
+# AWS IAM access keys downloaded from the console (e.g. aws_loaders/trading-ui-updater_accessKeys.csv)
+# and any local AWS credentials (added 2026-12-12 after GitHub push protection blocked a push)
+*accessKeys*.csv
+*_credentials.csv
+.aws/
 
 # ─────────────────────────────────────────────────────────────────────────────
 # REAL ACCOUNT & TRADE STATE — personal financial data, must stay out of git.

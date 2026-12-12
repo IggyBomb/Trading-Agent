@@ -7,11 +7,11 @@ Everything the picks-report analyst needs is computed here, with the same rules
 as the A/B tests, so the analyst only words it and never recomputes numbers:
 
   * the buy snapshot (tracker row: setup, rating, reasons, risk-manager flags)
-  * run-up label at the buy and now (ab_exit_giveback.extended_flag / stretch_type)
+  * run-up label at the buy and now (scan/stretch_label.py: extended_flag / stretch_type)
   * macro tailwind / headwind at the buy and now (daily macro report, Macro Bias box),
     early vs late tailwind (sector ETF > 4 pts ahead of the S&P over 20 days = late)
   * best high since entry (the give-back exit is NOT used: removed 2026-12-05, user decision,
-    it had not beaten holding out-of-sample; it stays only as A/B Test 1)
+    it had not beaten holding out-of-sample; A/B Test 1 was closed and removed 2026-12-08)
   * breakout facts: level, clearance, volume STRONG/MEDIUM/WEAK, day-1 test, retests
   * technicals now, system levels, days left, EUR values
   * sector trend 1/5/20/50 days vs the S&P (rule sector ETF, closest industry ETF, Europe-listed ETF
@@ -36,14 +36,30 @@ import pandas as pd
 import yfinance as yf
 
 ROOT = Path(__file__).resolve().parents[1]
-for p in (str(ROOT), str(ROOT / "ab_tests")):
+for p in (str(ROOT), str(ROOT / "scan")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from ab_exit_giveback import (EXT_OWN20, EXT_SECTOR_RS,  # noqa: E402
-                              SECTOR_ETF, download, extended_flag, stretch_type)
+from stretch_label import (EXT_OWN20, EXT_SECTOR_RS,  # noqa: E402
+                           SECTOR_ETF, extended_flag, stretch_type)
 
 warnings.filterwarnings("ignore")
+
+
+def download(tickers, start):
+    """Daily OHLC per ticker as {ticker: DataFrame}, dividend-adjusted; missing tickers are absent.
+    (Was ab_exit_giveback.download until 2026-12-08, when that script was removed; same code.)"""
+    raw = yf.download(sorted(set(tickers)), start=start, progress=False,
+                      auto_adjust=True, group_by="ticker", threads=True)
+    out = {}
+    for t in set(tickers):
+        try:
+            df = raw[t].dropna(how="all")
+        except KeyError:
+            continue
+        if not df.empty:
+            out[t] = df
+    return out
 
 DB = ROOT / "data" / "scan_tracking.db"
 MACRO_DIR = ROOT / "data" / "daily_macro_report"
@@ -60,14 +76,24 @@ SS_STOCK_DOWN = -1.0         # stock close-to-close below this = "stock down"
 SS_SECTOR_DOWN = -0.3        # sector ETF below this = "sector down"
 SS_STRONG_STOCK, SS_STRONG_SECTOR, SS_STRONG_CLV = -3.0, -1.0, 0.25   # strongest version
 TREND_DAYS = (1, 5, 20, 50)
-SS_EVIDENCE = {   # what followed in the next 3 trading days, 16 reported trades
-    "both":    "after these days our trades hit an exit signal within 3 days 17% of the time; next 3 days -1.9% on average",
-    "sector":  "after these days: exit signal within 3 days 8.5%; next 3 days -0.2% on average",
-    "stock":   "a stock-only drop usually bounced: next 3 days +1.7% on average (11 days)",
-    "neither": "after these days: exit signal within 3 days 3.8%; next 3 days +0.5% on average",
-    "strong":  "strongest version (stock -3%+, close in the bottom quarter of the day, sector -1%+): 7 days, 3 exit signals, next 3 days -3.0%",
+# Exit map (2026-12-11, user decision), from the literature on stock vs industry moves:
+# a stock-only drop with no news tends to reverse (Hameed & Mian 2015; Da, Liu & Schaumburg 2014),
+# a drop on bad news tends to drift on, and industry trends persist for about a month
+# (Moskowitz & Grinblatt 1999). Our universe check (2026-12-11): stock+sector-down days were
+# followed by a bounce over 3 days (US +0.48% vs +0.11%), so a 1-2 day joint drop is not a signal.
+# "Sector trend turning" = rule sector ETF closes below its MA20 AND trails the S&P over 5 days.
+SS_EVIDENCE = {
+    "both_turning": "sector trend turning (ETF below its 20-day average and behind the S&P over 5 days): "
+                    "industry trends tend to persist for about a month - caution / exit candidate",
+    "both":    "stock and sector down for a day, sector trend not turning: short drops tend to bounce "
+               "(our universe: +0.48% over the next 3 days) - not a signal on its own",
+    "sector":  "only the sector down - watch, no action",
+    "stock":   "stock down alone, sector fine: with no news, a short-term reversal is likely - hold, keep the stop; "
+               "if the drop came on company news (guidance cut, downgrade, lost contract), it tends to drift on - exit candidate",
+    "neither": "stock not down - no warning",
 }
-TREND_KEY = ("1 day: RED = stock down over 1% and sector down; YELLOW = only the sector down; GREEN = sector not down. "
+TREND_KEY = ("1 day: RED = stock and sector down with the sector trend turning (ETF below its MA20, behind the S&P over 5 days); "
+             "YELLOW = sector down; GREEN = sector not down. "
              "20 days: YELLOW = over 4 pts ahead of the S&P; RED = over 4 pts behind. "
              "5 / 50 days (context, untested): GREEN = ahead of the S&P, YELLOW = behind, RED = over 3 / 5 pts behind.")
 # closest US industry ETF, by the yfinance industry name (first match wins)
@@ -156,7 +182,44 @@ def repair_empty_bars(ticker, df):
             continue
         df.loc[d, ["Open", "High", "Low", "Close"]] = [bars["Open"].iloc[0], bars["High"].max(),
                                                        bars["Low"].min(), bars["Close"].iloc[-1]]
+        # The last 5-minute bar is before the closing auction (Milan: 17:25 vs the 17:35 auction).
+        # Use the quote's official close when it is for that same day (LDO.MI 7 Dec: 55.47 bar vs 55.60 close).
+        official = official_close(ticker, d)
+        if official is not None:
+            df.loc[d, "Close"] = official
+            df.loc[d, "High"] = max(df.loc[d, "High"], official)
+            df.loc[d, "Low"] = min(df.loc[d, "Low"], official)
     return df
+
+
+def fx_at_us_close(symbol, day, px):
+    """FX rate at the US close (21:00 UTC) of `day`, from hourly bars. Yahoo's daily FX 'Close' is the
+    rate at the start of that day (7 Dec 2026: daily 1.0822 vs 1.0874 at 21:00 UTC), so use it only as a fallback."""
+    try:
+        d0 = pd.Timestamp(day)
+        h = yf.Ticker(symbol).history(start=d0.strftime("%Y-%m-%d"),
+                                      end=(d0 + timedelta(days=2)).strftime("%Y-%m-%d"), interval="1h")
+        h = h["Close"].dropna()
+        h = h[h.index <= pd.Timestamp(d0.strftime("%Y-%m-%d") + " 21:00", tz="UTC")]
+        if len(h):
+            return float(h.iloc[-1])
+    except Exception:
+        pass
+    return float(px[symbol]["Close"].iloc[-1]) if symbol in px else None
+
+
+def official_close(ticker, day):
+    """regularMarketPrice from the quote, if its regularMarketTime falls on `day` and the market is closed."""
+    try:
+        info = yf.Ticker(ticker).info
+        ts, price = info.get("regularMarketTime"), info.get("regularMarketPrice")
+        if not ts or price is None or info.get("marketState") == "REGULAR":
+            return None
+        tz = info.get("exchangeTimezoneName") or "UTC"
+        when = pd.Timestamp(ts, unit="s", tz="UTC").tz_convert(tz)
+        return float(price) if when.normalize().tz_localize(None) == pd.Timestamp(day).normalize() else None
+    except Exception:
+        return None
 
 
 # ---------------------------------------------------------------- macro report
@@ -252,16 +315,62 @@ def best_since_entry(after, entry):
             "best_gain_pct": r2((hi / entry - 1) * 100)}
 
 
+TRIGGER_SRC = "WAIT trigger level"
+SCAN_HISTORY = ROOT / "data" / "scan_test_group_history"     # dated scan copies, every row (since 2026-12-04)
+WAIT_TRIGGER_RE = re.compile(
+    r"trigger:\s*close\s+(?:back\s+)?(?:>=?|above|over)\s*(?:the\s+)?(?:MA(?:20|50|200)\s+)?"
+    r"(?:EUR|€|\$|USD|GBp)?\s?([\d,]+(?:\.\d+)?)", re.I)
+
+
+def last_wait_trigger(ticker, scan_date, lookback_days=10):
+    """The "close above X" trigger of this ticker's latest WAIT before the buy, from the dated scan
+    copies: (level, wait scan date), or None. Only the latest WAIT counts: if it names no
+    close-above trigger (e.g. "pullback holding ..."), there is no level from this source."""
+    lo, sd = pd.Timestamp(scan_date) - timedelta(days=lookback_days), pd.Timestamp(scan_date)
+    for f in sorted(SCAN_HISTORY.glob("scan_test_group_*.json"), reverse=True):
+        day = f.stem.rsplit("_", 1)[-1]
+        try:
+            if not lo <= pd.Timestamp(day) < sd:
+                continue
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for r in data.get("candidates", []) + data.get("rescued_candidates", []):
+            if r.get("ticker") == ticker and (r.get("final_verdict") or "").upper().startswith("WAIT"):
+                m = WAIT_TRIGGER_RE.search(r.get("final_verdict_reason") or "")
+                return (float(m.group(1).replace(",", "")), day) if m else None
+    return None
+
+
 def find_level(conn, row, df):
-    """Breakout level: Test 2 crossing near the buy, else the price named in the
-    final reason ("through the EUR 53.80", "above $123.37"), else the 20-day high."""
+    """Breakout level, first source that applies:
+    1. the trigger of the latest WAIT before the buy (dated scan copies), when a close above it came
+       after that WAIT, up to the buy day (today's live bar counts). Added 2026-12-08 (user): FOXA
+       was bought on crossing Monday's WAIT level $70.76, but the report used an older trigger
+       ($65.95, fired 30 Nov), because the tracker does not log a repeat WAIT of a ticker;
+    2. a WAIT trigger that fired near the buy, from Test 3's table ab_early_entry_wait
+       (FIRED + trigger_date). Until 2026-12-08 it came from Test 2's table ab_breakout_confirmation
+       (CROSSED + cross_date), which was closed and dropped that day; both held the same 266 events
+       with the same levels and dates;
+    3. the price named in the final reason ("through the EUR 53.80", "above $123.37");
+    4. the 20-day high."""
     t, sd = row["ticker"], row["scan_date"]
+    w = last_wait_trigger(t, sd)
+    if w:
+        lvl, wait_day = w
+        after = df[(df.index > pd.Timestamp(wait_day)) & (df.index <= pd.Timestamp(sd))]
+        crossed = after[after["Close"] > lvl]
+        if len(crossed):
+            return lvl, crossed.index[0].strftime("%Y-%m-%d"), TRIGGER_SRC
     lo = (pd.Timestamp(sd) - timedelta(days=10)).strftime("%Y-%m-%d")
-    x = conn.execute("""SELECT level, cross_date, cross_vol_ratio FROM ab_breakout_confirmation
-                        WHERE ticker=? AND status='CROSSED' AND cross_date BETWEEN ? AND ?
-                        ORDER BY cross_date DESC LIMIT 1""", (t, lo, sd)).fetchone()
+    try:
+        x = conn.execute("""SELECT level, trigger_date FROM ab_early_entry_wait
+                            WHERE ticker=? AND trigger_status='FIRED' AND trigger_date BETWEEN ? AND ?
+                            ORDER BY trigger_date DESC LIMIT 1""", (t, lo, sd)).fetchone()
+    except sqlite3.OperationalError:          # table not there
+        x = None
     if x:
-        return float(x[0]), x[1], "Test 2 trigger level"
+        return float(x[0]), x[1], TRIGGER_SRC
     reason = row["final_verdict_reason"] or ""
     m = re.search(r"(?:through|above|over|clears?|cleared|>|closing high|20d high)\s*(?:the\s+)?(?:EUR|€|\$|USD|GBp)?\s?([\d,]+\.\d+|[\d,]{2,})",
                   reason, flags=re.I)
@@ -296,7 +405,7 @@ def vol_label(v20):
 def breakout(conn, row, df, entry_day):
     setup = (row["setup"] or "").lower()
     lvl, bo_day, src = find_level(conn, row, df)
-    if "breakout" not in setup and src != "Test 2 trigger level":
+    if "breakout" not in setup and src != TRIGGER_SRC:
         return None
     idx = df.index
     day = pd.Timestamp(bo_day)
@@ -444,7 +553,7 @@ def trend_etfs(ticker, sector, industry):
 
 def trend_colour(n, ret, rel, stock1):
     if n == 1:
-        return "RED" if (stock1 < SS_STOCK_DOWN and ret < SS_SECTOR_DOWN) else "YELLOW" if ret < SS_SECTOR_DOWN else "GREEN"
+        return "YELLOW" if ret < SS_SECTOR_DOWN else "GREEN"   # RED only via the exit map (turning), set below
     if n == 5:
         return "RED" if rel < -3 else "YELLOW" if rel < 0 else "GREEN"
     if n == 20:
@@ -492,17 +601,29 @@ def sector_trend(px, ticker, name, etfs, day):
         hi, lo, cl = float(df["High"].iloc[-1]), float(df["Low"].iloc[-1]), float(df["Close"].iloc[-1])
         clv = (cl - lo) / (hi - lo) if hi > lo else 0.5
         s_dn, x_dn = stock1 < SS_STOCK_DOWN, sec1 < SS_SECTOR_DOWN
-        kind = "both" if s_dn and x_dn else "sector" if x_dn else "stock" if s_dn else "neither"
+        rc = closes(rule["ticker"])
+        ma20 = float(rc.tail(20).mean())
+        rel5 = rule["cells"][1]["vs_sp500_pts"]
+        turning = bool(rc.iloc[-1] < ma20 and rel5 is not None and rel5 < 0)
+        kind = ("both_turning" if s_dn and x_dn and turning else "both" if s_dn and x_dn
+                else "sector" if x_dn else "stock" if s_dn else "neither")
         strong = stock1 <= SS_STRONG_STOCK and sec1 <= SS_STRONG_SECTOR and clv <= SS_STRONG_CLV
+        if kind == "both_turning":
+            rule["cells"][0]["colour"] = "RED"
         ss = {"date": sc.index[-1].strftime("%Y-%m-%d"), "stock_pct": r2(stock1), "sector_etf": rule["ticker"],
               "sector_pct": r2(sec1), "close_in_day_range": r2(clv),
-              "colour": "RED" if kind == "both" else "YELLOW" if kind == "sector" else "GREEN",
-              "label": {"both": "Stock and sector down together - the warning sign",
+              "sector_below_ma20": bool(rc.iloc[-1] < ma20), "sector_ma20": r2(ma20), "sector_vs_sp500_5d_pts": rel5,
+              "sector_trend_turning": turning,
+              "colour": {"both_turning": "RED", "both": "YELLOW", "sector": "YELLOW"}.get(kind, "GREEN"),
+              "kind": kind,
+              "label": {"both_turning": "Stock and sector down, sector trend turning - caution / exit candidate",
+                        "both": "Stock and sector down, sector trend intact - not a signal on its own",
                         "sector": "Only the sector down - watch, no action",
-                        "stock": "Only the stock down - sector not down, no warning",
-                        "neither": "Sector not down - no warning"}[kind],
+                        "stock": "Stock down alone, sector fine - hold, keep the stop (unless the drop came on bad news)",
+                        "neither": "Stock not down - no warning"}[kind],
+              "news_check_needed": bool(s_dn),
               "strong": bool(strong),
-              "evidence": SS_EVIDENCE["strong"] if strong else SS_EVIDENCE[kind],
+              "evidence": SS_EVIDENCE[kind],
               "other_etfs": {r["ticker"]: r["cells"][0]["pct"] for r in rows[1:-1] if r is not rule}}
     tested = [c["colour"] for r in rows if r["role"] != "reference" for c in r["cells"] if c["days"] in (1, 20)]
     sec_colour = "RED" if (ss and ss["colour"] == "RED") else "YELLOW" if any(c != "GREEN" for c in tested) else "GREEN"
@@ -531,8 +652,8 @@ def build(day, ticker=None):
         more = {k: strip_tz(v) for k, v in download(extra, start).items()}
         px.update({k: v[v.index < end].dropna(subset=["Close"]) for k, v in more.items()})
 
-    fx_usd = float(px["EURUSD=X"]["Close"].iloc[-1]) if "EURUSD=X" in px else None
-    fx_gbp = float(px["EURGBP=X"]["Close"].iloc[-1]) if "EURGBP=X" in px else None
+    fx_usd = fx_at_us_close("EURUSD=X", day, px)
+    fx_gbp = fx_at_us_close("EURGBP=X", day, px)
 
     def to_eur(v, cur):
         if v is None:

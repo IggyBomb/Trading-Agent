@@ -1,0 +1,196 @@
+RUNNING AUTOMATIONS  --  everything the trading system runs by itself
+=====================================================================
+Checked 2026-12-08 from Windows Task Scheduler (tasks, triggers, commands and run history).
+All times are Irish time (this PC's clock). The Mon-Fri tasks also run on market holidays.
+Paths are relative to C:\Users\marti\trading_agent.
+
+To look at them yourself: Task Scheduler -> Task Scheduler Library -> folder "Trading"
+(plus TradingAgent_PreSessionPipeline, which sits in the top folder).
+
+
+THE DAY AT A GLANCE
+-------------------
+  16:00  DATA       pre-session pipeline: prices, fundamentals, sentiment, macro, ranking   (~20-27 min)
+  16:45  ANALYSIS   Claude: macro report + full /scan -> today's BUY / WAIT / PASS           (~6 min)
+  22:45  NIGHT      tracker outcomes, A/B test, your portfolio, universe log, ETF test,
+                    fired-trigger test, Google Sheet                                         (~2 min)
+  23:00  REPORT     Claude: one colour-coded PDF per position in your portfolio
+  Sat 10:00  WEEKLY quant valuation of the watchlist                                        (~20 min)
+
+  Order matters: the scan needs the 16:00 files; the universe log needs today's pipeline
+  files; the ETF test needs the universe log's rows; the picks report needs the 22:45 sync.
+
+
+=====================================================================
+1. DATA  (afternoon, before the scan)
+=====================================================================
+
+16:00 Mon-Fri  --  PRE-SESSION DATA PIPELINE
+  Task       \TradingAgent_PreSessionPipeline   (runs even when you are logged off)
+  Called as  C:\Program Files\Git\bin\bash.exe -lc
+               "cd /c/Users/marti/trading_agent && bash run_pipeline.sh >> logs/pipeline_cron.log 2>&1"
+  Log        logs\pipeline_cron.log  (each run ends with "Started : ... / Finished: ...")
+  What it does, in order (a failed step is flagged, never blocks the rest):
+    pipeline\earnings_calendar.py      earnings dates; warns if an open position reports within 7 days
+    pipeline\fetch_data.py             prices, setups, levels -> data\market_data.json
+                                       (+ dated copy in data\market_data_history\)
+    3-minute pause                     Yahoo Finance rate limit
+    pipeline\fundamental_agent.py      f_score / rating -> data\fundamental_data.json
+    pipeline\sentiment_agent.py        sentiment -> data\sentiment_data.json
+    pipeline\alt_data.py               insiders, short interest, news -> data\alt_data.json
+    pipeline\gold_regime.py            gold regime (read by the macro classifier)
+    pipeline\macro_regime_classifier.py  market regime -> data\macro_regime.json
+    pipeline\macro_data_fred.py        FRED macro data
+    pipeline\sector_rotation.py        sector / industry ETF strength -> data\sector_rotation.json
+    pipeline\watchlist_ranker.py       composite score and rank of every ticker
+    pipeline\rescue_bw.py              bubble-watch rescue candidates -> data\rescued_bw.json
+  The PC is kept awake while it runs.
+  Note: Task Scheduler shows "next run 15:00", but the history shows it starting at 16:00:00
+  every day. Trust the history.
+
+
+=====================================================================
+2. ANALYSIS AND PICKS  (Claude)
+=====================================================================
+
+16:45 Mon-Fri  --  MACRO REPORT + DAILY SCAN
+  Task       \Trading\claude_scan   (runs when logged off; may wake the PC)
+  Called as  cmd.exe /c cd /d C:\Users\marti\trading_agent && claude -p "Run /macro for today
+             (save the full report to data/daily_macro_report/macro_report_<today>.md and persist
+             data/bubble_watch.json), then run /scan in this same session."
+             --dangerously-skip-permissions >> logs\claude_scan.log 2>&1
+  Log        logs\claude_scan.log (the whole Claude answer). To open the session itself:
+             claude --resume, pick "Run /macro for today...".
+  What it does:
+    /macro   macro report -> data\daily_macro_report\macro_report_<date>.md
+             and the bubble watch -> data\bubble_watch.json
+    /scan    exit check on open positions, then the full scan (all agents) -> verdicts
+             BUY / BUY - REDUCED / WAIT / PASS -> data\scan_test_group.json, loaded by
+             scan\scan_logger.py into data\scan_tracking.db (the tracker) with a dated copy in
+             data\scan_test_group_history\. Never places an order.
+  Never start a second copy while it runs.
+  Watch out: in the last week it did NOT fire on Thu 3 Dec (it caught up at 07:26 the next
+  morning) or on Mon 7 Dec (no trigger at all in the history; that day's scan was not this
+  task). On 2 and 4 Dec it ran 16:45 -> 16:51.
+
+
+=====================================================================
+3. TRACKING AND YOUR PORTFOLIO  (night, after the US close)
+=====================================================================
+One task, \Trading\scan_daily_update, Mon-Fri 22:45, runs 4 actions one after the other
+(runs when logged off). Each action is "cmd.exe /c <python> <script> >> <log> 2>&1", started in
+C:\Users\marti\trading_agent, with python = C:\Users\marti\AppData\Local\Programs\Python\Python311\python.exe.
+Order: action 1 tracker -> action 2 A/B test -> action 3 (portfolio sync, universe log, ETF test,
+fired-trigger test, close-above-trigger test) -> action 4 Google Sheet; the whole batch takes about 2 minutes (7 Dec: 22:45:00 -> 22:46:44).
+The three root files named scan_*.py are old names kept as launchers: changing the task needs
+an admin PowerShell (command in tests\README.txt).
+
+22:45  action 1  --  TRACKER OUTCOMES
+  Called as  python scan_daily_update.py  (launcher -> scan\scan_daily_update.py)
+  Log        logs\scan_daily_update_logs\scan_daily_update.log
+  What       fills in the day's prices for every open pick in the tracker
+             (data\scan_tracking.db) and closes it on stop / target / planned close date.
+
+22:46  action 3, step 1  --  YOUR PORTFOLIO SYNC
+  Called as  python scan_shadow_breakout.py  (launcher, step 1 -> portfolio_human\portfolio_human.py sync)
+  Log        logs\scan_shadow_breakout_cron.log
+  What       copies the day's new BUYs into table portfolio_human and refreshes the prices of
+             your positions. It never closes anything: only you close rows.
+
+22:46  action 4  --  GOOGLE SHEET EXPORT
+  Called as  python robots\swing_trades_db_to_sheet.py
+  Log        logs\swing_trades_db_to_sheet_cron.log
+  What       copies table portfolio_human to the Google Sheet "swing_db" (tabs portfolio_human
+             and last_update). Read-only on the database. Key: secrets\ (never shared).
+
+
+=====================================================================
+4. TESTS AND RESEARCH LOGS  (night, same 22:45 task)
+=====================================================================
+Full description of each test: tests\README.txt and the README in each test's folder.
+
+22:45  action 2  --  A/B TEST 3: EARLY ENTRY ON WAIT NAMES
+  Called as  python scan_shadow_exit.py
+             (launcher -> "tests\running tests\early entry on wait\ab_early_entry_wait.py")
+  Log        logs\scan_shadow_exit_cron.log, logs\ab_early_entry_wait.log (last run)
+  What       for WAIT names with a price trigger: buy at the scan vs wait for the trigger;
+             results in data\scan_tracking.db, table ab_early_entry_wait.
+             Decision when 40 out-of-sample events have closed (~early-mid January).
+
+22:46  action 3, step 2  --  UNIVERSE LOG
+  Called as  python scan_shadow_breakout.py  (step 2 -> universe_log\universe_log.py nightly)
+  Log        logs\universe_log.log
+  What       logs all ~780 tickers of the day (scores, labels, levels) and fills in their
+             1/5/10/20-day returns -> data\universe_log.db. Archives the day's input files in
+             data\universe_archive\<date>\.
+
+22:46  action 3, step 3  --  RUNNING TEST: STOCK MOVE VS ETF
+  Called as  python scan_shadow_breakout.py
+             (step 3 -> "tests\running tests\stock move vs etf\stock_vs_etf_test.py" nightly)
+  Log        logs\stock_vs_etf_test.log
+  What       60-day correlation of each stock with its sector ETF, then its returns ->
+             data\running_tests.db, table stock_vs_etf. Needs step 2's rows.
+             Decision ~20 January 2027.
+
+22:46  action 3, step 4  --  RUNNING TEST: FIRED TRIGGER RULE (Test 4)
+  Called as  python scan_shadow_breakout.py
+             (step 4 -> "tests\running tests\fired trigger rule\fired_trigger_rule.py" nightly)
+  Log        logs\fired_trigger_rule.log
+  What       buy a WAIT at its trigger price as soon as the price reaches it (a buy order at
+             the level: the rule) vs what the system really did; rebuilt every night from the
+             tracker and the dated scan copies -> data\running_tests.db, table fired_trigger_rule
+             (since 2026-12-08).
+             Decision ~late February 2027, on CALM runs only (no run-up in the stock or
+             its sector; set by the user on 2026-12-08).
+
+22:46  action 3, step 5  --  RUNNING TEST: CLOSE ABOVE TRIGGER (Test 5)
+  Called as  python scan_shadow_breakout.py
+             (step 5 -> "tests\running tests\close above trigger\close_above_trigger.py" nightly)
+  Log        logs\close_above_trigger.log
+  What       the same as Test 4, but the buy waits for a CLOSE above the trigger and is made
+             at that close (what the WAIT text says) vs what the system really did; rebuilt
+             every night -> data\running_tests.db, table close_above_trigger (since 2026-12-09;
+             out-of-sample = closes above from 2026-12-10). Uses Test 4's engine.
+             Decision ~late February / March 2027, on CALM runs only (as Test 4).
+
+
+=====================================================================
+5. DAILY REPORT  (Claude)
+=====================================================================
+
+23:00 Mon-Fri  --  PICKS REPORT
+  Task       \Trading\picks_report   (runs when logged off)
+  Called as  cmd.exe /c cd /d C:\Users\marti\trading_agent && claude -p "/picks_report"
+             --dangerously-skip-permissions >> logs\picks_report.log 2>&1
+  Log        logs\picks_report.log
+  What       one colour-coded PDF per position in your portfolio, plus a summary table ->
+             data\picks daily report\<date>\. Only reads the database; never closes a position.
+  Status     registered; first scheduled run is tonight, Tue 8 Dec 2026.
+
+
+=====================================================================
+6. WEEKLY
+=====================================================================
+
+Saturday 10:00  --  QUANT VALUATION
+  Task       \Trading\quant_weekly   (runs ONLY if you are logged on)
+  Called as  cmd.exe /c "C:\Users\marti\trading_agent\.venv\Scripts\python.exe" -W ignore
+             data\quant\main.py >> logs\quant_main.log 2>&1
+  Log        logs\quant_main.log
+  What       runs the quant evaluations (valuation vs peers) on the whole watchlist and saves
+             the results. Last run Sat 5 Dec, 10:00 -> 10:20.
+
+
+=====================================================================
+7. OTHER AUTOMATIC THINGS (not a daily schedule) AND WHAT IS OFF
+=====================================================================
+  Claude Code start  every time a Claude Code session starts in this repo, a hook
+                     (.claude\settings.json, SessionStart) runs cert_barrier_monitor.py. It points
+                     at a Mac path, so on this PC it fails with a message; harmless.
+  \Trading\run_pipeline   DISABLED. Old duplicate of the 16:00 pipeline, switched off after the
+                     5 Nov market_data.json corruption (two pipelines at once). Keep it off.
+  Mac only           com.tradingagent.dailypipeline.plist runs the same pipeline Mon-Fri 16:00
+                     on a Mac. Not used on this PC.
+  Claude app         no scheduled tasks in the Claude app itself.
+  Everything else in Task Scheduler (Adobe, OneDrive, Zoom, HP, Google, Apple...) is software
+  updates, not part of the trading system.

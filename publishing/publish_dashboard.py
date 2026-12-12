@@ -9,8 +9,10 @@ docs/AWS_HOSTING.md for the whole design.
 What it writes (into build/dashboard/ by default):
 
     index.html              the dashboard, with window.__STATIC__ injected
+    login.html              the sign-in page (its button needs the cognito config)
+    privacy.html            the GDPR notice the sign-in page links to
     api/data.json           {"portfolio": [...], "report_files": {...}}
-    api/report/<name>.json  one per picks-report spec the portfolio links to
+    api/report/<name>.json  the newest report of each OPEN position (what the page shows)
     api/perf.json           only with --with-perf (the page does not read it yet)
 
 It writes a STAGING DIRECTORY and never syncs the repo, because .env, secrets/ and
@@ -36,6 +38,8 @@ import json
 import os
 import shutil
 import sys
+from html import escape
+from urllib.parse import quote
 from datetime import datetime
 from pathlib import Path
 
@@ -47,6 +51,8 @@ sys.path.insert(0, str(ROOT / "UI" / "dashboard"))  # server.py is not importabl
 from server import portfolio_payload, report_index  # noqa: E402
 
 INDEX_SRC = ROOT / "UI" / "dashboard" / "index.html"
+PAGES_SRC = ROOT / "UI" / "dashboard" / "pages"     # login.html, privacy.html
+AWS_CONFIG = ROOT / "secrets" / "aws.json"          # not in git; holds no credentials
 
 
 def slug(path: str) -> str:
@@ -57,8 +63,26 @@ def slug(path: str) -> str:
 
 
 def build_reports(out: Path, rows) -> dict:
-    """Write one JSON per report spec the portfolio links to. Returns {pdf path: served path}."""
-    wanted = {x["path"] for r in rows for x in (r.get("reports") or []) if x.get("spec")}
+    """Write one JSON per report the page can actually open, and no more.
+
+    index.html shows a single report per OPEN position: its newest one with a spec (see
+    latestReport() there; r["reports"] arrives newest first). Earlier reports for the same
+    ticker, and every report belonging to a closed position, are unreachable in the UI, so
+    publishing them would only put analysis in the bucket that nobody can read - 38 of 44
+    files when this was last measured.
+
+    Each run writes a fresh set and the swap in main() drops the previous one, so the
+    published reports follow the open book from day to day without accumulating.
+
+    Returns {pdf path: served path}, which data.json carries as report_files.
+    """
+    wanted = set()
+    for r in rows:
+        if r.get("status") != "OPEN":
+            continue
+        newest = next((x for x in (r.get("reports") or []) if x.get("spec")), None)
+        if newest:
+            wanted.add(newest["path"])
     index = {x["path"]: x for x in report_index()}
     (out / "api" / "report").mkdir(parents=True, exist_ok=True)
     files, missing = {}, []
@@ -102,6 +126,61 @@ def build_perf(out: Path) -> None:
         json.dumps(portfolio_perf(force=True), default=str), encoding="utf-8")
 
 
+def build_pages(out: Path) -> list:
+    """Copy login.html and privacy.html, filling in the bits that depend on configuration.
+
+    They are built here, rather than uploaded by hand, for one blunt reason: load_site.py
+    syncs with --delete, so anything in the bucket that the build does not produce is removed
+    on the next nightly run. The build has to be the whole definition of the site.
+
+    Both placeholders degrade honestly when secrets/aws.json has no cognito block yet: the
+    sign-in button is disabled and says so, rather than linking somewhere broken.
+    """
+    cfg = {}
+    if AWS_CONFIG.is_file():
+        try:
+            cfg = json.loads(AWS_CONFIG.read_text(encoding="utf-8"))
+        except ValueError:
+            pass
+    cog, warnings = cfg.get("cognito") or {}, []
+
+    need = ("domain", "client_id", "redirect_uri")
+    if all(cog.get(k) for k in need):
+        url = (cog["domain"].rstrip("/") + "/oauth2/authorize"
+               + "?client_id=" + quote(cog["client_id"], safe="")
+               + "&response_type=code&scope=" + quote("openid email profile")
+               + "&redirect_uri=" + quote(cog["redirect_uri"], safe="")
+               + "&identity_provider=Google")
+        button = f'<a class="btn" href="{escape(url, quote=True)}">Continue with Google</a>'
+    else:
+        missing = ", ".join(k for k in need if not cog.get(k))
+        button = ('<span class="btn off">Continue with Google</span>'
+                  '<p class="note">Sign-in is not configured yet.</p>')
+        warnings.append(f"login.html: sign-in button disabled (cognito {missing} not set "
+                        f"in {AWS_CONFIG.name})")
+
+    contact = cfg.get("privacy_contact")
+    if contact:
+        block = (f'<p>This dashboard is run by {escape(contact.get("name", ""))}. For anything '
+                 f'about your data, write to <a href="mailto:{escape(contact["email"], quote=True)}">'
+                 f'{escape(contact["email"])}</a>.</p>')
+    else:
+        block = ('<p>This dashboard is run privately. Contact details for data requests have '
+                 'not been filled in yet.</p>')
+        warnings.append(f"privacy.html: no privacy_contact in {AWS_CONFIG.name} - the notice "
+                        f"has no address for data requests, which GDPR requires")
+
+    written = []
+    for name, marker, value in (("login.html", "<!--LOGIN_BUTTON-->", button),
+                                ("privacy.html", "<!--CONTACT-->", block)):
+        html = (PAGES_SRC / name).read_text(encoding="utf-8")
+        (out / name).write_text(html.replace(marker, value, 1), encoding="utf-8")
+        written.append(name)
+    for w in warnings:
+        print(f"  ! {w}")
+    return written
+
+
 def build_index(out: Path) -> None:
     """The same index.html, with the static flag set before the page script runs."""
     html = INDEX_SRC.read_text(encoding="utf-8")
@@ -121,20 +200,38 @@ def main(argv=None):
     out = (ROOT / a.out).resolve()
     if out == ROOT or ROOT not in out.parents:
         raise SystemExit(f"refusing to build into {out}: pick a directory inside the repo")
-    if out.exists():
-        shutil.rmtree(out)          # a stale file must never be published
-    (out / "api").mkdir(parents=True)
+    # Build into a temporary directory and swap it in only once every step has succeeded, so a
+    # failure leaves the previous good build untouched rather than half deleted. The swap clears
+    # the CONTENTS of the output directory instead of removing the directory itself, because
+    # Windows refuses to delete a folder that a terminal or `python -m http.server` is sitting in.
+    tmp = out.parent / (out.name + ".tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    (tmp / "api").mkdir(parents=True)
 
-    n = build_data(out)
+    n = build_data(tmp)
     if a.with_perf:
-        build_perf(out)
-    build_index(out)
+        build_perf(tmp)
+    build_index(tmp)
+    build_pages(tmp)
+
+    out.mkdir(parents=True, exist_ok=True)
+    for child in out.iterdir():     # a stale file must never be published
+        if child.is_dir():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
+    for child in tmp.iterdir():
+        shutil.move(str(child), str(out / child.name))
+    tmp.rmdir()
 
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     count = sum(1 for f in out.rglob("*") if f.is_file())
     rel = out.relative_to(ROOT).as_posix()
     print(f"\n{count} files, {size / 1024:.0f} KB in {rel}/   ({n} portfolio rows)")
-    print(f"\nCheck it before AWS:\n    cd {rel} && python -m http.server 8111")
+    print("")
+    print("Check it before AWS:")
+    print(f"    cd {out}")
+    print("    python -m http.server 8111")
     print("")
     print("Then, once the bucket exists:")
     print(f'    aws s3 sync {rel}/ s3://<bucket>/ --delete --cache-control "public,max-age=60"')

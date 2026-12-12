@@ -24,6 +24,15 @@ Reread the full stack already produced this session (technical setup, fundamenta
 - Sector or macro headwinds independent of the stock-specific setup
 - A live dual-signal conflict (the same ticker also carrying a short setup) if one was flagged
 - Extension / valuation risk relative to the current macro backdrop (e.g. rate-sensitive names when yields are elevated)
+- **Events inside the hold window (added 2026-12-11, user decision).** Go through
+  market-researcher's hold-window event calendar (section 6) and say which dated events could
+  hurt the trade while it is open: an ex-dividend date (the price drops toward the stop),
+  a binary company or regulatory decision, a central-bank or data release the sector is
+  sensitive to, options expiry or index-rebalance days, holiday closes with thin trading.
+  Name each with its date and how it could hurt. An event risk inside the window is usually
+  a TIMING IS WRONG point, and "what would resolve it" is then the event passing. If the
+  calendar shows nothing that hurts, say so in one line; if there is no calendar, write
+  `no event calendar produced`.
 
 You are required to build a real case even when the setup looks clean — a genuinely thin bear case is a legitimate output and tells `final-analyst.md` something useful (there's nothing real to weigh against the bull case). Do not manufacture risk that isn't grounded in the actual pipeline output.
 
@@ -50,6 +59,9 @@ One block per ticker.
 │  Strongest point 3 : [fact, and why it argues against NOW]      │
 │  (more if the case genuinely supports them — do not pad to a    │
 │   fixed count, and do not omit a fourth or fifth real point)     │
+├─────────────────────────────────────────────────────────────────┤
+│  Events ahead   : [dated events in the hold window that could    │
+│                    hurt, or "none that hurt" / "no event calendar"]│
 ├─────────────────────────────────────────────────────────────────┤
 │  If TIMING IS WRONG — what would resolve it :                    │
 │  [the specific, checkable condition that would flip this to a    │

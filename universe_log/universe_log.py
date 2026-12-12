@@ -47,7 +47,6 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "ab_tests"))
 import repo_paths  # noqa: E402,F401  (adds pipeline/, scan/, monitors/, trades/, tools/ - 2026-12-06)
 
 DB_PATH = ROOT / "data" / "universe_log.db"
@@ -105,7 +104,11 @@ SNAP_COLS = [
     ("mkt_sentiment", "REAL"), ("mkt_sentiment_label", "TEXT"),
     ("pipeline_generated_at", "TEXT"), ("snapped_at", "TEXT"),
 ]
-OUT_COLS = [("d0_date", "TEXT"), ("d0_close", "REAL"), ("day0_from_ref_pct", "REAL")]
+OUT_COLS = [("d0_date", "TEXT"), ("d0_close", "REAL"), ("day0_from_ref_pct", "REAL"),
+            # full-day volume and move on day 0 (added 2026-12-07). The snapshot's volume_ratio is
+            # taken at 16:00, when US names have done only ~25% of the day's volume.
+            ("d0_volume", "REAL"), ("d0_vol_ratio20", "REAL"), ("d0_vol_ratio50", "REAL"),
+            ("d0_ret_pct", "REAL"), ("sec_d0_pct", "REAL")]
 for _n in HORIZONS:
     OUT_COLS += [(f"ret_{_n}d", "REAL"), (f"spx_{_n}d", "REAL"), (f"sec_{_n}d", "REAL"),
                  (f"ex_spx_{_n}d", "REAL"), (f"ex_sec_{_n}d", "REAL")]
@@ -397,6 +400,31 @@ def _at_or_before(df, day):
     return float(s.iloc[-1]) if len(s) else None
 
 
+def day0_volume_and_move(upto, sec, d0):
+    """Day-0 full-day volume vs the 20 / 50 sessions before it, the day-0 move (dividend-adjusted)
+    and the sector ETF's move on the same date. upto = completed bars up to and including d0.
+    Recomputed on every update until the row is complete, so a late Yahoo revision of the
+    last bar's volume is picked up."""
+    out = {}
+    if "Volume" in upto:
+        v = upto["Volume"].dropna()
+        v = v[v > 0]
+        if len(v) and v.index[-1] == d0:
+            prior = v.iloc[:-1]
+            out["d0_volume"] = float(v.iloc[-1])
+            for n in (20, 50):
+                if len(prior) >= n:
+                    out[f"d0_vol_ratio{n}"] = round(float(v.iloc[-1] / prior.iloc[-n:].mean()), 3)
+    a = upto["Adj Close"].dropna()
+    if len(a) >= 2 and a.index[-1] == d0:
+        out["d0_ret_pct"] = round(float((a.iloc[-1] / a.iloc[-2] - 1) * 100), 3)
+    if sec is not None:
+        s = sec.loc[sec.index <= d0, "Adj Close"].dropna()
+        if len(s) >= 2 and s.index[-1] == d0:            # no ETF bar that day (US holiday): leave empty
+            out["sec_d0_pct"] = round(float((s.iloc[-1] / s.iloc[-2] - 1) * 100), 3)
+    return out
+
+
 def outcome(stock, spx, sec, snap_date, levels):
     """Forward results for one row. stock/spx/sec: DataFrames of completed daily bars."""
     d = pd.Timestamp(snap_date)
@@ -410,6 +438,7 @@ def outcome(stock, spx, sec, snap_date, levels):
     a0 = float(upto["Adj Close"].iloc[-1])
     b0 = _at_or_before(spx, d0) if spx is not None else None
     e0 = _at_or_before(sec, d0) if sec is not None else None
+    out.update(day0_volume_and_move(upto, sec, d0))
     for n in HORIZONS:
         if len(after) < n:
             continue
@@ -465,7 +494,8 @@ def update(conn, px=None, now=None):
         log.info("update: nothing open")
         return 0
     if px is None:
-        start = (pd.Timestamp(rows.snap_date.min()) - timedelta(days=7)).date().isoformat()
+        # 100 calendar days back: room for the 50 sessions of the day-0 volume average
+        start = (pd.Timestamp(rows.snap_date.min()) - timedelta(days=100)).date().isoformat()
         px = download(set(rows.ticker) | set(rows.sector_etf.dropna()) | {SPX}, start)
     px = {k: completed(v, now) for k, v in px.items()}
     spx = px.get(SPX)
@@ -512,6 +542,12 @@ def report(conn, horizon=10):
     d["composite_quintile"] = d.groupby("snap_date").composite.transform(
         lambda s: pd.qcut(s.rank(method="first"), 5, labels=["Q1 low", "Q2", "Q3", "Q4", "Q5 high"]))
     d["picked"] = d.scan_verdict.fillna("not picked").str.split().str[0]
+    # full-day volume on day 0 (2026-12-07 question: is a heavy-volume selloff a warning?)
+    vol = pd.cut(d.d0_vol_ratio20, [0, 0.8, 1.5, np.inf], labels=["WEAK <0.8x", "MEDIUM", "STRONG >=1.5x"])
+    move = pd.cut(d.d0_ret_pct, [-np.inf, -1, 1, np.inf], labels=["down >1%", "flat", "up >1%"])
+    d["day0_volume"] = vol
+    d["day0_move_x_volume"] = move.astype(str) + " / " + vol.astype(str)
+    d.loc[vol.isna() | move.isna(), "day0_move_x_volume"] = None
 
     def agg(g):
         return pd.Series({"n": len(g), "days": g.snap_date.nunique(), "avg_%": g[col].mean(),
@@ -520,7 +556,7 @@ def report(conn, horizon=10):
     print(f"\n=== {horizon}-day results, {len(d)} rows on {d.snap_date.nunique()} days "
           f"(days = independent samples; few days = weak evidence) ===")
     for k in ["conviction", "setup", "rating", "runup_label", "high_risk", "macro_tag",
-              "composite_quintile", "picked"]:
+              "composite_quintile", "picked", "day0_volume", "day0_move_x_volume"]:
         print(f"\n-- by {k}")
         print(d.groupby(k, observed=True).apply(agg).to_string())
 

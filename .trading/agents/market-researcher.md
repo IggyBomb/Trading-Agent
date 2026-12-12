@@ -46,11 +46,41 @@ Never called before /scan — requires scan output to identify which tickers qua
 - Relative strength vs S&P 500 (RS line trending up or down?)
 - Distance from 20 EMA, 50 SMA, 200 SMA
 
-### 6. Upcoming Risk Events
-- Earnings date and expected move (options-implied)
-- Fed meetings, CPI, PPI, Non-Farm Payroll, oil inventory releases
-- Sector-specific catalysts: FDA PDUFA dates, OPEC meetings, product launches
-- Expiration dates for major options contracts
+### 6. Upcoming Risk Events: hold-window event calendar
+
+Added 2026-12-11 (user decision). The bull and bear analysts (Steps 10–11) may not do new
+research, so every dated event that can move this ticker **while the trade would be open**
+has to be collected here, or it never reaches the decision. Example that prompted it: on
+11 Dec MO and HEIA.AS were bought with only the earnings date checked; MO's late-December
+ex-dividend, the 18 Dec BoJ decision and quad witching, the holiday closes and the January
+US tariffs (Heineken sells imported beer in the US) were not in either case.
+
+**Window:** from the scan date to the planned close, which is the tracker's time stop
+counted in trading days: MOMENTUM 7, SWING 15, POSITION 30, TURNAROUND 45, EVENT 3
+(`STRATEGY_TIME_STOP` in `scan/scan_logger.py`). The strategy is not known yet at this step,
+so use 15 trading days (SWING) and also list anything up to 30 trading days out that is
+already known to be large (earnings, a binary regulatory decision, a merger vote).
+
+List every item as: `date | event | confirmed or [EST] | source | likely effect on this name`.
+Cover:
+- **Earnings:** date, and the options-implied move if available.
+- **Dividends:** next ex-dividend date and amount (yfinance `Ticker.calendar` /
+  `info["exDividendDate"]`; confirm with the company release if it is close). On the ex-date
+  the price drops by about the dividend, which moves it toward the stop.
+- **Company events:** investor or capital-markets days, AGM or EGM, merger or tender
+  deadlines, index inclusion or removal, lock-up expiries, share-sale or buyback windows,
+  court or regulatory dates (FDA PDUFA, antitrust, product bans, tariff rulings).
+- **Sector events:** OPEC meetings and oil-inventory releases for energy, drug-pricing or
+  FDA dates for healthcare, tariff start dates for importers and exporters, peer earnings
+  that usually move the group.
+- **Market events:** central-bank decisions (Fed, ECB, BoE, BoJ), CPI, PPI, payrolls, from
+  today's macro report's calendar; options expiry, the third-Friday quad witching and index
+  rebalances; exchange holidays and early closes in the stock's own market (thin trading,
+  gap risk).
+
+If nothing company-specific is found, write `no company-specific events found in the window`
+(and say how you searched); never leave the list empty without saying so. This section only
+reports dated facts: it does not say whether to buy.
 
 ## Format rules:
 - Structured bullet lists only — no prose paragraphs

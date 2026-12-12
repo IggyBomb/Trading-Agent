@@ -27,16 +27,20 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
 .num { font-variant-numeric: tabular-nums; }
 header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
 .bar { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-.brand { font-weight: 700; letter-spacing: -.01em; }
+.brand { font-weight: 800; font-size: 18px; letter-spacing: -.02em; color: var(--accent); }
+.exp { font-size: 16px; font-weight: 500; color: var(--muted); margin-left: auto; }
 nav { display: flex; gap: 2px; flex-wrap: wrap; }
-nav button { border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
-nav button.on { background: var(--neutral-bg); color: var(--ink); font-weight: 600; }
+nav button { border: 0; background: none; color: var(--muted); padding: 7px 14px; font-size: 15px; border-radius: 6px; cursor: pointer; font: inherit; }
+nav button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 nav button .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 5px; vertical-align: middle; }
-.status { margin-left: auto; color: var(--muted); font-size: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.status { margin-left: auto; color: var(--muted); font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.theme-btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 14px;
+  cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.theme-btn:hover { border-color: var(--muted); }
 .mk { display: inline-flex; align-items: center; gap: 4px; }
 .mk i { width: 7px; height: 7px; border-radius: 50%; background: var(--bench); display: inline-block; }
 .mk.open i { background: var(--up); }
@@ -52,18 +56,23 @@ h2 { font-size: 18px; margin: 0 0 4px; }
 h3 { font-size: 13px; margin: 24px 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: 10px; }
 h3 .btn { text-transform: none; letter-spacing: 0; }
 .sub { color: var(--muted); margin: 0 0 16px; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
-.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-.kpi .l { color: var(--muted); font-size: 12px; }
-.kpi .v { font-size: 22px; font-weight: 700; margin-top: 2px; }
-.kpi .s { color: var(--muted); font-size: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.kpi.k-trade { border-top-color: var(--s-trade); } .kpi.k-spx { border-top-color: var(--s-spx); }
+.kpi.k-up { border-top-color: var(--up); } .kpi.k-down { border-top-color: var(--down); }
+.kpi .l { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.kpi .v { font-size: 30px; font-weight: 750; margin-top: 4px; letter-spacing: -.02em; line-height: 1.15; }
+.kpi .s { color: var(--muted); font-size: 13px; margin-top: 2px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
 .grid2e { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 860px) { .grid2e { grid-template-columns: 1fr; } .status { margin-left: 0; } }
-.tw { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.tw { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
-th { color: var(--muted); font-weight: 600; font-size: 12px; background: var(--panel); }
+th, td { padding: 12px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; background: var(--neutral-bg); }
+.pf-table tr:not(:first-child):hover td { background: var(--neutral-bg); }
+.pnl { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+.pnl.up { background: var(--up-bg); } .pnl.down { background: var(--down-bg); }
 th:first-child, td:first-child, td.l, th.l { text-align: left; }
 tr:last-child td { border-bottom: 0; }
 td.wrap { text-align: left; white-space: normal; min-width: 240px; font-size: 12px; color: var(--muted); }
@@ -116,14 +125,16 @@ svg text { fill: var(--muted); font-size: 11px; }
 .alert { display: flex; gap: 10px; align-items: baseline; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
 .alert.red { border-left-color: var(--down); } .alert.info { border-left-color: var(--accent); }
 .alert b { white-space: nowrap; }
-.range { position: relative; height: 6px; background: var(--neutral-bg); border-radius: 3px; min-width: 120px; }
+.range { position: relative; height: 8px; background: var(--neutral-bg); border-radius: 3px; min-width: 120px; }
 .range .dot { position: absolute; top: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); transform: translateX(-50%); border: 2px solid var(--panel); }
 .range .entry { position: absolute; top: -4px; width: 2px; height: 14px; background: var(--muted); }
-.rlabels { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--muted); margin-top: 4px; }
+.rlabels { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); margin-top: 4px; }
 td small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
-.pf-h { margin: 36px 0 14px; } .pf-h:first-child { margin-top: 0; }
+.pf-h { margin: 44px 0 16px; font-size: 24px; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  padding-bottom: 10px; border-bottom: 2px solid var(--line); } .pf-h:first-child { margin-top: 4px; }
+.pf-h .cnt { font-size: 13px; font-weight: 600; color: var(--muted); background: var(--neutral-bg); border-radius: 999px; padding: 2px 10px; }
 .pf-table { margin-top: 12px; }
-.tkl { color: var(--accent); text-decoration: none; } .tkl:hover { text-decoration: underline; }
+.tkl { color: var(--accent); text-decoration: none; font-size: 16px; } .tkl:hover { text-decoration: underline; }
 /* report tab: one tone per report colour, from the dashboard's own up / warn / down / neutral pairs */
 .t-g { --tc: var(--up); --tb: var(--up-bg); } .t-y { --tc: var(--warn); --tb: var(--warn-bg); }
 .t-r { --tc: var(--down); --tb: var(--down-bg); } .t-n { --tc: var(--muted); --tb: var(--neutral-bg); }
@@ -169,6 +180,10 @@ pre.log { background: var(--code); border: 1px solid var(--line); border-radius:
 .jobctl { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .jobctl .card p { color: var(--muted); font-size: 12px; margin: 4px 0 10px; }
 </style>
+<script>
+// Light / dark: the user's choice is kept in localStorage; with none, the system setting decides.
+(() => { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; })();
+</script>
 </head>
 <body>
 <header><div class="bar">
@@ -177,18 +192,22 @@ pre.log { background: var(--code); border: 1px solid var(--line); border-radius:
     <button data-s="portfolio" class="on">Trades</button>
     <button data-s="reports">Reports</button>
   </nav>
+  <div class="status" id="asof"></div>
+  <button class="theme-btn" id="theme-btn" type="button" title="Switch light / dark mode" aria-label="Switch light / dark mode"></button>
 </div></header>
 
 <main>
   <div class="err" id="err"></div>
 
   <section id="portfolio" class="on">
-    <h2 class="pf-h">Open Trades</h2>
+    <h2 class="pf-h">Open Trades<span class="cnt" id="cnt-open"></span></h2>
     <div class="kpis" id="pf-open-kpis"></div>
     <div class="tw pf-table"><table id="pf-open"></table></div>
-    <h2 class="pf-h">Closed Trades</h2>
+    <p class="note" id="fx-open"></p>
+    <h2 class="pf-h">Closed Trades<span class="cnt" id="cnt-closed"></span><span class="exp" id="exp"></span></h2>
     <div class="kpis" id="pf-closed-kpis"></div>
     <div class="tw pf-table"><table id="pf-closed"></table></div>
+    <p class="note" id="fx-closed"></p>
   </section>
 
   <section id="reports">
@@ -203,6 +222,15 @@ pre.log { background: var(--code); border: 1px solid var(--line); border-radius:
 
 <script>
 const $ = s => document.querySelector(s);
+
+const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+function paintThemeBtn() { $("#theme-btn").textContent = isDark() ? "☀ Light mode" : "☾ Dark mode"; }
+$("#theme-btn").onclick = () => {
+  const t = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = t; localStorage.setItem("theme", t); paintThemeBtn();
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintThemeBtn);
+paintThemeBtn();
 let D = null;
 
 // ── where the data comes from ─────────────────────────────────────────────
@@ -228,8 +256,19 @@ const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const daysSince = iso => iso ? (Date.now() - new Date(iso).getTime()) / 864e5 : null;
 
 // ── human portfolio ──
-// Prices and returns exactly as stored in portfolio_human: the stock's own currency, no conversion.
+// Prices in EUR (user decision 2026-12-11): one rate per trade from the server (open: today's rate,
+// closed: the sale day's), so the EUR prices give the same P&L % as stored. Original price below.
+const CCY_SIGN = { USD: "$", GBP: "£", GBp: "p", JPY: "¥", CNY: "¥" };
+const orig = (v, ccy) => ccy === "GBp" ? `${fmt(v)}p` : `${CCY_SIGN[ccy] || ccy + " "}${fmt(v)}`;
 const money = (v, ccy) => v == null ? "–" : `${fmt(v)} <span class="muted" style="font-size:11px">${esc(ccy)}</span>`;
+const eurOf = (v, r) => v == null || r.eur_per_unit == null ? null : v * r.eur_per_unit;
+const eurCell = (v, r) => {
+  if (v == null) return "–";
+  if (r.ccy === "EUR") return `€${fmt(v)}`;
+  const e = eurOf(v, r);
+  return e == null ? money(v, r.ccy) : `€${fmt(e)}<small>${orig(v, r.ccy)}</small>`;
+};
+const eurShort = (v, r) => r.ccy === "EUR" ? "€" + fmt(v) : eurOf(v, r) == null ? fmt(v) : "€" + fmt(eurOf(v, r));
 // ticker -> its newest report in the Reports tab (plain text when the trade has no picks report)
 const tickerCell = r => { const x = latestReport(r);
   return x ? `<a class="tkl" href="#report=${encodeURIComponent(x.path)}"><b>${esc(r.ticker)}</b></a>` : `<b>${esc(r.ticker)}</b>`; };
@@ -244,22 +283,48 @@ function pfRows() {
   });
 }
 
-const kpiCard = ([l, v, sub]) => `<div class="kpi"><div class="l">${l}</div><div class="v num">${v}</div><div class="s">${esc(sub)}</div></div>`;
+const kpiCard = ([l, v, sub, k = ""]) => `<div class="kpi ${k}"><div class="l">${l}</div><div class="v num">${v}</div><div class="s">${esc(sub)}</div></div>`;
 const sum = a => a.reduce((x, y) => x + y, 0);
 const avgOf = (rs, k) => avg(rs.map(r => r[k]).filter(x => x != null));
-const avgCard = (label, rs, sub) => { const v = avgOf(rs, "pnl"); return [label, v != null ? `<span class="${cls(v)}">${pct(v)}</span>` : "…", sub]; };
+const avgCard = (label, rs, sub) => { const v = avgOf(rs, "pnl"); return [label, v != null ? `<span class="${cls(v)}">${pct(v)}</span>` : "…", sub, v != null ? "k-" + cls(v) : ""]; };
 const vsCard = rs => {
   const a = avgOf(rs, "pnl"), sp = avgOf(rs, "sp"), v = a != null && sp != null ? a - sp : null;
-  return ["Vs S&P 500", v != null ? `<span class="${cls(v)}">${sgn(v, 2)} pts</span>` : "…", sp != null ? `S&P same days ${pct(sp)}` : ""];
+  return ["Vs S&P 500", v != null ? `<span class="${cls(v)}">${sgn(v, 2)} pts</span>` : "…", sp != null ? `S&P same days ${pct(sp)}` : "", v != null ? "k-" + cls(v) : ""];
 };
 
+// "With EUR 1,000 per trade": each trade's P&L % (as stored, in its own currency - no FX) applied to EUR 1,000,
+// summed; the S&P the same, over each trade's own dates.
+const STAKE = 1000;
+const eurFmt = v => (v < 0 ? "−" : "+") + "€" + Math.abs(Math.round(v)).toLocaleString("en-IE");
+const stakeCard = (rs, k = "pnl", label = "With €1,000 per trade") => {
+  const t = rs.filter(r => r[k] != null), n = t.length;
+  if (!n) return [label, "…", ""];
+  const pl = sum(t.map(r => STAKE * r[k] / 100)), eur = v => "€" + Math.round(v).toLocaleString("en-IE");
+  return [label, `<span class="${cls(pl)}">${eurFmt(pl)}</span>`, `${eur(n * STAKE)} in ${n} trades → ${eur(n * STAKE + pl)}`, k === "sp" ? "k-spx" : "k-trade"];
+};
+const spStakeCard = rs => stakeCard(rs, "sp", "S&P, €1,000 same days");
+
+// Top line: start of the experiment = first entry in portfolio_human
+function renderExperiment(rows) {
+  const d = rows.map(r => r.entry_date).filter(Boolean).sort()[0];
+  if (!d) return;
+  const start = new Date(d + "T00:00:00");
+  const nice = start.toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" });
+  $("#exp").textContent = `Experiment started ${nice}`;
+}
+
 function renderPortfolio() {
-  const rows = pfRows(), open = rows.filter(r => r.status === "OPEN"), closed = rows.filter(r => r.status === "CLOSED");
+  const rows = pfRows();
+  renderExperiment(rows);
+  const open = rows.filter(r => r.status === "OPEN"), closed = rows.filter(r => r.status === "CLOSED");
   const wins = closed.filter(r => r.pnl > 0).length;
-  $("#pf-open-kpis").innerHTML = [["Open positions", open.length, ""], avgCard("Average return", open, "per trade"), vsCard(open)].map(kpiCard).join("");
+  $("#cnt-open").textContent = open.length; $("#cnt-closed").textContent = closed.length;
+  $("#pf-open-kpis").innerHTML = [avgCard("Average return", open, "per trade"), vsCard(open), stakeCard(open), spStakeCard(open)].map(kpiCard).join("");
   $("#pf-closed-kpis").innerHTML = [
     avgCard("Average return", closed, `per trade · ${wins}/${closed.length} winners`),
     vsCard(closed),
+    stakeCard(closed),
+    spStakeCard(closed),
   ].map(kpiCard).join("");
 
   $("#pf-open").innerHTML = `<tr><th>Ticker</th><th class="l">Risk level</th><th>Bought</th><th>Entry</th><th>Last</th><th>P&L %</th><th>vs S&P</th><th class="l">Stop → Target</th><th>Plan end</th></tr>` +
@@ -268,24 +333,27 @@ function renderPortfolio() {
       if (r.stop && r.target && r.live != null) {
         const lo = Math.min(r.stop, r.live), hi = Math.max(r.target, r.live), w = hi - lo;
         const at = x => ((Math.min(Math.max(x, lo), hi) - lo) / w * 100).toFixed(1);
-        bar = `<div class="range" title="stop ${fmt(r.stop)} · last ${fmt(r.live)} · target ${fmt(r.target)}"><span class="entry" style="left:${at(r.entry_price)}%"></span><span class="dot" style="left:${at(r.live)}%"></span></div>
-          <div class="rlabels num"><span class="${r.toStop < 3 ? "down" : ""}">${fmt(r.stop)} (${pct(-r.toStop, 1)})</span><span>${fmt(r.target)} (${pct(r.toTarget, 1)})</span></div>`;
+        bar = `<div class="range" title="stop ${eurShort(r.stop, r)} · last ${eurShort(r.live, r)} · target ${eurShort(r.target, r)}"><span class="entry" style="left:${at(r.entry_price)}%"></span><span class="dot" style="left:${at(r.live)}%"></span></div>
+          <div class="rlabels num"><span class="${r.toStop < 3 ? "down" : ""}">${eurShort(r.stop, r)} (${pct(-r.toStop, 1)})</span><span>${eurShort(r.target, r)} (${pct(r.toTarget, 1)})</span></div>`;
       }
       const end = r.system_close_date, late = end && end < new Date().toISOString().slice(0, 10);
       return `<tr><td>${tickerCell(r)}<small>${esc(r.sector || "")}</small></td><td class="l">${r.risk ? tag(r.risk.color) : "–"}</td>
         <td>${r.entry_date}<small>${daysBetween(r.entry_date)}d · ${esc(r.entry_source)}</small></td>
-        <td class="num">${money(r.entry_price, r.ccy)}</td><td class="num">${money(r.live, r.ccy)}</td>
-        <td class="num ${cls(r.pnl)}"><b>${pct(r.pnl)}</b></td><td class="num ${cls(r.vs)}">${sgn(r.vs)}</td>
+        <td class="num">${eurCell(r.entry_price, r)}</td><td class="num">${eurCell(r.live, r)}</td>
+        <td class="num"><span class="pnl ${cls(r.pnl)}">${pct(r.pnl)}</span></td><td class="num ${cls(r.vs)}">${sgn(r.vs)}</td>
         <td class="l" style="min-width:200px">${bar}</td><td class="${late ? "down" : ""}">${end || "–"}</td></tr>`;
     }).join("") || `<tr><td colspan="9" class="muted">No open positions.</td></tr>`);
 
+  const usd = open.find(r => r.ccy === "USD" && r.fx_rate);
+  $("#fx-open").textContent = usd ? `Prices in EUR. US stocks converted at today's EUR/USD ${fmt(usd.fx_rate, 4)} (entry included, so P&L % is the stock's own move, before currency changes); the dollar price is shown below.` : "";
+  $("#fx-closed").textContent = closed.some(r => r.ccy !== "EUR") ? "Prices in EUR, each trade at the EUR/USD rate of its sale day; the original price is shown below." : "";
   const cl = [...closed].sort((a, b) => (b.exit_date || "").localeCompare(a.exit_date || ""));
   $("#pf-closed").innerHTML = `<tr><th>Ticker</th><th>Bought</th><th>Sold</th><th>Entry</th><th>Exit</th><th>P&L %</th><th>vs S&P</th></tr>` +
     (cl.map(r => {
       return `<tr><td>${tickerCell(r)}<small>${esc(r.sector || "")}</small></td><td>${r.entry_date}</td>
         <td>${r.exit_date || "–"}<small>${daysBetween(r.entry_date, r.exit_date)}d held</small></td>
-        <td class="num">${money(r.entry_price, r.ccy)}</td><td class="num">${money(r.exit_price, r.ccy)}</td>
-        <td class="num ${cls(r.pnl)}"><b>${pct(r.pnl)}</b></td><td class="num ${cls(r.vs)}">${sgn(r.vs)}</td></tr>`;
+        <td class="num">${eurCell(r.entry_price, r)}</td><td class="num">${eurCell(r.exit_price, r)}</td>
+        <td class="num"><span class="pnl ${cls(r.pnl)}">${pct(r.pnl)}</span></td><td class="num ${cls(r.vs)}">${sgn(r.vs)}</td></tr>`;
     }).join("") || `<tr><td colspan="7" class="muted">No closed positions.</td></tr>`);
   return open;
 }
@@ -447,6 +515,14 @@ document.querySelectorAll("#nav button").forEach(x => x.onclick = () => go(x.dat
 $("#rep-pick").onchange = e => go("report=" + encodeURIComponent(e.target.value));
 addEventListener("hashchange", route);
 
+// This is a daily snapshot, not live prices, so say so - dated by the prices themselves
+// (last_date in portfolio_human) rather than by when the file was built.
+function renderAsOf() {
+  const ds = D.portfolio.map(r => r.last_date).filter(Boolean).sort();
+  const d = ds.length ? ds[ds.length - 1] : (D.served || "").slice(0, 10);
+  $("#asof").textContent = d ? "Prices as of " + day(d) + " close - updated nightly" : "";
+}
+
 (async () => {
   try {
     for (let i = 0; ; i++) {  // retry a dropped connection twice before giving up
@@ -455,6 +531,7 @@ addEventListener("hashchange", route);
     }
     if (D.error) throw new Error(D.error);
     renderPortfolio();
+    renderAsOf();
     route();
   } catch (e) { $("#err").style.display = "block"; $("#err").textContent = "Could not load data: " + e.message; }
 })();

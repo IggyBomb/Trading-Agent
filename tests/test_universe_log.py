@@ -57,6 +57,31 @@ def test_holiday_snapshot_uses_last_close_before():
     assert out["d0_date"] == "2026-11-25" and out["ret_1d"] == 2.0
 
 
+def test_day0_full_day_volume_and_move():
+    stock = bars([100] * 60 + [97], start="2026-09-01")               # day 0 (last bar): -3%
+    stock["Volume"] = [1000.0] * 30 + [2000.0] * 30 + [6000.0]         # 20d avg 2000, 50d avg 1600
+    sec = bars([50] * 60 + [49.5], start="2026-09-01")                 # sector ETF -1%
+    d0 = stock.index[-1].date().isoformat()
+    out = ul.outcome(stock, None, sec, d0, (None, None, None))
+    assert out["d0_volume"] == 6000.0
+    assert out["d0_vol_ratio20"] == 3.0 and out["d0_vol_ratio50"] == 3.75
+    assert out["d0_ret_pct"] == -3.0 and out["sec_d0_pct"] == -1.0
+
+
+def test_day0_volume_left_empty_without_history_or_bar():
+    stock = bars([100, 101, 102])
+    stock["Volume"] = [1000.0, 1000.0, 0.0]                             # day 0 has no volume
+    out = ul.outcome(stock, None, None, "2026-11-04", (None, None, None))
+    assert "d0_volume" not in out and "d0_vol_ratio20" not in out
+    assert out["d0_ret_pct"] == round((102 / 101 - 1) * 100, 3)
+    short = bars([100, 101])                                            # no Volume column at all
+    assert "d0_vol_ratio20" not in ul.outcome(short, None, None, "2026-11-03", (None, None, None))
+    eu = bars([100, 101, 102], start="2026-11-25")                      # EU stock trades on Thanksgiving
+    us_etf = bars([50, 51, 52, 53], start="2026-11-24").drop(pd.Timestamp("2026-11-26"))
+    out = ul.outcome(eu, None, us_etf, "2026-11-26", (None, None, None))
+    assert "sec_d0_pct" not in out
+
+
 def test_today_bar_dropped_before_22h():
     df = bars([100, 101], start="2026-12-03")
     assert len(ul.completed(df, datetime(2026, 12, 4, 21, 0))) == 1

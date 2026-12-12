@@ -19,7 +19,7 @@ python universe_log/universe_log.py report
 | `schemas.py` | The pipeline's output contracts (checked by the pipeline scripts). |
 | `repo_paths.py` | Puts `pipeline/`, `scan/`, `monitors/`, `trades/` and `tools/` on the import path, so scripts still import each other by name. |
 | `run_pipeline.sh` | The 16:00 data pipeline. Called by Task Scheduler, and on the Mac by `com.tradingagent.dailypipeline.plist`. |
-| `scan_daily_update.py`, `scan_shadow_exit.py`, `scan_shadow_breakout.py` | **Launchers only**, for the 22:45 task. Each runs its real script: `scan/scan_daily_update.py`, `ab_tests/run_all_ab_tests.py`, then `portfolio_human` sync and `universe_log` nightly. They stay here because changing the task needs admin rights. See `ab_tests/README.txt`. |
+| `scan_daily_update.py`, `scan_shadow_exit.py`, `scan_shadow_breakout.py` | **Launchers only**, for the 22:45 task. Each runs its real script: `scan/scan_daily_update.py`, the A/B test in `tests/running tests/early entry on wait/`, then `portfolio_human` sync, `universe_log` nightly and the running test `tests/running tests/stock move vs etf/`. They stay here because changing the task needs admin rights. See `tests/README.txt`. |
 | `cert_barrier_monitor.py` | Certificate barrier check. Stays in the root because the SessionStart hook calls this path. |
 | `RISK.md` | Risk rules every agent reads. `RISK.local.md` holds your real account and is not in git. |
 | `scan_step1_4_output.json`, `scan_short_screen_output.json` | Written by every `/scan` and not in git. |
@@ -34,7 +34,7 @@ python universe_log/universe_log.py report
 | `monitors/` | Live checks on positions and the watchlist | `risk_dashboard`, `position_monitor`, `watchlist_monitor`, `price_alert_monitor`, `correlation_check` |
 | `trades/` | Trade journal and paper portfolios | `trade_logger`, `backtest`, `populate_trades`, `test_ptf` + `ptf_db` (Test_PTF), `test_portfolio` |
 | `tools/` | Small standalone helpers | `fetch_transcript`, `fix_docx_toc`, `keep_awake_while_claude` |
-| `ab_tests/` | Shadow A/B tests 1-3, run nightly | read `ab_tests/README.txt` |
+| `tests/` | Unit tests (pytest), plus the trading-rule tests: `running tests/` (one subfolder per test, run nightly) and `closed tests/` (finished ones) | read `tests/README.txt`; unit tests: `python -m pytest tests` |
 | `universe_log/` | Daily log of all ~780 tickers plus forward returns | read `universe_log/README.txt` |
 | `portfolio_human/` | Your own BUY portfolio table | read `portfolio_human/README.txt` |
 | `picks_report/` | The daily colour-coded picks PDF (`/picks_report`) | read `picks_report/README.txt` |
@@ -46,7 +46,6 @@ python universe_log/universe_log.py report
 | `publishing/` | Market-outlook publishing with a compliance guard | `publish.py` |
 | `UI/` | Local web dashboard (`UI/dashboard/`) + React UI kit (`UI.zip`) | `dashboard/server.py` |
 | `No financial Advice/` | Disclaimer text used by the agents and publishing | `disclaimer.py` |
-| `tests/` | `python -m pytest tests` | |
 
 ## Not code
 

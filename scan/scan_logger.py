@@ -335,7 +335,7 @@ BUBBLE_RESCUE_COLUMNS = [
 ]
 
 # Stretch risk label (2026-12-04), right after rating. Computed here at log time
-# with the same function and thresholds as Test 1 (ab_tests/ab_exit_giveback.py):
+# with scan/stretch_label.py (same function and thresholds as the closed Test 1):
 # stock 20-session return and sector ETF vs S&P over closes before scan_date.
 # A label only -- it never changes the verdict.
 STRETCH_COLUMNS = [
@@ -436,9 +436,9 @@ def add_stretch(rows, scan_date):
     if not rows:
         return
     try:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ab_tests"))
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
         import yfinance as yf
-        from ab_exit_giveback import extended_flag, stretch_type, SECTOR_ETF
+        from stretch_label import extended_flag, stretch_type, SECTOR_ETF
 
         syms = {"^GSPC"} | {c["ticker"] for c in rows}
         syms |= {SECTOR_ETF[c["sector"]] for c in rows if c.get("sector") in SECTOR_ETF}

@@ -1,0 +1,44 @@
+TESTS 1 AND 2 CLOSED  --  2026-12-08
+=====================================================================
+
+On 2026-12-08 the user decided to close TEST 1 (give-back exit) and TEST 2 (breakout
+confirmation), stop running them and remove their tables from the database; later the same day
+also their scripts (step 4 below). Neither rule beat
+the current rule out-of-sample. TEST 3 (early entry on WAIT names) keeps running.
+
+Final results below are from the last nightly run (prices to the close of 2026-12-07).
+
+
+TEST 1 -- GIVE-BACK EXIT        ran 2026-11-13 .. 2026-12-07
+---------------------------------------------------------------------
+  Question  Once a pick is up 3% or more, sell it when a close gives back more than 55% of the
+            best gain (keep 45%), instead of holding to the normal stop / target / closing date?
+  Rule set in advance
+            adopt for stretched picks only if, on >= 30 closed out-of-sample stretched picks,
+            the give-back arm (B) has a higher total R than normal exits (A) and is better more
+            often than worse.
+  Result    out-of-sample, stretched picks, 32 closed (bubble rescues excluded):
+              A normal exits   avg +0.20%   win 50%   total +2.9R
+              B give-back      avg -0.11%   win 50%   total +2.0R
+              B better on 1 pick, worse on 4  (net -0.9R)
+            calm picks (6) and BUYs (3): no difference, the rule never fired.
+            The in-sample backfill had looked good (153 stretched picks, +17.5R for B), but it
+            did not carry over to new picks.
+  Decision  FAIL: B did not beat A. The give-back exit stays out of the live rules 
+
+TEST 2 -- BREAKOUT CONFIRMATION        ran 2026-11-11 .. 2026-12-07
+---------------------------------------------------------------------
+  Question  When a WAIT trigger fires ("close above $X"), buy the first close above the level
+            (A, the live rule) or wait for a stronger confirmation (B)?
+  Rule set in advance
+            keep A unless B beats A out-of-sample on >= 30 breakouts.
+  Result    out-of-sample, 65 breakouts (per EUR 1,000 per trade):
+              A first close   n=63   avg +0.09%   vs S&P +1.06 pts   win 59%   total +EUR 56
+              B confirmation  n=46   avg -0.17%   vs S&P +0.65 pts   win 48%   total -EUR 76
+              trades B would have skipped: n=16, avg -0.74% (it filters some losers ...)
+              B's late (day-2) entries:   n=41, avg -0.57% (... but loses more by buying later)
+            All data (backfill + out-of-sample, 141 breakouts): A -0.50%, B -0.62%.
+  Decision  FAIL: B did not beat A. The live rule stays: buy the first close above the level.
+            The final analyst still STATES breakout volume (STRONG / MEDIUM / WEAK), as a label,
+            not a gate.
+

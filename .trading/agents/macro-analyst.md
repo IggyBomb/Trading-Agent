@@ -131,7 +131,67 @@ Rules for composite:
 
 - **Copper/Gold ratio**: rising = growth optimism / falling = growth fear
 - **Oil trend implication**: rising oil → inflation risk, ECB/Fed less likely to cut
-- **Energy sector read**: XLE relative strength
+- **Energy sector read**: XLE relative strength, then the oil check below
+
+**Oil check for energy names (added 2026-12-11, user decision).** Energy stocks can hold above
+their averages while crude is already falling. On 9 Dec 2026, energy was rated Neutral because XLE
+was above its MA200, while WTI was below both its MA20 and MA200. TEN.MI was bought that day
+and fell with crude two sessions later. So the Energy rating in the Macro Bias line is set by crude
+as well as by energy stocks:
+
+1. Measure WTI (`CL=F`) and Brent (`BZ=F`): last price, 20-day change, and position vs MA20 and MA200.
+   Use daily closes from yfinance, the same pull as the commodity table.
+2. Set the crude state from WTI, cross-checked with Brent:
+   - **DOWN:** below both its MA20 and its MA200.
+   - **UP:** above both its MA20 and its MA200.
+   - **MIXED:** anything else.
+
+   If WTI and Brent give different states, use the weaker one and say so. These are continuous
+   futures: on a roll day, one-day moves can be off by several points (one benchmark moves more than
+   3 points against the other). In that case, trust the MA positions and 20-day changes, not the
+   one-day move.
+3. Rate Energy in the Macro Bias line:
+   - **crude DOWN:** Energy is a **Headwind**, even when XLE is above its MA200.
+   - **crude UP and XLE above its MA200:** Energy may be a Tailwind.
+   - **crude MIXED, or crude UP with XLE below its MA200:** the XLE read decides (Neutral by default).
+4. Write the result as one line under this table:
+   `Oil check: WTI $X (EUR Y) vs MA20 $A / MA200 $B, 20d ±Z% | Brent … | crude DOWN/MIXED/UP → Energy Headwind/Neutral/Tailwind`
+   In the Macro Bias line, give Energy its evidence in brackets, e.g. `Energy (crude < MA20/MA200)`.
+5. **Name Energy on ONE side of the Macro Bias line only.** The pipeline's parsers
+   (picks_facts.py, universe_log.py, and the Test 4 sector-wind split) read the words energy / oil /
+   O&G / crude / XLE as Energy. If those words appear on two sides, they read Energy as neutral.
+   So don't use those words when describing other sectors in that line.
+6. **Refiners are the exception** (VLO, MPC, PSX and similar): cheaper crude usually widens their
+   margins. If a refiner is in the day's pool, add one line in section 7 saying the crude headwind
+   does not apply to it.
+7. **Shorts are unchanged.** Energy is authorised in Short Sectors only on an XLE close below its
+   MA200. A crude DOWN state alone makes Energy a long-side Headwind, not a short.
+8. **Brent–WTI spread note (added 2026-12-12, user decision).** Always show the spread on the oil
+   check line (`| Brent–WTI $S, 20d change ±$C`). When the spread **opens up** — above $10, or moved
+   by $5 or more over 20 trading days in either direction — add one short paragraph under the oil
+   check that names which kinds of company the gap helps or hurts, and why:
+   - **Seaborne, Brent-priced producers** (European majors such as Shell, BP, TotalEnergies, Eni,
+     Equinor, plus the international side of Exxon and Chevron): a wider spread means they get
+     more for their oil than US onshore producers.
+   - **US onshore / shale producers** (EOG, Devon, Occidental, Diamondback and similar): their
+     crude is priced off WTI, so a wider spread leaves them behind Brent's move.
+   - **US refiners** (VLO, MPC, PSX): in theory a wider spread makes their WTI-linked crude cheaper
+     against world product prices; say so, but note that in the October 2026 widening VLO fell
+     3.3% while the spread went from $3.6 to $13.5, so the effect is not reliable.
+   - **Oilfield services and pipe makers** (SLB, HAL, Tenaris and similar): judge by where the
+     company's drilling demand is, not where it is listed (Tenaris is listed in Milan but sells
+     mostly into North American drilling, which follows WTI).
+   Also say what is driving the gap (e.g. a Middle East supply scare lifting seaborne crude, a US
+   inventory build, an export bottleneck) when the news shows it.
+
+   This note is **context only**: it does not change the crude state, the Energy rating in the
+   Macro Bias line, or the short rule. Why only context: in 2026 the spread blew out twice (to
+   ~$17 on 31 Mar after Hormuz closed, to ~$13.5 in October). European majors beat US names by
+   ~5 points in March but moved the same as US names in October, so a fixed "Brent for Europe,
+   WTI for the US" rule would not have helped reliably. Caveat for the reader: `CL=F` and `BZ=F`
+   are continuous futures with different delivery months, so in a steep war market the spread
+   can look wider or narrower than it really is (the brief negative spread in early April 2026
+   was partly this); trust the 20-day picture over a single day.
 
 ---
 
@@ -403,6 +463,9 @@ Output a structured verdict block at the end of every analysis:
 │                   or "reduce size — late cycle, Minsky 5/7"]│
 └─────────────────────────────────────────────────────────────┘
 ```
+
+**Energy in the Macro Bias line** must follow the oil check in section 7. When crude is DOWN,
+Energy is a Headwind whatever XLE does. Name Energy on one side of the line only.
 
 **Bubble watch persistence (machine-readable):**
 

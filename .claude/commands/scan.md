@@ -458,8 +458,9 @@ Field notes:
   `final_verdict` is set — a BUY still gets a one-line "why," not just PASS/WAIT.
   For a WAIT the reason must end with a `trigger:` clause that has a price number, e.g.
   `trigger: close above $89.81` or `trigger: close above MA50 $168.82` (all four forms in
-  `final-analyst.md` → "WAIT trigger format"; added 2026-11-17). The A/B tests in `ab_tests/`
-  read that clause; a WAIT without a number is invisible to them.
+  `final-analyst.md` → "WAIT trigger format"; added 2026-11-17). The A/B test in
+  `tests/running tests/early entry on wait/` reads that clause; a WAIT without a number is
+  invisible to it.
 - `research_summary`: 1–2 sentences, the key market-researcher finding for that ticker.
 - `target`: always write the pipeline's own target. `scan/scan_logger.py` stores it as
   `target_pipeline` and tracks the row against `max(target, entry + 1.2 × (entry − stop))`

@@ -73,7 +73,14 @@ that `report_index()` returns, so there is no path to traverse.
 | DynamoDB | one table, provisioned 1 WCU / 1 RCU | users and login counts |
 | SSM Parameter Store | the cookie signing key, SecureString | free; Secrets Manager would be $0.40/month |
 
-Region: `eu-west-1` for everything except the ACM certificate.
+Region: **`eu-north-1`** (Stockholm) for everything except the ACM certificate.
+
+Ireland was the first choice, but a new AWS account has most regions disabled by default --
+`eu-west-1` was among the 18 switched off, while Stockholm was already enabled. It is an EU
+region, which was the only thing that actually mattered (data residency, once the Cognito
+user table exists), and the cost is the same at this size. CloudFront serves from edge
+locations, so the bucket's region does not affect what a user in Dublin sees. To use a
+disabled region instead, enable it first under Account -> Regions.
 
 ## There is no VPC and no availability zone
 
@@ -133,7 +140,7 @@ This is step 2 of the build order. Six resources, no network.
 
 | Setting | Value | Why |
 |---|---|---|
-| Region | `eu-west-1` | closest; CloudFront caches at the edge anyway |
+| Region | `eu-north-1` (Stockholm) | EU data residency; already enabled on the account |
 | Block Public Access | all four settings **on** | the bucket is never public; CloudFront reaches it via OAC |
 | Object Ownership | Bucket owner enforced (ACLs disabled) | the modern default |
 | Default encryption | SSE-S3 | on by default, free |
@@ -377,6 +384,61 @@ relationship, supervised by the Irish DPC. Before the first real user signs in:
   is why it is designed in rather than retrofitted
 
 The disclaimer in `No financial Advice/disclaimer.py` belongs on the login page too.
+
+## Where this got to
+
+As of 2026-12-11 the hosting MVP is live and self-updating. What is done, and what is not,
+so that picking this up again does not mean working it out from scratch.
+
+Done and verified on the live site:
+
+  - publishing/publish_dashboard.py bakes the server's replies into flat files
+  - the bucket is private; CloudFront reads it through OAC; the bare URL serves the dashboard
+  - a scoped IAM user (PutObject/DeleteObject/ListBucket on the one bucket) uploads it
+  - aws_loaders/load_site.py does that upload, and is step 7 of the 22:45 task
+  - login.html and privacy.html are built by the publish step, so the --delete sync cannot
+    remove them. Both degrade honestly until secrets/aws.json gains a cognito block and a
+    privacy_contact: the sign-in button is disabled and the build says so.
+
+Not done:
+
+  - AUTHENTICATION. The URL is public. Anyone holding it reads the positions, entry prices,
+    stops, targets and the written analysis.
+  - the visit counting that was the point of the login (phase C, the DynamoDB table)
+  - DeleteObject has never been exercised; it first matters the day a position closes
+  - the privacy notice has no contact address, which GDPR requires before a real sign-in
+  - the prices are still redistributed from the laptop's own source (see below)
+
+Cognito, phase A done (2026-12-11, verified by a real Google sign-in). A user pool exists
+in the same region as the bucket on the Essentials tier, with an app client, the Cognito-hosted
+domain, Google as an identity provider, and Google enabled on the app client. Signing in with
+Google returns the browser to /auth/callback?code=..., which is the whole of phase A: the
+AccessDenied there is expected, because nothing serves that path yet. The pool id, app client
+id, domain and callback are in secrets/aws.json (not in git), and publish_dashboard.py builds
+the sign-in link into login.html from them.
+
+Two settings cost time and are worth knowing again. The app client's default redirect URI is
+not the allowed-callback list: the callback has to be in BOTH, or Cognito answers
+redirect_mismatch. And a provider existing on the pool does not offer it on the sign-in page;
+the app client has its own list of providers it may use.
+
+What remains:
+
+  1. Phase B. The Lambda itself is written: aws_auth/index.mjs, no dependencies, pastes into
+     the console editor. Its README has the environment variables and the build order. What
+     is left is console work: an RSA key pair and a CloudFront key group for the cookies, the
+     function and its URL, a /auth/* behaviour, behaviours for login.html and privacy.html
+     that do NOT require a cookie, and only then the default behaviour restricted to the key
+     group, plus a 403 -> /login.html error response. That last-but-one step is what starts
+     enforcing the login, so it goes last; doing it early locks you out of your own site, as
+     does forgetting the login.html behaviour. Every CloudFront change takes minutes to
+     deploy, so this is slow to iterate and not a tired-at-midnight job.
+  2. Phase C, the user table: one DynamoDB item per user and one per day they signed in, both
+     written by that Lambda, with a TTL on the daily items.
+  3. A contact address in the privacy notice, which the build warns about until it is set.
+
+The client secret belongs in the Lambda's environment variables and nowhere else. Not in this
+repo, which is public, and not in a chat.
 
 ## Build order
 

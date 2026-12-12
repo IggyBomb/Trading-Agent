@@ -21,6 +21,16 @@ For each ticker, reread the full stack already produced this session:
 - Macro regime and sector tailwind/headwind
 - Strategy verdict thesis and stated main risk
 
+- Market-researcher's **hold-window event calendar** (section 6): every dated event between
+  today and the planned close
+
+**Look forward, not only back (added 2026-12-11, user decision).** Go through the hold-window
+event calendar and say which events could help the trade while it is open: a catalyst that
+lands inside the window, an event the stock has tended to rally into, a macro release that
+favours the sector, or simply a window with no large scheduled event. Name each one with its
+date. If the calendar has nothing that helps, say so in one line; if market-researcher did
+not produce a calendar, write `no event calendar produced` so final-analyst sees the gap.
+
 Then build the strongest possible affirmative case. "Strongest possible" does not mean cherry-picking — it means marshaling every real, already-established fact that supports entering now, in the order that makes the case most persuasive, and being explicit about *why* each fact matters for timing (not just direction).
 
 You are still required to build a real case even when the setup is only mediocre — a weak bull case, honestly built from what's actually there, is more useful to `final-analyst.md` than an inflated one. Do not manufacture conviction that the underlying data doesn't support; a thin case is a legitimate output.
@@ -50,6 +60,9 @@ One block per ticker.
 ├─────────────────────────────────────────────────────────────────┤
 │  Why now, not later : [the specific timing argument — what      │
 │                        would be lost by waiting]                │
+├─────────────────────────────────────────────────────────────────┤
+│  Events ahead   : [dated events in the hold window that help,   │
+│                    or "none that help" / "no event calendar"]   │
 ├─────────────────────────────────────────────────────────────────┤
 │  One-line case  : [the whole argument compressed to one          │
 │                     sentence — this is what final-analyst reads  │

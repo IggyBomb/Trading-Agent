@@ -8,7 +8,7 @@ and changing the task needs an admin PowerShell. Any arguments are passed throug
 exit code is the tracker's own.
 
 Delete this file once the task calls scan\\scan_daily_update.py directly
-(command in ab_tests/README.txt).
+(command in tests/README.txt).
 """
 import runpy
 import sys
