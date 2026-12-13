@@ -214,6 +214,7 @@ PERF_CACHE = {"at": None, "data": None}
 # fetch hung both requests. Every Yahoo fetch goes through this lock, one at a time.
 YF_LOCK = threading.Lock()
 SPX = "^GSPC"  # the index portfolio_human compares with
+MSCI = "URTH"  # MSCI World, via the iShares MSCI World ETF (USD): 2nd benchmark of the Trades chart (2026-12-12)
 
 
 def portfolio_perf(force=False):
@@ -225,7 +226,9 @@ def portfolio_perf(force=False):
     group held that day (a trade joins after its entry day's price and leaves on the first day
     on/after its exit, booked at the exit price); days with none return 0 (cash). Compounded
     from the group's first entry; the closed line stops at the last exit. The S&P line is the
-    index bought and held over the same dates. Cached 10 minutes; force=True refetches."""
+    index bought and held over the same dates. Cached 10 minutes; force=True refetches.
+    Added 2026-12-12: a third line, "all" (every trade, open and closed, same rule), drawn on the
+    Trades tab, and an "msci" value on every point (MSCI World, bought and held like the S&P)."""
     with YF_LOCK:  # a second caller waits, then gets the cached result
         if not force and PERF_CACHE["data"] and (datetime.now() - PERF_CACHE["at"]).total_seconds() < 600:
             return PERF_CACHE["data"]
@@ -241,7 +244,7 @@ def _portfolio_perf():
         return {"trades": {}, "lines": {}, "fetched": now.isoformat(timespec="seconds")}
     start = min(r["entry_date"] for r in rows)
     fetch_from = (date.fromisoformat(start) - timedelta(days=10)).isoformat()
-    symbols = sorted({r["ticker"] for r in rows}) + [SPX]
+    symbols = sorted({r["ticker"] for r in rows}) + [SPX, MSCI]
 
     closes = {t: {} for t in symbols}
     try:  # one batched request: per-symbol calls took ~60 s
@@ -291,8 +294,8 @@ def _portfolio_perf():
             return {"start": None, "series": []}
         s0 = min(r["entry_date"] for r in subset)
         nav, prev, done = 1.0, {}, set()
-        series = [{"date": s0, "pf": 0.0, "spx": 0.0, "n": 0, "tickers": []}]
-        spx0 = eur(SPX, "USD", s0)
+        spx0, msci0 = eur(SPX, "USD", s0), eur(MSCI, "USD", s0)
+        series = [{"date": s0, "pf": 0.0, "spx": 0.0, "msci": 0.0 if msci0 else None, "n": 0, "tickers": []}]
         for d in days:
             if d <= s0:
                 continue
@@ -313,22 +316,139 @@ def _portfolio_perf():
                 if last:
                     done.add(r["id"])
             nav *= 1 + (sum(rets) / len(rets) if rets else 0.0)
-            sx = eur(SPX, "USD", d)
+            sx, mx = eur(SPX, "USD", d), eur(MSCI, "USD", d)
             series.append({"date": d, "pf": round((nav - 1) * 100, 2),
                            "spx": round((sx / spx0 - 1) * 100, 2) if sx and spx0 else None,
+                           "msci": round((mx / msci0 - 1) * 100, 2) if mx and msci0 else None,
                            "n": len(held), "tickers": held})
         return {"start": s0, "series": series}
 
     open_rows = [r for r in rows if not trades[r["id"]]["closed"]]
     closed_rows = [r for r in rows if trades[r["id"]]["closed"]]
     last_exit = max((trades[r["id"]]["_end"] for r in closed_rows), default=None)
-    lines = {"open": line(open_rows), "closed": line(closed_rows, until=last_exit)}
+    lines = {"open": line(open_rows), "closed": line(closed_rows, until=last_exit), "all": line(rows)}
     for t in trades.values():
         for k in ("_e0", "_e1", "_end"):
             t.pop(k)
     data = {"trades": trades, "lines": lines, "fetched": now.isoformat(timespec="seconds")}
     PERF_CACHE.update(at=now, data=data)
     return data
+
+
+# ── My portfolio tab (2026-12-13): ticker search and closing prices for a visitor's own portfolio.
+#    Read only, and nothing is stored here: the portfolio itself lives in the visitor's browser. ──
+ISIN_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
+MY_MAX_SYMBOLS = 32                     # 30 holdings + the two benchmarks the page always asks for
+MY_BENCH = {SPX, MSCI}                  # allowed although "^GSPC" does not fit TICKER_RE
+SEARCH_CACHE, MY_PRICE_CACHE = {}, {}
+_UNIVERSE = {"at": None, "rows": []}
+
+
+def local_universe():
+    """The watchlist with each ticker's sector (no company names are kept locally). Cached 10 minutes."""
+    now = datetime.now()
+    if _UNIVERSE["at"] and (now - _UNIVERSE["at"]).total_seconds() < 600:
+        return _UNIVERSE["rows"]
+    fund = (read_json("data/fundamental_data.json", {}) or {}).get("fundamentals") or {}
+    try:
+        with open("data/watchlist.txt", encoding="utf-8") as fh:
+            syms = [s.strip().upper() for s in fh if s.strip() and not s.startswith("#")]
+    except OSError:
+        syms = sorted(fund)
+    rows = [{"symbol": s, "name": "", "exch": "", "sector": (fund.get(s) or {}).get("sector") or "", "source": "watchlist"}
+            for s in syms if TICKER_RE.match(s)]
+    _UNIVERSE.update(at=now, rows=rows)
+    return rows
+
+
+def search_symbols(q):
+    """Ticker, ISIN or company name -> [{symbol, name, exch, sector}]: watchlist tickers that start with the
+    query, then Yahoo's search (yfinance >= 0.2.44), which also takes names and ISINs. Equities and ETFs only."""
+    q = (q or "").strip()[:40]
+    key = q.upper()
+    if not q:
+        return {"results": []}
+    if key in SEARCH_CACHE:
+        return SEARCH_CACHE[key]
+    out, seen = [], set()
+    if not ISIN_RE.match(key):
+        for r in local_universe():
+            if r["symbol"].startswith(key):
+                out.append(dict(r))
+                seen.add(r["symbol"])
+                if len(out) >= 6:
+                    break
+    remote_error = None
+    try:
+        try:
+            quotes = yf.Search(q, max_results=10, news_count=0).quotes
+        except TypeError:                                   # older Search() without those arguments
+            quotes = yf.Search(q).quotes
+        for x in quotes:
+            sym = str(x.get("symbol") or "").upper()
+            if not TICKER_RE.match(sym) or x.get("quoteType") not in ("EQUITY", "ETF"):
+                continue
+            hit = {"symbol": sym, "name": x.get("longname") or x.get("shortname") or "",
+                   "exch": x.get("exchDisp") or x.get("exchange") or "", "sector": x.get("sectorDisp") or x.get("sector") or "",
+                   "source": "yahoo"}
+            if sym in seen:                                 # a watchlist hit: take Yahoo's name for it
+                for r in out:
+                    if r["symbol"] == sym:
+                        r.update(name=hit["name"], exch=hit["exch"], sector=r["sector"] or hit["sector"])
+                continue
+            seen.add(sym)
+            out.append(hit)
+    except AttributeError:
+        remote_error = "this yfinance has no search: run  pip install -U yfinance"
+    except Exception as e:
+        remote_error = str(e)[:200]
+    res = {"results": out[:12], "remote_error": remote_error}
+    if not remote_error:
+        SEARCH_CACHE[key] = res
+    return res
+
+
+def my_prices(symbols, start):
+    """Daily closes (adjusted) from `start` for up to MY_MAX_SYMBOLS tickers, with each one's currency.
+    The page computes the portfolio line itself, so weights can change without a new download. Cached 10 min."""
+    from datetime import timedelta
+    syms = []
+    for s in str(symbols or "").upper().split(","):
+        s = s.strip()
+        if s and (TICKER_RE.match(s) or s in MY_BENCH) and s not in syms:
+            syms.append(s)
+    if not syms:
+        raise BadRequest("no valid symbols")
+    if len(syms) > MY_MAX_SYMBOLS:
+        raise BadRequest(f"at most {MY_MAX_SYMBOLS} symbols")
+    try:
+        d0 = date.fromisoformat(str(start))
+    except ValueError:
+        raise BadRequest("start must be a date (YYYY-MM-DD)")
+    today = date.today()
+    if d0 > today or (today - d0).days > 3 * 366:
+        raise BadRequest("start must be within the last 3 years")
+    key = (tuple(sorted(syms)), d0.isoformat())
+    with YF_LOCK:
+        hit = MY_PRICE_CACHE.get(key)
+        if hit and (datetime.now() - hit["at"]).total_seconds() < 600:
+            return hit["data"]
+        closes = {s: {} for s in syms}
+        try:
+            df = yf.download(syms, start=(d0 - timedelta(days=10)).isoformat(), progress=False,
+                             auto_adjust=True, threads=True, timeout=20)["Close"]
+            if hasattr(df, "columns"):
+                for s in syms:
+                    if s in df:
+                        closes[s] = {ts.strftime("%Y-%m-%d"): float(c) for ts, c in df[s].dropna().items()}
+            else:                                           # one symbol on an older yfinance: a Series
+                closes[syms[0]] = {ts.strftime("%Y-%m-%d"): float(c) for ts, c in df.dropna().items()}
+        except Exception:
+            pass
+        data = {"closes": closes, "ccy": {s: ticker_currency(s) for s in syms},
+                "missing": [s for s in syms if not closes[s]], "fetched": datetime.now().isoformat(timespec="seconds")}
+        MY_PRICE_CACHE[key] = {"at": datetime.now(), "data": data}
+        return data
 
 
 def open_portfolio_tickers():
@@ -486,6 +606,40 @@ def macro_tracker_tags(path):
     return {"tailwind": tags[0], "headwind": tags[1]} if tags else None
 
 
+# ── pipeline inputs for the Macro tab's charts (economic clock, yield curve, inflation, cross-asset;
+#    added 2026-12-12). These are the newest pipeline files, not a copy saved with each report: the
+#    page says so when their date is not the report's. Read only. ──
+FRED_YOY_RE = re.compile(r"(core CPI|CPI|core PCE|PCE) YoY: ([+-]?\d+(?:\.\d+)?)%")
+
+
+def _fred_score(detail):
+    """macro_data_fred.py writes its score only inside the detail text: "score +0.20 (...)"."""
+    m = re.search(r"score ([+-]?\d+(?:\.\d+)?)", detail or "")
+    return float(m.group(1)) if m else None
+
+
+def macro_inputs():
+    reg = read_json("data/macro_regime.json", {}) or {}
+    fred = read_json("data/macro_fred.json", {}) or {}
+    sent = read_json("data/sentiment_data.json", {}) or {}
+    yoy = {}
+    for name, v in FRED_YOY_RE.findall(fred.get("inflation_detail") or ""):
+        yoy.setdefault(name, float(v))
+    return {
+        "regime": {k: reg.get(k) for k in ("generated_at", "regime", "confidence", "growth", "inflation", "inflation_level",
+                                            "cpi_yoy", "regime_override", "favored_sectors", "indicators")},
+        "fred": {"generated_at": fred.get("generated_at"), "status": fred.get("status"),
+                 "growth": fred.get("growth"), "inflation": fred.get("inflation"),
+                 "growth_score": _fred_score(fred.get("growth_detail")),
+                 "inflation_score": _fred_score(fred.get("inflation_detail")),
+                 "growth_detail": fred.get("growth_detail"), "inflation_detail": fred.get("inflation_detail"), "yoy": yoy,
+                 "divergence": (fred.get("vs_market_regime") or {}).get("status"),
+                 "indicators": {k: (x or {}).get("latest_value") for k, x in (fred.get("indicators") or {}).items()}},
+        "sentiment": {"generated_at": sent.get("generated_at"), "fear_greed": sent.get("cnn_fear_greed"),
+                      "composite_score": sent.get("composite_score"), "composite_label": sent.get("composite_label")},
+    }
+
+
 def macro_payload(day=None):
     files = macro_files()
     dates = sorted(files, reverse=True)
@@ -496,8 +650,12 @@ def macro_payload(day=None):
         raise BadRequest("no macro report for that date")
     with open(files[day], encoding="utf-8", errors="replace") as f:
         text = f.read()
+    try:
+        inputs = macro_inputs()
+    except Exception:  # the charts are extra: never let them break the report
+        inputs = None
     return {"dates": dates, "date": day, "text": text, "verdict": macro_verdict(text),
-            "tracker": macro_tracker_tags(files[day])}
+            "tracker": macro_tracker_tags(files[day]), "inputs": inputs}
 
 
 # ── market regime: what the pipeline read on its last run (Market regime tab, added 2026-12-07) ──
@@ -653,6 +811,14 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"error": str(e)}, 400)
             elif u.path == "/api/perf":
                 self._json(portfolio_perf(force=parse_qs(u.query).get("force", ["0"])[0] == "1"))
+            elif u.path == "/api/search":
+                self._json(search_symbols(parse_qs(u.query).get("q", [""])[0]))
+            elif u.path == "/api/prices":
+                qs = parse_qs(u.query)
+                try:
+                    self._json(my_prices(qs.get("symbols", [""])[0], qs.get("start", [""])[0]))
+                except BadRequest as e:
+                    self._json({"error": str(e)}, 400)
             elif u.path == "/api/live":
                 self._json(fetch_live())
             elif u.path == "/api/jobs":

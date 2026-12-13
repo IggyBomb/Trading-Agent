@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trading-Agent Dashboard</title>
+<title>Equity.ie · Research Desk &amp; Investments</title>
 <style>
 :root {
   --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #646b76; --line: #e3e6eb;
@@ -252,6 +252,167 @@ a { color: var(--accent); }
 header .status { color: var(--head-muted); }
 .theme-btn { background: transparent; color: var(--head-ink); border-color: var(--head-muted); }
 .theme-btn:hover { border-color: var(--gold); }
+/* ── Performance chart + benchmark switch (Trades tab, 2026-12-12) ── */
+.perf { margin-bottom: 26px; }
+.perf-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.perf-bar .ckey { margin-bottom: 0; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg .btn { border: 0; border-radius: 0; padding: 5px 12px; }
+.seg .btn + .btn { border-left: 1px solid var(--line); }
+.seg .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.perf-sum { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
+.perf-sum b { color: var(--ink); } .perf-sum b.up { color: var(--up); } .perf-sum b.down { color: var(--down); }
+/* ── Macro report -> PDF (the browser's print to PDF, 2026-12-12): only the report on paper ── */
+.print-only { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  header, .rep-bar, #err { display: none !important; }
+  body { background: #fff; }
+  .print-only { display: block; font: 700 13px/1.3 Georgia, "Times New Roman", serif; color: var(--brand);
+    border-bottom: 2px solid var(--gold); padding-bottom: 6px; margin-bottom: 14px; }
+  .mac { max-width: none; }
+  .mac .kpis { grid-template-columns: repeat(4, 1fr); gap: 8px; } .mac .kpi { padding: 10px 12px; } .mac .kpi .v { font-size: 17px; }
+  .kpi, .mac-bias, .mac-md pre, .mac-md .tw { break-inside: avoid; }
+  .mac-md pre { white-space: pre-wrap; font-size: 10.5px; }
+  .tw { overflow: visible; }
+}
+/* ── Macro tab visuals (2026-12-12): economic clock, gauges, charts ── */
+.mv-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.mv-card h3 { margin: 0 0 2px; font-size: 16px; }
+.mv-card .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
+.mv-card svg text { fill: var(--muted); font-size: 11px; }
+.mv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.mv-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin: 14px 0 22px; }
+.mv-stale { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 6px 10px; font-size: 12px; margin: 12px 0 0; }
+.clock { margin-top: 14px; }
+.clock svg .ph-name { font: 700 17px/1 Georgia, "Times New Roman", serif; fill: var(--brand); }
+.clock svg .ph-gi { font-size: 11.5px; fill: var(--muted); }
+.clock svg .ph-sys { font-size: 10.5px; fill: var(--muted); letter-spacing: .04em; opacity: .85; }
+.clock svg .ph-asset { font-size: 12px; font-weight: 700; letter-spacing: .1em; fill: var(--ink); }
+.clock svg .ck-note { font-size: 12px; font-style: italic; fill: var(--muted); }
+.clock svg .ck-here { font-size: 11px; font-weight: 700; letter-spacing: .08em; fill: var(--panel); }
+.clock svg .ck-mlabel { font-size: 11.5px; font-weight: 600; fill: var(--ink); }
+.clock-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; margin: 6px 0 4px; }
+.clock-legend .mk { display: inline-block; width: 12px; height: 12px; margin-right: 7px; vertical-align: -1px; }
+.mk-v { background: var(--brand); border-radius: 50%; }
+.mk-f { border: 2.5px solid var(--ink); border-radius: 50%; box-sizing: border-box; }
+.mk-m { background: var(--s-spx); transform: rotate(45deg) scale(.82); }
+.gauges { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 14px; }
+.gauge { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.gauge .l { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.gauge .v { font-size: 26px; font-weight: 750; line-height: 1.2; margin-top: 2px; }
+.gauge .v small { font-size: 14px; color: var(--muted); font-weight: 600; }
+.gauge .v span { font-size: 14px; font-weight: 600; color: var(--ink); margin-left: 4px; }
+.gauge .v.up { color: var(--up); } .gauge .v.down { color: var(--down); } .gauge .v.warn { color: var(--warn); }
+.gauge .s { color: var(--muted); font-size: 12px; }
+.pips { display: flex; gap: 4px; margin: 8px 0 6px; }
+.pips i { flex: 1; height: 9px; border-radius: 3px; background: var(--neutral-bg); }
+.pips i.on.up { background: var(--up); } .pips i.on.warn { background: var(--warn); } .pips i.on.down { background: var(--down); }
+.fg { position: relative; height: 9px; border-radius: 5px; margin: 8px 0 6px;
+  background: linear-gradient(90deg, var(--down), var(--warn) 45%, var(--neutral-bg) 50%, var(--up)); }
+.fg i { position: absolute; top: -4px; width: 4px; height: 17px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--panel); }
+/* colour swatches made of backgrounds: keep them in the PDF (browsers drop backgrounds when printing) */
+.mk, .pips i, .fg, .fg i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@media print {
+  .mv-card .seg { display: none; }
+  .mv-card, .gauge, .clock { break-inside: avoid; }
+  .mv-grid { grid-template-columns: 1fr 1fr; }
+  .gauges { grid-template-columns: repeat(4, 1fr); }
+}
+/* ── Read me tab: the manifesto (2026-12-12) ── */
+.rm { max-width: 900px; margin: 0 auto; padding-bottom: 30px; }
+.rm-hero { padding: 26px 0 30px; border-bottom: 1px solid var(--line); }
+.rm-eyebrow { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--gold); border-bottom: 2px solid var(--gold); padding-bottom: 3px; margin-bottom: 14px; }
+.rm h1 { font: 700 44px/1.1 Georgia, "Times New Roman", serif; color: var(--brand); margin: 0 0 16px; letter-spacing: -.01em; }
+.rm-lead { font-size: 17.5px; line-height: 1.6; margin: 0 0 22px; max-width: 760px; }
+.rm-facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.rm-facts div { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 10px; padding: 12px 14px; }
+.rm-facts b { display: block; font: 700 30px/1.1 Georgia, "Times New Roman", serif; color: var(--brand); }
+.rm-facts span { font-size: 12.5px; color: var(--muted); }
+.rm-sec { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 30px 0; border-bottom: 1px solid var(--line); }
+.rm-n { font: 700 30px/1 Georgia, "Times New Roman", serif; color: var(--gold); padding-top: 3px; }
+.rm h2 { font: 700 26px/1.2 Georgia, "Times New Roman", serif; color: var(--brand); margin: 0 0 12px; border: 0; padding: 0; }
+.rm h3 { font-size: 14.5px; margin: 0 0 6px; color: var(--ink); font-family: inherit; }
+.rm-body > p { font-size: 15.5px; line-height: 1.65; margin: 0 0 14px; }
+.rm-small { font-size: 13px !important; color: var(--muted); margin-top: 12px !important; }
+.rm code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+.rm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rm-box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.rm-box ul { margin: 0; padding-left: 18px; } .rm-box li { margin: 6px 0; line-height: 1.5; font-size: 14.5px; }
+.rm-box.yes { border-top: 3px solid var(--up); } .rm-box.no { border-top: 3px solid var(--down); }
+.rm-box.edge { border-top: 3px solid var(--brand); } .rm-box.hedge { border-top: 3px solid var(--gold); }
+.rm-time { list-style: none; margin: 0; padding: 0; position: relative; }
+.rm-time::before { content: ""; position: absolute; left: 47px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+.rm-time li { display: grid; grid-template-columns: 96px 1fr; gap: 14px; margin: 0 0 16px; position: relative; line-height: 1.6; font-size: 15px; }
+.rm-time time { justify-self: center; align-self: start; background: var(--brand); color: var(--accent-ink); font-weight: 700; font-size: 12px;
+  letter-spacing: .04em; border-radius: 12px; padding: 3px 10px; position: relative; z-index: 1; }
+.rm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.rm-grid > div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.rm-grid p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.rm-principles { margin: 0; padding-left: 22px; } .rm-principles li { margin: 0 0 10px; font-size: 15.5px; line-height: 1.6; }
+.rm-principles li::marker { color: var(--gold); font-weight: 700; font-family: Georgia, serif; }
+.rm-rules { list-style: none; counter-reset: r; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.rm-rules li { counter-increment: r; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: baseline;
+  padding: 11px 16px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.5; }
+.rm-rules li:last-child { border-bottom: 0; }
+.rm-rules li::before { content: counter(r, decimal-leading-zero); font: 700 13px Georgia, serif; color: var(--gold); }
+.rm-rules em { font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; background: var(--neutral-bg); border-radius: 6px; padding: 2px 7px; }
+.rm-close { margin-top: 28px; background: var(--head-bg); color: var(--head-ink); border-radius: 14px; padding: 20px 24px; border-bottom: 3px solid var(--gold); }
+.rm-close p { margin: 0; font-size: 15px; line-height: 1.6; }
+.rm-close b { font-family: Georgia, "Times New Roman", serif; font-size: 18px; color: var(--head-ink); }
+@media (max-width: 760px) {
+  .rm h1 { font-size: 32px; } .rm-facts, .rm-grid { grid-template-columns: 1fr 1fr; } .rm-two { grid-template-columns: 1fr; }
+  .rm-sec { grid-template-columns: 1fr; } .rm-rules li { grid-template-columns: 28px 1fr; } .rm-rules em { grid-column: 2; justify-self: start; }
+}
+@media print { .rm-sec, .rm-box, .rm-rules li { break-inside: avoid; } .rm-close { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+#nav button { white-space: nowrap; }  /* "Read me" stays on one line on phones */
+.rm-beat { display: block; margin-top: 3px; font: italic 700 16px/1.3 Georgia, "Times New Roman", serif; color: var(--brand); }
+.rm-prose > p { font-size: 15.5px; line-height: 1.7; margin: 0 0 14px; }
+.rm-prose > p b { color: var(--brand); }
+.rm-close p.rm-sign { margin-top: 12px; text-align: right; font: italic 600 15px/1.3 Georgia, "Times New Roman", serif; color: var(--head-muted); }
+/* ── My portfolio tab (2026-12-13) ── */
+.mp { max-width: 1100px; }
+.mp-beat { font: italic 700 15px Georgia, "Times New Roman", serif; color: var(--brand); }
+.mp-intro { color: var(--muted); max-width: 820px; margin: -4px 0 16px; line-height: 1.55; }
+.mp-static { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; }
+.mp-build { margin-bottom: 26px; }
+.mp-settings { display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1.2fr; gap: 12px; margin-bottom: 14px; }
+.mp-settings label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.mp input, .mp select { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; min-width: 0; }
+.mp input:focus, .mp select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mp-search { position: relative; }
+.mp-search input { width: 100%; font-size: 15px; padding: 10px 12px; }
+.mp-results { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18); max-height: 330px; overflow-y: auto; }
+.mp-res { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0;
+  border-bottom: 1px solid var(--line); padding: 9px 12px; cursor: pointer; font: inherit; color: var(--ink); }
+.mp-res:hover, .mp-res:focus { background: var(--neutral-bg); outline: none; }
+.mp-res small { color: var(--muted); font-size: 12px; }
+.mp-res .mp-in { font-size: 11px; }
+.mp-drop { margin: 10px 0; border: 2px dashed var(--line); border-radius: 10px; padding: 12px 14px; color: var(--muted); font-size: 13px; text-align: center; transition: background .15s, border-color .15s; }
+.mp-drop.over { border-color: var(--accent); background: var(--neutral-bg); color: var(--ink); }
+.mp-picks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; font-size: 13px; }
+.mp-chip { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 14px; padding: 3px 10px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: grab; }
+.mp-chip:hover { border-color: var(--accent); }
+.mp-chip.held { opacity: .45; cursor: default; }
+#mp-rows td, #mp-rows th { vertical-align: middle; }
+#mp-rows td.l small { display: block; }
+.mp-alloc { display: flex; gap: 6px; justify-content: flex-end; }
+.mp-alloc input { width: 110px; text-align: right; }
+.mp-alloc select { width: 150px; }
+#mp-rows input[type=date] { width: 150px; }
+.mp-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 13.5px; }
+.mp-actions { display: flex; gap: 6px; }
+.mp-status { font-size: 13px; color: var(--muted); min-height: 1em; margin: 8px 0 0; }
+.mp-status.bad { color: var(--down); }
+/* "you" gets its own colour; the comparison line keeps the benchmark gold, or the brand green for our portfolio */
+.mp-cmp { --s-trade: #2E5FAF; }
+.mp-cmp.vs-eq { --s-spx: var(--brand); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mp-cmp { --s-trade: #8FB2F2; } }
+:root[data-theme="dark"] .mp-cmp { --s-trade: #8FB2F2; }
+.mp-disc { margin-top: 10px !important; }
+@media (max-width: 760px) { .mp-settings { grid-template-columns: 1fr 1fr; } .mp-alloc { flex-direction: column; } .mp-res { grid-template-columns: 80px 1fr; } }
 </style>
 <script>
 // Light / dark: the user's choice is kept in localStorage; with none, the system setting decides.
@@ -260,12 +421,14 @@ header .status { color: var(--head-muted); }
 </head>
 <body>
 <header><div class="bar">
-  <div class="brand">Trading-Agent</div>
+  <div class="brand">Equity.ie</div>
   <nav id="nav">
-    <button data-s="portfolio" class="on">Trades</button>
+    <button data-s="readme" class="on">Read me</button>
+    <button data-s="portfolio">Trades</button>
     <button data-s="reports">Reports</button>
     <button data-s="macro">Macro</button>
     <button data-s="regime">Market regime</button>
+    <button data-s="myptf">My portfolio</button>
   </nav>
   <div class="status" id="asof"></div>
   <button class="theme-btn" id="theme-btn" type="button" title="Switch light / dark mode" aria-label="Switch light / dark mode"></button>
@@ -274,7 +437,145 @@ header .status { color: var(--head-muted); }
 <main>
   <div class="err" id="err"></div>
 
-  <section id="portfolio" class="on">
+  <section id="readme" class="on">
+    <div class="rm">
+      <div class="rm-hero">
+        <div class="rm-eyebrow">Read me</div>
+        <h1>The system proposes.<br>A person decides.</h1>
+        <p class="rm-lead">Equity.ie is a research desk and a home for investment theses. Everything on this site follows one thing: the Equity.ie portfolio, made of our own personal choices and managed by the Equity.ie staff. A team of five works on it every market day, covering more than 2,500 tickers across the US, Europe, Japan, Canada and Brazil. Each idea is weighed on its fundamentals, its technicals, its sector, market sentiment, the macro backdrop and where we stand in the economic cycle. This is not financial advice: we show what we buy, why we buy it, and how it turns out.</p>
+        <div class="rm-facts">
+          <div><b>2,500+</b><span>tickers covered</span></div>
+          <div><b>5</b><span>regions: US, Europe, Japan, Canada, Brazil</span></div>
+          <div><b>6</b><span>lenses: fundamentals, technicals, sector, sentiment, macro, cycle</span></div>
+          <div><b>5</b><span>people on the research desk</span></div>
+        </div>
+      </div>
+
+      <div class="rm-sec">
+        <div class="rm-n">01</div>
+        <div class="rm-body">
+          <h2>What it is</h2>
+          <p>A research desk that does the reading a disciplined investor would do, the same way every day, without moods. What comes out is our portfolio: each position with an entry, an exit plan, a time frame and the thesis behind it.</p>
+          <div class="rm-two">
+            <div class="rm-box yes"><h3>It is</h3><ul>
+              <li>A research desk and a set of investment theses, each one argued both ways.</li>
+              <li>Our own portfolio, updated with every pick.<span class="rm-beat">Try to beat us!</span></li>
+              <li>A record of our calls, losers included.</li>
+            </ul></div>
+            <div class="rm-box no"><h3>It is not</h3><ul>
+              <li>A broker: we never place orders for anyone.</li>
+              <li>A signal feed to copy without thinking.</li>
+              <li>Financial advice: we know nothing about your circumstances.</li>
+            </ul></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-sec">
+        <div class="rm-n">02</div>
+        <div class="rm-body">
+          <h2>How it works</h2>
+          <p>Our method is proprietary, so this is the shape of it, not the recipe.</p>
+          <ol class="rm-time">
+            <li><time>Read</time><div><b>A fresh look every day.</b> Each market day starts with a new read of the whole universe: prices, company numbers, sentiment and the macro backdrop.</div></li>
+            <li><time>Argue</time><div><b>Every idea is challenged.</b> The positions we already hold are reviewed first. New candidates are screened, argued for and against, and only the ideas that survive both sides reach the portfolio.</div></li>
+            <li><time>Track</time><div><b>Every call is followed.</b> Each decision is tracked to its outcome, and the whole universe is logged alongside it, so our rules are tested on far more than the stocks we picked.</div></li>
+            <li><time>Value</time><div><b>A weekly check on price.</b> Once a week, companies are valued against their own sector.</div></li>
+          </ol>
+          <p class="rm-small">Ideas come with a time frame, from a few days to several months, and a separate long-term track covers deeper theses.</p>
+        </div>
+      </div>
+
+      <div class="rm-sec">
+        <div class="rm-n">03</div>
+        <div class="rm-body">
+          <h2>What it follows</h2>
+          <div class="rm-grid">
+            <div><h3>Fundamentals</h3><p>What a business earns, owns and owes, and what the market asks us to pay for it.</p></div>
+            <div><h3>Technicals</h3><p>Trend, momentum and the levels where buyers and sellers meet.</p></div>
+            <div><h3>Sectors</h3><p>Where money is rotating, and which groups are crowded or forgotten.</p></div>
+            <div><h3>Sentiment</h3><p>How fearful or greedy markets are, and how investors are positioned.</p></div>
+            <div><h3>Macro</h3><p>Growth, inflation, interest rates, currencies and commodities.</p></div>
+            <div><h3>Economic cycle</h3><p>Where we are in the cycle, and which assets tend to lead in each phase.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rm-sec">
+        <div class="rm-n">04</div>
+        <div class="rm-body">
+          <h2>The philosophy</h2>
+          <ol class="rm-principles">
+            <li><b>Price finds the idea; quality sets the conviction.</b> Price action surfaces the candidates and helps with timing. The quality of the business decides how much we believe in them.</li>
+            <li><b>Value is a margin of safety, not a reason to buy.</b> A cheap price can confirm an idea, but it never starts a trade on its own.</li>
+            <li><b>Growth counts when it accelerates.</b> What matters is the change, not the level.</li>
+            <li><b>Manage what you hold before you add.</b> Open positions are always reviewed first.</li>
+            <li><b>Bull, bear, then a decision.</b> Every idea is argued both ways, and the thesis and the risk are judged together.</li>
+            <li><b>The cycle is the backdrop.</b> Crowded sectors and a fragile economy weigh on every idea; they are never ignored.</li>
+            <li><b>Say what you don't know.</b> Missing information is flagged, never hidden, and a person makes the call.</li>
+            <li><b>Measure everything, losers included.</b> We change one thing at a time and test it before it goes live.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="rm-sec">
+        <div class="rm-n">05</div>
+        <div class="rm-body">
+          <h2>What it gives you: an edge and a hedge</h2>
+          <div class="rm-two">
+            <div class="rm-box edge"><h3>The edge: where an advantage can come from</h3><ul>
+              <li><b>Breadth with discipline.</b> Thousands of tickers, read the same way every day.</li>
+              <li><b>A second opinion with teeth.</b> Every idea faces a full bear case before a decision.</li>
+              <li><b>Value with timing.</b> A cheap stock is not enough; the price has to confirm the idea.</li>
+              <li><b>Known traps are named.</b> A stock that looks cheap right after it and its sector have run up is flagged as high risk.</li>
+            </ul></div>
+            <div class="rm-box hedge"><h3>The hedge: protection built into every position</h3><ul>
+              <li><b>An exit planned before every entry</b>, and it never moves against the position.</li>
+              <li><b>Size follows the market's mood</b> and our conviction: smaller when markets are euphoric or volatile.</li>
+              <li><b>Drawdown brakes:</b> after a bad day or a bad week, we stop and review before adding risk.</li>
+              <li><b>Caution around results</b> for short-term positions.</li>
+              <li><b>Shorts are rare, smaller</b> and checked for squeeze risk first.</li>
+              <li><b>Late-stage bubbles and a fragile macro</b> count against an idea.</li>
+            </ul></div>
+          </div>
+          <p class="rm-small">Past results do not guarantee future ones.</p>
+        </div>
+      </div>
+
+      <div class="rm-sec">
+        <div class="rm-n">06</div>
+        <div class="rm-body rm-prose">
+          <h2>The rules we never break</h2>
+          <p><b>Risk comes first.</b> Every position in the Equity.ie portfolio enters with its exit already defined, and that exit only ever moves in our favour. We would rather be stopped out early than sit and hope that a broken thesis comes back.</p>
+          <p><b>Size is earned.</b> No single position can sink the portfolio. We start small and add size only when several independent signals agree and our conviction is high. We never size up to win back a loss. When markets turn euphoric or volatile, positions get smaller, not bigger.</p>
+          <p><b>Losses have a ceiling.</b> After a bad day or a bad week we stop, step back and review our journal before putting new money at risk. The portfolio holds a limited number of positions, so each one gets real attention.</p>
+          <p><b>The chart and the business have to agree.</b> We act on ideas where price and fundamentals point the same way. An expensive stock can still move, but it is labelled as such and handled with extra care. Around company results, short-term positions are reduced and new entries wait.</p>
+          <p><b>Shorts are the exception.</b> We bet against a stock rarely, with a smaller size, and only after checking that it can't be squeezed. Momentum ideas and contrarian ideas are always kept apart.</p>
+          <p class="rm-small">These are the guidelines the Equity.ie Research Desk &amp; Investments follows for its own portfolio. The detailed rules stay in-house.</p>
+        </div>
+      </div>
+
+      <div class="rm-close">
+        <p><b>The system proposes. You decide.</b> Everything on this site is our opinion and our research process. It is not financial advice, and it does not take your situation into account. Do your own research, and never risk money you cannot afford to lose.</p>
+        <p class="rm-sign">— The Equity.ie Research Desk team</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="portfolio">
+    <h2 class="pf-h">Performance<span class="exp" id="perf-since"></span></h2>
+    <div class="card chartcard perf">
+      <div class="perf-bar">
+        <div class="ckey" id="perf-key"></div>
+        <div class="seg" role="group" aria-label="Benchmark">
+          <button type="button" class="btn" data-bench="spx">S&amp;P 500</button>
+          <button type="button" class="btn" data-bench="msci">MSCI World</button>
+        </div>
+      </div>
+      <p class="perf-sum" id="perf-sum"></p>
+      <div id="pf-chart-all"><p class="muted">Loading price history…</p></div><div class="ctip"></div>
+      <p class="note" id="perf-note"></p>
+    </div>
     <h2 class="pf-h">Open Trades<span class="cnt" id="cnt-open"></span></h2>
     <div class="kpis" id="pf-open-kpis"></div>
     <div class="tw pf-table"><table id="pf-open"></table></div>
@@ -295,6 +596,7 @@ header .status { color: var(--head-muted); }
   <section id="macro">
     <div class="rep-bar">
       <select id="mac-pick" aria-label="Report date"></select>
+      <button type="button" class="btn" id="mac-pdf" disabled title="Opens the print window: choose Save as PDF">Download PDF</button>
     </div>
     <div class="mac" id="mac-body"></div>
   </section>
@@ -302,6 +604,55 @@ header .status { color: var(--head-muted); }
   <section id="regime">
     <div class="reg" id="reg-body"></div>
   </section>
+
+  <section id="myptf">
+    <div class="mp">
+      <h2 class="pf-h">My portfolio<span class="exp mp-beat">Try to beat us!</span></h2>
+      <p class="mp-intro">Build your own portfolio and see how it does against the Equity.ie portfolio. Search for a ticker, an ISIN or a company name, drag in one of our picks, or drop in a CSV file. Your portfolio is saved in this browser only; nothing is sent to us apart from the tickers we need prices for.</p>
+      <p class="mp-static" id="mp-static" hidden>The portfolio builder needs the live dashboard to look tickers up and fetch prices. It is not available on this static copy of the site.</p>
+      <div class="card mp-build">
+        <div class="mp-settings">
+          <label>Portfolio name<input id="mp-name" type="text" maxlength="40" autocomplete="off"></label>
+          <label>Start date<input id="mp-start" type="date"></label>
+          <label>Currency<select id="mp-ccy"><option value="EUR">€ Euro</option><option value="USD">$ US dollar</option><option value="GBP">£ Pound</option></select></label>
+          <label>Total amount<input id="mp-total" type="number" min="0" step="100" inputmode="decimal"></label>
+        </div>
+        <div class="mp-search">
+          <input id="mp-q" type="search" placeholder="Search a ticker, ISIN or company name, then press Enter" autocomplete="off" aria-label="Search a ticker, ISIN or company name" aria-controls="mp-results">
+          <div class="mp-results" id="mp-results" role="listbox" hidden></div>
+        </div>
+        <div class="mp-drop" id="mp-drop">Drag one of our picks here, or drop a CSV file: one holding per line, ticker or ISIN, then an amount or a % (e.g. <code>AAPL, 2500</code> or <code>IE00B4L5Y983, 20%</code>).</div>
+        <div class="mp-picks"><span class="muted">Our open picks:</span> <span id="mp-picks"></span></div>
+        <div class="tw"><table id="mp-rows"></table></div>
+        <div class="mp-foot">
+          <span id="mp-totals"></span>
+          <span class="mp-actions">
+            <button class="btn" id="mp-equal" type="button">Equal weights</button>
+            <button class="btn" id="mp-export" type="button">Export CSV</button>
+            <button class="btn danger" id="mp-clear" type="button">Clear</button>
+          </span>
+        </div>
+        <p class="mp-status" id="mp-status" role="status"></p>
+      </div>
+
+      <h2 class="pf-h">You vs us<span class="exp" id="mp-since"></span></h2>
+      <div class="card chartcard perf mp-cmp vs-eq" id="mp-cmp">
+        <div class="perf-bar">
+          <div class="ckey" id="mp-key"></div>
+          <div class="seg" role="group" aria-label="Compare with">
+            <button type="button" class="btn" data-mpc="eq" aria-pressed="true">Equity.ie portfolio</button>
+            <button type="button" class="btn" data-mpc="spx" aria-pressed="false">S&amp;P 500</button>
+            <button type="button" class="btn" data-mpc="msci" aria-pressed="false">MSCI World</button>
+          </div>
+        </div>
+        <p class="perf-sum" id="mp-sum"></p>
+        <div id="mp-chart"><p class="muted">Add a few holdings to see the comparison.</p></div><div class="ctip"></div>
+        <p class="note" id="mp-note"></p>
+      </div>
+      <p class="rm-small mp-disc">A comparison tool, not advice: we don't know your situation, and past returns say nothing certain about future ones.</p>
+    </div>
+  </section>
+
 
 </main>
 
@@ -452,8 +803,47 @@ async function loadPerf(force = false) {
   catch (e) { if (!PERF) PERF = { error: e.message, trades: {}, series: [] }; }
   if (D) { renderPortfolio(); renderPerf(); }
 }
+// ── Performance chart (Trades tab, 2026-12-12): the "all" line of /api/perf (every trade, equal
+//    weight) against the benchmark picked with the switch: S&P 500 (spx) or MSCI World (msci).
+//    The choice is remembered in this browser. ──
+const BENCH = { spx: "S&P 500", msci: "MSCI World" };
+let bench = "spx";
+try { const b = localStorage.getItem("bench"); if (BENCH[b]) bench = b; } catch (e) { /* storage off: default */ }
+function paintBench() {
+  document.querySelectorAll(".seg [data-bench]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.bench === bench)));
+}
+document.querySelectorAll(".seg [data-bench]").forEach(x => x.onclick = () => {
+  bench = x.dataset.bench;
+  try { localStorage.setItem("bench", bench); } catch (e) { /* not remembered, still switched */ }
+  paintBench(); renderPerf();
+});
+paintBench();
+const longDay = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+function renderPerfAll() {
+  const el = $("#pf-chart-all");
+  if (!el) return;
+  const name = BENCH[bench];
+  $("#perf-key").innerHTML = `<span><i style="background:var(--s-trade)"></i>Our trades (equal weight)</span><span><i style="background:var(--s-spx)"></i>${esc(name)}</span>`;
+  $("#perf-note").textContent = "Each day the line moves by the average return of every trade held that day, open and closed; " +
+    "days with no trade count as cash (0%). Each stock in its own currency. The benchmark is bought on the first entry and held. " +
+    "S&P 500 = the index price (^GSPC); MSCI World = the iShares MSCI World ETF (URTH, USD), which includes dividends.";
+  if (PERF.error) { el.innerHTML = `<p class="muted">Price history unavailable: ${esc(PERF.error)}</p>`; $("#perf-sum").textContent = ""; return; }
+  const all = PERF.lines?.all, sr = (all?.series || []).filter(p => p[bench] != null);
+  $("#perf-since").textContent = all?.start ? `Since ${longDay(all.start)}` : "";
+  if (!sr.length) {
+    el.innerHTML = `<p class="muted">${all?.series?.length ? `No ${esc(name)} prices for these dates.` : "No trades yet."}</p>`;
+    $("#perf-sum").textContent = ""; return;
+  }
+  const end = sr[sr.length - 1], gap = end.pf - end[bench];
+  $("#perf-sum").innerHTML = `Our trades <b class="${cls(end.pf)}">${pct(end.pf)}</b> · ${esc(name)} <b class="${cls(end[bench])}">${pct(end[bench])}</b> · ` +
+    `<b class="${cls(gap)}">${fmt(Math.abs(gap), 2)} pts</b> ${gap >= 0 ? "ahead of" : "behind"} the ${esc(name)} (to ${longDay(end.date)})`;
+  totalChart(el, sr.map(p => ({ date: p.date, a: p.pf, b: p[bench],
+    note: p.n ? `${p.n} trade${p.n === 1 ? "" : "s"} held: ${p.tickers.join(", ")}` : "none held (cash)" })), "Our trades", name, 1040, 300);
+}
 function renderPerf() {
   if (!PERF) return;
+  renderPerfAll();
   for (const [k, name] of [["open", "Open trades"], ["closed", "Closed trades"]]) {
     const el = $("#pf-chart-" + k);
     if (!el) continue;  // charts are off the page for now
@@ -466,9 +856,9 @@ function renderPerf() {
 const day = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 // Two-line chart on a date axis: trades' total return (blue) vs the S&P on the same days (orange).
-function totalChart(el, pts, aName = "Trades") {
+function totalChart(el, pts, aName = "Trades", bName = "S&P 500", W = 520, H = 250) {
   if (!pts.length) { el.innerHTML = '<p class="muted">No trades yet.</p>'; return; }
-  const W = 520, H = 250, pad = { l: 46, r: 62, t: 12, b: 26 };
+  const pad = { l: 46, r: 62, t: 12, b: 26 };
   const t = d => new Date(d + "T00:00:00Z").getTime();
   const t0 = t(pts[0].date), t1 = Math.max(t(pts[pts.length - 1].date), t0 + 864e5);
   const vals = pts.flatMap(p => [p.a, p.b]).concat(0);
@@ -497,7 +887,7 @@ function totalChart(el, pts, aName = "Trades") {
   g += `<g class="hover" style="display:none"><line y1="${pad.t}" y2="${H - pad.b}" stroke="var(--muted)" stroke-width="1"/>
     <circle r="4" fill="var(--s-spx)" stroke="var(--panel)" stroke-width="2"/><circle r="4" fill="var(--s-trade)" stroke="var(--panel)" stroke-width="2"/></g>
     <rect class="hitarea" x="${pad.l}" y="0" width="${W - pad.l - pad.r + 10}" height="${H}" fill="transparent"/>`;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Portfolio return vs the S&P 500 over the same dates">${g}</svg>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(aName)} return vs the ${esc(bName)} over the same dates">${g}</svg>`;
   const svg = el.firstChild, hv = svg.querySelector(".hover"), [hl, hb, ha] = hv.children;
   const tip = el.nextElementSibling, card = el.parentElement;
   svg.querySelector(".hitarea").onmousemove = e => {
@@ -507,8 +897,8 @@ function totalChart(el, pts, aName = "Trades") {
     hv.style.display = ""; hl.setAttribute("x1", x); hl.setAttribute("x2", x);
     hb.setAttribute("cx", x); hb.setAttribute("cy", Y(p.b)); ha.setAttribute("cx", x); ha.setAttribute("cy", Y(p.a));
     tip.innerHTML = `<b>${day(p.date)}</b><div><i style="background:var(--s-trade)"></i>${aName} <span class="num">${pct(p.a)}</span></div>
-      <div><i style="background:var(--s-spx)"></i>S&amp;P 500 <span class="num">${pct(p.b)}</span></div>
-      <div class="muted">vs S&amp;P <span class="num">${sgn(p.a - p.b, 2)} pts</span></div>${p.note ? `<div class="muted" style="white-space:normal;max-width:240px">${esc(p.note)}</div>` : ""}`;
+      <div><i style="background:var(--s-spx)"></i>${esc(bName)} <span class="num">${pct(p.b)}</span></div>
+      <div class="muted">vs ${esc(bName)} <span class="num">${sgn(p.a - p.b, 2)} pts</span></div>${p.note ? `<div class="muted" style="white-space:normal;max-width:240px">${esc(p.note)}</div>` : ""}`;
     const cb = card.getBoundingClientRect();
     tip.style.display = "block";
     let tx = e.clientX - cb.left + 14;
@@ -657,14 +1047,230 @@ function renderMacro(j) {
   const rest = (j.verdict || []).filter(r => !top.includes(r.label) && !["Macro Bias", "Short Sectors"].includes(r.label));
   const chips = (a, c) => a && a.length ? a.map(x => `<span class="badge ${c}">${esc(x)}</span>`).join(" ") : `<span class="muted">none</span>`;
   const t = j.tracker;
-  return `<h2 class="pf-h">Macro verdict · ${esc(j.date)}</h2>
+  return `<div class="print-only">Equity.ie Research Desk · Daily macro report · ${esc(j.date)}</div>
+    <h2 class="pf-h">Macro verdict · ${esc(j.date)}</h2>
     <div class="kpis">${kpis}</div>
+    ${macroVisuals(j, v)}
     <div class="kv">${rest.map(r => `<div class="k">${esc(r.label)}</div><div>${esc(r.value)}</div>`).join("")}</div>
     <div class="mac-bias"><p><b>Macro bias:</b> ${esc(v["Macro Bias"] || "–")}</p>` +
     (t ? `<p><b>Tracker reads:</b> tailwind ${chips(t.tailwind, "b-buy")} · headwind ${chips(t.headwind, "b-down")}</p>
       <p class="note">Tracker = picks_report/picks_facts.macro_tags(), the reading universe_log and the picks report use. It only knows its own sector names, so words it doesn't map (e.g. "Growth", "Defensives") are dropped.</p>` : "") +
     `</div><h2 class="pf-h">Full report</h2><div class="mac-md">${md(j.text)}</div>`;
 }
+
+// ── Macro tab visuals (2026-12-12): economic clock, risk gauges, yield curve, inflation, cross-asset.
+//    The clock's verdict marker and the gauges come from the report itself; the other markers and the
+//    charts from the pipeline files /api/macro sends as j.inputs (macro_regime, macro_fred, sentiment). ──
+// Clock phases in cycle order. "sys" = the pipeline's name for the same quadrant (macro_regime_classifier.py):
+// its REFLATION (growth up, inflation up) is the clock's Overheat, its DEFLATION is the clock's Reflation.
+const PHASES = [
+  { name: "Reflation", sys: "DEFLATION", asset: "BONDS", gi: "growth ↓ · inflation ↓" },
+  { name: "Recovery", sys: "GOLDILOCKS", asset: "STOCKS", gi: "growth ↑ · inflation ↓" },
+  { name: "Overheat", sys: "REFLATION", asset: "COMMODITIES", gi: "growth ↑ · inflation ↑" },
+  { name: "Stagflation", sys: "STAGFLATION", asset: "CASH", gi: "growth ↓ · inflation ↑" },
+];
+const sysIdx = s => PHASES.findIndex(p => p.sys === String(s || "").toUpperCase());
+// Position on the cycle, 0..4 (0 = start of Reflation): the clockwise angle of (inflation, growth) on the clock.
+function cyclePos(g, i) {
+  if (g == null || i == null || (g === 0 && i === 0)) return null;
+  const phi = Math.atan2(g, i) * 180 / Math.PI;
+  return ((((-90 - phi) % 360) + 360) % 360) / 90;
+}
+// The report's Regime line: "Transitioning (Reflation → Stagflation; ...)" -> on the boundary between the two
+// (next phase) or mid-way into the second; a single name -> the middle of that phase.
+function verdictPos(text) {
+  const names = [...String(text || "").matchAll(/GOLDILOCKS|REFLATION|STAGFLATION|DEFLATION/gi)].map(m => sysIdx(m[0]));
+  if (!names.length) return null;
+  const to = names.length > 1 ? names[1] : names[0], from = names.length > 1 && names[0] !== to ? names[0] : null;
+  if (from == null) return { p: to + 0.5, from, to };
+  return { p: to === (from + 1) % 4 ? (to || 4) : to + 0.5, from, to };
+}
+const phaseAt = p => PHASES[Math.min(3, Math.floor(p % 4 === 0 && p > 0 ? 3.999 : p % 4))];
+
+function clockSvg(marks, hi) {
+  const W = 1040, H = 376, L = 30, R = 30, T = 112, B = 58;
+  const mid = T + (H - T - B) / 2, A = (H - T - B) / 2 - 10;
+  const X = p => L + p / 4 * (W - L - R), cw = (W - L - R) / 4;
+  const gY = p => mid + Math.sin(Math.PI * p / 2) * A;            // growth vs trend (up = above)
+  const iY = p => mid - Math.cos(Math.PI * p / 2) * A * 0.82;     // inflation, one phase behind growth
+  const path = f => Array.from({ length: 161 }, (_, k) => k / 40).map((p, k) => `${k ? "L" : "M"}${X(p).toFixed(1)},${f(p).toFixed(1)}`).join("");
+  let g = `<defs><marker id="ck-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker></defs>`;
+  for (const [k, op] of hi) g += `<rect x="${X(k) + 2}" y="4" width="${cw - 4}" height="${H - 8}" rx="10" fill="var(--gold)" opacity="${op}"/>`;
+  PHASES.forEach((ph, k) => {
+    const cx = X(k + 0.5);
+    g += `<text x="${cx}" y="30" text-anchor="middle" class="ph-name">${ph.name}</text>
+      <text x="${cx}" y="49" text-anchor="middle" class="ph-gi">${ph.gi}</text>
+      <text x="${cx}" y="66" text-anchor="middle" class="ph-sys">pipeline: ${ph.sys}</text>
+      <rect x="${cx - 62}" y="${H - 40}" width="124" height="26" rx="13" fill="var(--panel)" stroke="var(--line)"/>
+      <text x="${cx}" y="${H - 22.5}" text-anchor="middle" class="ph-asset">${ph.asset}</text>`;
+    if (k) g += `<line x1="${X(k)}" x2="${X(k)}" y1="${T - 30}" y2="${H - 48}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
+  });
+  g += `<line x1="${L}" x2="${W - R}" y1="${mid}" y2="${mid}" stroke="var(--muted)" stroke-width="1"/>
+    <text x="${L + 2}" y="${mid - 6}" class="ck-note">trend growth</text>
+    <path d="${path(iY)}" fill="none" stroke="var(--s-spx)" stroke-width="2.2" stroke-dasharray="2 5" stroke-linecap="round"/>
+    <path d="${path(gY)}" fill="none" stroke="var(--s-trade)" stroke-width="3" stroke-linecap="round"/>`;
+  // central banks: cutting in the slump, hiking into the boom
+  for (const p of [0.38, 0.6, 0.82]) g += `<line x1="${X(p) - 30}" y1="${gY(p) + 26}" x2="${X(p) - 7}" y2="${gY(p) + 6}" stroke="var(--ink)" stroke-width="1.6" marker-end="url(#ck-arrow)"/>`;
+  for (const p of [2.18, 2.4, 2.62]) g += `<line x1="${X(p) - 30}" y1="${gY(p) - 26}" x2="${X(p) - 7}" y2="${gY(p) - 6}" stroke="var(--ink)" stroke-width="1.6" marker-end="url(#ck-arrow)"/>`;
+  g += `<text x="${X(0.38) - 36}" y="${gY(0.38) + 32}" class="ck-note" text-anchor="end">rate cuts</text>
+    <text x="${X(2.18) - 36}" y="${gY(2.18) - 22}" class="ck-note" text-anchor="end">rate hikes</text>
+    <text x="${X(0.12)}" y="${iY(0.12) - 9}" class="ck-note" style="fill:var(--s-spx)">inflation</text>`;
+  // markers: verdict (big dot + "we are here"), economy (ring), market (diamond); labels kept apart
+  const vm = marks.find(m => m.kind === "verdict");
+  for (const m of marks) {
+    const x = X(m.p), y = gY(m.p);
+    if (m.kind === "verdict") {
+      g += `<line x1="${x}" x2="${x}" y1="${T - 12}" y2="${y}" stroke="var(--brand)" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <rect x="${x - 50}" y="${T - 34}" width="100" height="22" rx="11" fill="var(--brand)"/>
+        <text x="${x}" y="${T - 18.5}" text-anchor="middle" class="ck-here">WE ARE HERE</text>
+        <circle cx="${x}" cy="${y}" r="9" fill="var(--brand)" stroke="var(--panel)" stroke-width="3"/>`;
+    } else {
+      const near = vm && Math.abs(X(vm.p) - x) < 70;
+      const ly = y + (m.kind === "fred" ? 30 : 30) + (near && m.kind === "market" ? 16 : 0);
+      g += m.kind === "fred"
+        ? `<circle cx="${x}" cy="${y}" r="7.5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/>`
+        : `<rect x="${x - 6.5}" y="${y - 6.5}" width="13" height="13" transform="rotate(45 ${x} ${y})" fill="var(--s-spx)" stroke="var(--panel)" stroke-width="2"/>`;
+      g += `<text x="${x}" y="${ly}" text-anchor="middle" class="ck-mlabel">${m.kind === "fred" ? "Economy" : "Market"}</text>`;
+    }
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Economic clock: the four phases of the cycle and where the latest readings put us">${g}</svg>`;
+}
+
+function clockCard(j, v, inp) {
+  const vp = verdictPos(v["Regime"]);
+  const f = inp?.fred || {}, r = inp?.regime || {};
+  const fp = f.status === "OK" ? cyclePos(f.growth_score, f.inflation_score) : null;
+  const mi = sysIdx(r.regime);
+  const marks = [];
+  if (fp != null) marks.push({ kind: "fred", p: fp });
+  if (mi >= 0) marks.push({ kind: "market", p: mi + 0.5 });
+  if (vp) marks.push({ kind: "verdict", p: vp.p });                // drawn last, on top
+  const hi = vp ? (vp.from != null ? [[vp.from, 0.07], [vp.to, 0.17]] : [[vp.to, 0.17]]) : mi >= 0 ? [[mi, 0.12]] : [];
+  const lead = vp ? PHASES[vp.to] : mi >= 0 ? PHASES[mi] : null;
+  const sc = n => n == null ? "–" : (n >= 0 ? "+" : "−") + fmt(Math.abs(n), 2);
+  const legend = [
+    vp ? `<span><i class="mk mk-v"></i><b>This report:</b> ${vp.from != null ? `moving from ${PHASES[vp.from].name} to ${PHASES[vp.to].name}` : PHASES[vp.to].name}</span>` : "",
+    fp != null ? `<span><i class="mk mk-f"></i><b>Economy (FRED):</b> growth ${sc(f.growth_score)} · inflation ${sc(f.inflation_score)} → ${phaseAt(fp).name}</span>` : "",
+    mi >= 0 ? `<span><i class="mk mk-m"></i><b>Market prices (pipeline):</b> ${PHASES[mi].name}${r.regime_override ? ` <span class="muted">(${esc(r.regime_override)})</span>` : ""}</span>` : "",
+  ].join("");
+  const div = f.divergence === "FULL_DIVERGENCE" ? `<span class="badge b-down">Market and economy disagree</span>` : "";
+  return `<div class="mv-card clock">
+    <div class="mv-head"><div><h3>Economic clock</h3><p class="sub">Growth against its trend and inflation move the economy round four phases; each has an asset class that tends to lead.${lead ? ` Now: <b>${lead.name} → ${lead.asset.toLowerCase()}</b>.` : ""}</p></div>${div}</div>
+    ${clockSvg(marks, hi)}
+    <div class="clock-legend">${legend}</div>
+    <p class="note">The pipeline names the quadrants differently: its REFLATION (growth and inflation both rising) is the clock's Overheat, and its DEFLATION is the clock's Reflation. Favoured by the pipeline now: ${esc((r.favored_sectors || []).join(", ") || "–")}.</p>
+  </div>`;
+}
+
+// ── risk gauges: the report's x/7 scores + CNN Fear & Greed ──
+const of7 = (s, key) => { const m = String(s || "").match(new RegExp(key + "\\s*(\\d)\\s*/\\s*7")); return m ? +m[1] : null; };
+const sevCls = n => n == null ? "" : n >= 5 ? "down" : n >= 3 ? "warn" : "up";
+function gauge7(label, n, word, sub) {
+  const pips = Array.from({ length: 7 }, (_, k) => `<i class="${k < n ? "on " + sevCls(n) : ""}"></i>`).join("");
+  return `<div class="gauge"><div class="l">${label}</div><div class="v ${sevCls(n)}">${n == null ? "–" : n}<small>/7</small> <span>${esc(word || "")}</span></div>
+    <div class="pips">${pips}</div><div class="s">${esc(sub)}</div></div>`;
+}
+function gaugeFG(fg) {
+  if (!fg || fg.score == null) return `<div class="gauge"><div class="l">Fear &amp; Greed</div><div class="v">–</div><div class="s">no sentiment data</div></div>`;
+  const s = Math.max(0, Math.min(100, fg.score));
+  return `<div class="gauge"><div class="l">Fear &amp; Greed (CNN)</div><div class="v ${s < 45 ? "down" : s > 55 ? "up" : ""}">${Math.round(s)} <span>${esc(fg.rating || "")}</span></div>
+    <div class="fg"><i style="left:${s}%"></i></div>
+    <div class="s">1 week ago ${fg.prev_1_week != null ? Math.round(fg.prev_1_week) : "–"} · 1 month ago ${fg.prev_1_month != null ? Math.round(fg.prev_1_month) : "–"}</div></div>`;
+}
+function gaugesRow(v, inp) {
+  const word = s => String(s || "").split(/[—(-]/)[0].trim();
+  return `<div class="gauges">
+    ${gauge7("Cycle position (Marks)", of7(v["Cycle Position"], "Marks"), word(v["Cycle Position"]), "how late the credit cycle is")}
+    ${gauge7("Fragility (Minsky)", of7(v["Fragility"], "Minsky"), word(v["Fragility"]), "leverage and speculation")}
+    ${gauge7("Systemic risk (Reinhart-Rogoff)", of7(v["Systemic Risk"], "R&R"), word(v["Systemic Risk"]), "crisis warning signs")}
+    ${gaugeFG(inp?.sentiment?.fear_greed)}
+  </div>`;
+}
+
+// ── small charts ──
+const niceStep = span => [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50].find(s => span / s <= 5) || 100;
+function yieldCurveSvg(pts, ff) {
+  const W = 360, H = 220, pad = { l: 40, r: 14, t: 22, b: 28 };
+  const vals = pts.map(p => p.v).concat(ff ?? []), step = niceStep(Math.max(...vals) - Math.min(...vals) + 0.3);
+  const lo = Math.floor((Math.min(...vals) - 0.1) / step) * step, hi = Math.ceil((Math.max(...vals) + 0.1) / step) * step;
+  const X = k => pad.l + 18 + k * (W - pad.l - pad.r - 36) / Math.max(pts.length - 1, 1);
+  const Y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
+  let g = "";
+  for (let v = lo; v <= hi + 1e-9; v += step) g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, step < 0.5 ? 2 : 1)}%</text>`;
+  if (ff != null) g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(ff)}" y2="${Y(ff)}" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="${W - pad.r}" y="${Y(ff) + 14}" text-anchor="end">Fed funds ${fmt(ff)}%</text>`;
+  g += `<path d="${pts.map((p, k) => `${k ? "L" : "M"}${X(k)},${Y(p.v)}`).join("")}" fill="none" stroke="var(--s-trade)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  pts.forEach((p, k) => g += `<circle cx="${X(k)}" cy="${Y(p.v)}" r="4.5" fill="var(--s-trade)" stroke="var(--panel)" stroke-width="2"/>
+    <text x="${X(k)}" y="${Y(p.v) - 10}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${fmt(p.v)}%</text>
+    <text x="${X(k)}" y="${H - 8}" text-anchor="middle">${p.l}</text>`);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="US Treasury yield curve">${g}</svg>`;
+}
+function inflationSvg(items, target = 2) {
+  const W = 360, H = 220, pad = { l: 78, r: 40, t: 18, b: 28 }, max = Math.max(5, Math.ceil(Math.max(...items.map(x => x.v)) + 0.5));
+  const X = v => pad.l + v / max * (W - pad.l - pad.r), bh = Math.min(30, (H - pad.t - pad.b) / items.length - 10);
+  let g = "";
+  for (let v = 0; v <= max; v++) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${pad.t - 6}" y2="${H - pad.b}" stroke="var(--line)"/><text x="${X(v)}" y="${H - 10}" text-anchor="middle">${v}%</text>`;
+  items.forEach((it, k) => {
+    const y = pad.t + k * ((H - pad.t - pad.b) / items.length) + 5, hot = it.v > 3;
+    g += `<text x="${pad.l - 8}" y="${y + bh / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${it.l}</text>
+      <rect x="${X(0)}" y="${y}" width="${Math.max(0, X(it.v) - X(0))}" height="${bh}" rx="4" fill="${hot ? "var(--down)" : "var(--s-spx)"}" opacity="${hot ? 0.85 : 1}"/>
+      <text x="${X(it.v) + 6}" y="${y + bh / 2 + 4}" style="fill:var(--ink);font-weight:600">${fmt(it.v, 1)}%</text>`;
+  });
+  g += `<line x1="${X(target)}" x2="${X(target)}" y1="${pad.t - 10}" y2="${H - pad.b}" stroke="var(--ink)" stroke-width="2"/><text x="${X(target) + 4}" y="${pad.t - 2}" style="fill:var(--ink)">2% target</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Inflation against the 2% target">${g}</svg>`;
+}
+const XASSETS = [["SPY", "US stocks"], ["QQQ", "Nasdaq 100"], ["IWM", "Small caps"], ["TLT", "Long Treasuries"], ["LQD", "IG credit"],
+  ["HYG", "High yield"], ["GLD", "Gold"], ["USO", "Oil"], ["DX-Y.NYB", "US dollar"]];
+// PDBC (broad commodities) left out: Yahoo's price drops by its large December distribution, which reads as a crash.
+let XA_PERIOD = "ret_1m";
+function xassetSvg(ind, key) {
+  const rows = XASSETS.filter(([t]) => ind?.[t]?.[key] != null).map(([t, l]) => ({ t, l, v: ind[t][key], ma: ind[t].above_ma200 }))
+    .sort((a, b) => b.v - a.v);
+  if (!rows.length) return `<p class="muted">No cross-asset data.</p>`;
+  const W = 360, rh = 21, pad = { l: 116, r: 46, t: 6, b: 6 }, H = pad.t + pad.b + rows.length * rh;
+  const m = Math.max(2, ...rows.map(r => Math.abs(r.v))), X = v => pad.l + (v + m) / (2 * m) * (W - pad.l - pad.r);
+  let g = `<line x1="${X(0)}" x2="${X(0)}" y1="0" y2="${H}" stroke="var(--muted)"/>`;
+  rows.forEach((r, k) => {
+    const y = pad.t + k * rh, x0 = X(Math.min(0, r.v)), w = Math.abs(X(r.v) - X(0));
+    g += `<text x="${pad.l - 8}" y="${y + 14}" text-anchor="end" style="fill:var(--ink)">${r.l} <tspan style="fill:var(--muted)">${r.t === "DX-Y.NYB" ? "DXY" : r.t}</tspan></text>
+      <rect x="${x0}" y="${y + 4}" width="${Math.max(w, 1)}" height="${rh - 8}" rx="3" fill="${r.v >= 0 ? "var(--up)" : "var(--down)"}"/>
+      ${r.v < 0 && X(r.v) - pad.l < 36   // long negative bar: value inside it, so it can't hit the label
+        ? `<text x="${X(r.v) + 5}" y="${y + 14}" style="fill:var(--panel);font-weight:600">${pct(r.v, 1)}</text>`
+        : `<text x="${r.v >= 0 ? X(r.v) + 5 : X(r.v) - 5}" y="${y + 14}" text-anchor="${r.v >= 0 ? "start" : "end"}" style="fill:var(--ink)">${pct(r.v, 1)}</text>`}`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Cross-asset returns">${g}</svg>`;
+}
+
+function macroVisuals(j, v) {
+  const inp = j.inputs;
+  if (!inp) return gaugesRow(v, null);
+  const f = inp.fred || {}, fi = f.indicators || {}, reg = inp.regime || {}, ind = reg.indicators || {};
+  const asOf = (reg.generated_at || f.generated_at || "").slice(0, 16).replace("T", " ");
+  const stale = asOf && j.date && asOf.slice(0, 10) !== j.date
+    ? `<p class="mv-stale">Charts and the Economy/Market markers use the pipeline's newest data (${esc(asOf)} UTC), not this report's day.</p>` : "";
+  const curve = [["3M", fi.DGS3MO], ["2Y", fi.DGS2], ["5Y", ind["^FVX"]?.last], ["10Y", fi.DGS10]].filter(([, x]) => x != null).map(([l, x]) => ({ l, v: x }));
+  const yoy = f.yoy || {}, infl = [["CPI", yoy["CPI"]], ["Core CPI", yoy["core CPI"]], ["PCE", yoy["PCE"]], ["Core PCE", yoy["core PCE"]]]
+    .filter(([, x]) => x != null).map(([l, x]) => ({ l, v: x }));
+  const spread = fi.T10Y2Y, real = fi.DFII10;
+  const xaBtns = [["ret_1m", "1M"], ["ret_3m", "3M"], ["ret_6m", "6M"]].map(([k, l]) => `<button type="button" class="btn" data-xa="${k}" aria-pressed="${k === XA_PERIOD}">${l}</button>`).join("");
+  return `${stale}${clockCard(j, v, inp)}
+    ${gaugesRow(v, inp)}
+    <div class="mv-grid">
+      <div class="mv-card"><h3>Yield curve</h3><p class="sub">US Treasuries${spread != null ? ` · 2s10s ${sgn(spread, 2)} pts` : ""}${real != null ? ` · 10Y real ${fmt(real)}%` : ""}</p>
+        ${curve.length > 1 ? yieldCurveSvg(curve, fi.DFF) : `<p class="muted">No yield data.</p>`}</div>
+      <div class="mv-card"><h3>Inflation vs target</h3><p class="sub">Year on year, latest month (FRED) · red = above 3%</p>
+        ${infl.length ? inflationSvg(infl) : `<p class="muted">No inflation data.</p>`}</div>
+      <div class="mv-card"><div class="mv-head"><div><h3>Cross-asset</h3><p class="sub">Return over the period</p></div><div class="seg" role="group" aria-label="Period">${xaBtns}</div></div>
+        <div id="mv-xasset">${xassetSvg(ind, XA_PERIOD)}</div></div>
+    </div>`;
+}
+let MACRO_SHOWN = null;  // the report on screen, for the cross-asset period switch
+$("#mac-body").addEventListener("click", e => {
+  const b = e.target.closest("[data-xa]");
+  if (!b || !MACRO_SHOWN) return;
+  XA_PERIOD = b.dataset.xa;
+  b.parentElement.querySelectorAll("[data-xa]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  $("#mv-xasset").innerHTML = xassetSvg(MACRO_SHOWN.inputs?.regime?.indicators, XA_PERIOD);
+});
 
 const MACRO = new Map();
 async function showMacro(day) {
@@ -678,6 +1284,8 @@ async function showMacro(day) {
     }
     const j = MACRO.get(key);
     $("#mac-pick").innerHTML = (j.dates || []).map(d => `<option value="${esc(d)}"${d === j.date ? " selected" : ""}>${esc(d)}</option>`).join("");
+    MACRO_SHOWN = j.date ? j : null;
+    $("#mac-pdf").disabled = !j.date; $("#mac-pdf").dataset.date = j.date || "";
     body.innerHTML = j.date ? renderMacro(j)
       : `<p class="muted">No macro reports yet. <code>/macro</code> saves them as data/daily_macro_report/macro_report_&lt;date&gt;.md.</p>`;
   } catch (e) { body.innerHTML = `<p class="down">Could not load the macro report: ${esc(e.message)}</p>`; }
@@ -788,22 +1396,296 @@ $("#reg-body").onclick = e => {
   $("#reg-rot").innerHTML = rotTable((REG.rotation || {})[REG_VIEW]);
 };
 
-// ── tabs: #trades (default), #report=<pdf path>, #macro or #macro=<date>, #regime ──
+// ── My portfolio (2026-12-13): a visitor builds a portfolio and compares it with ours. It is kept in this
+//    browser only (localStorage); the server just looks tickers up (/api/search) and sends closing prices
+//    (/api/prices). Buy and hold from each holding's entry date, each stock in its own currency (no FX, the
+//    same rule as our own line); money not allocated is cash at 0%. ──
+const MP_KEY = "eq_myportfolio_v1", MP_MAX = 30;
+const MP_CCY = { EUR: "€", USD: "$", GBP: "£" };
+const MP_CMPS = { eq: "Equity.ie portfolio", spx: "S&P 500", msci: "MSCI World" };
+const MP_BENCH = { spx: "^GSPC", msci: "URTH" };
+const MP_SYM_RE = /^[A-Z0-9][A-Z0-9.\-=^]{0,14}$/, MP_ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
+const mpDefault = () => ({ name: "My portfolio", start: "", ccy: "EUR", total: 10000, rows: [] });
+let MP = mpDefault();
+try { MP = { ...mpDefault(), ...JSON.parse(localStorage.getItem(MP_KEY) || "{}") }; } catch (e) { /* new portfolio */ }
+if (!Array.isArray(MP.rows)) MP.rows = [];
+const mpSave = () => { try { localStorage.setItem(MP_KEY, JSON.stringify(MP)); } catch (e) { /* storage off: kept for this visit */ } };
+let MP_PRICES = null, MP_CMP = "eq", mpTimer = null, mpSearchTimer = null, MP_HITS = [];
+
+const mpOurOpen = () => (D?.portfolio || []).filter(r => r.status === "OPEN");
+const mpOurSet = () => new Set(mpOurOpen().map(r => String(r.ticker).toUpperCase()));
+const mpExpStart = () => (D?.portfolio || []).map(r => r.entry_date).filter(Boolean).sort()[0] || "2026-10-09";
+const mpStatus = (t, bad = false) => { const el = $("#mp-status"); el.textContent = t || ""; el.classList.toggle("bad", !!bad); };
+function mpWeights(scaled = false) {
+  const tot = +MP.total || 0;
+  const w = MP.rows.map(r => { const v = Math.max(0, +r.value || 0); return r.mode === "amt" ? (tot > 0 ? v / tot : 0) : v / 100; });
+  const s = w.reduce((a, b) => a + b, 0);
+  return scaled && s > 1 ? w.map(x => x / s) : w;
+}
+// alloc: "20%" -> 20% of the portfolio, "2500" -> an amount in the portfolio's currency, empty -> what is left (max 20%)
+function mpAdd(sym, name = "", sector = "", alloc = "") {
+  sym = String(sym || "").trim().toUpperCase();
+  if (!MP_SYM_RE.test(sym)) return false;
+  if (MP.rows.some(r => r.symbol === sym)) { mpStatus(`${sym} is already in your portfolio.`); return false; }
+  if (MP.rows.length >= MP_MAX) { mpStatus(`At most ${MP_MAX} holdings.`, true); return false; }
+  const a = String(alloc || "").trim(), num = parseFloat(a.replace(/[^\d.]/g, ""));
+  let mode = "pct", value;
+  if (a && /%$/.test(a) && !isNaN(num)) value = num;
+  else if (a && !isNaN(num)) { mode = "amt"; value = num; }
+  else { const left = 100 - mpWeights().reduce((x, y) => x + y, 0) * 100; value = Math.max(0, Math.round(Math.min(left, 20) * 10) / 10); }
+  MP.rows.push({ symbol: sym, name, sector, mode, value, entry: "" });
+  mpSave(); renderMpRows(); renderMpPicks(); mpSchedule();
+  return true;
+}
+
+function renderMpSettings() {
+  $("#mp-name").value = MP.name || ""; $("#mp-start").value = MP.start; $("#mp-start").max = new Date().toISOString().slice(0, 10);
+  $("#mp-ccy").value = MP.ccy; $("#mp-total").value = MP.total;
+}
+function renderMpPicks() {
+  const held = new Set(MP.rows.map(r => r.symbol));
+  const picks = mpOurOpen();
+  $("#mp-picks").innerHTML = picks.length ? picks.map(r => { const t = String(r.ticker).toUpperCase();
+    return `<button type="button" class="mp-chip${held.has(t) ? " held" : ""}" draggable="${!held.has(t)}" data-sym="${esc(t)}" data-name="" data-sector="${esc(r.sector || "")}" title="${held.has(t) ? "already in your portfolio" : "click or drag to add"}">${esc(t)}</button>`; }).join("")
+    : `<span class="muted">none open right now</span>`;
+}
+// per holding: entry (first close on/after its entry date) and return to the last close
+function mpStats() {
+  const C = MP_PRICES?.closes || {}, out = {};
+  for (const r of MP.rows) {
+    const c = C[r.symbol] || {}, k = Object.keys(c).sort(), e = r.entry && r.entry > MP.start ? r.entry : MP.start;
+    const d = k.find(x => x >= e);
+    out[r.symbol] = d ? { d, p: c[d], ret: (c[k[k.length - 1]] / c[d] - 1) * 100 } : null;
+  }
+  return out;
+}
+function renderMpRows() {
+  const w = mpWeights(), our = mpOurSet(), cs = MP_CCY[MP.ccy] || "€", st = mpStats(), tot = +MP.total || 0;
+  $("#mp-rows").innerHTML = `<tr><th class="l">Holding</th><th>Allocation</th><th>Weight</th><th class="l">Bought on</th><th>Return</th><th></th></tr>` +
+    (MP.rows.map((r, k) => `<tr data-k="${k}">
+      <td class="l"><b>${esc(r.symbol)}</b>${our.has(r.symbol) ? ' <span class="badge b-buy">also ours</span>' : ""}<small>${esc([r.name, r.sector].filter(Boolean).join(" · "))}</small></td>
+      <td><div class="mp-alloc"><input type="number" min="0" step="any" data-f="value" value="${esc(r.value)}" aria-label="Allocation for ${esc(r.symbol)}">
+        <select data-f="mode" aria-label="Allocation unit for ${esc(r.symbol)}"><option value="pct"${r.mode !== "amt" ? " selected" : ""}>% of portfolio</option><option value="amt"${r.mode === "amt" ? " selected" : ""}>${cs} amount</option></select></div></td>
+      <td class="num">${fmt(w[k] * 100, 1)}%<small>${cs}${Math.round(w[k] * tot).toLocaleString("en-IE")}</small></td>
+      <td class="l"><input type="date" data-f="entry" value="${esc(r.entry || "")}" min="${esc(MP.start)}" aria-label="Date ${esc(r.symbol)} was bought (empty = start date)"></td>
+      <td class="num ${st[r.symbol] ? cls(st[r.symbol].ret) : ""}">${st[r.symbol] ? pct(st[r.symbol].ret) : MP_PRICES ? '<span class="muted">no prices</span>' : "–"}</td>
+      <td><button class="btn sm danger" data-del="${k}" type="button" aria-label="Remove ${esc(r.symbol)}">✕</button></td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">No holdings yet. Search above, or drag in one of our picks.</td></tr>`);
+  const s = w.reduce((a, b) => a + b, 0), over = s > 1.0001;
+  $("#mp-totals").innerHTML = MP.rows.length ? `${MP.rows.length} holding${MP.rows.length === 1 ? "" : "s"} · allocated <b class="${over ? "down" : ""}">${fmt(s * 100, 1)}%</b>` +
+    (over ? ` · <span class="down">over 100%: every weight is scaled down to fit</span>` : ` · cash ${fmt((1 - s) * 100, 1)}% (${cs}${Math.round((1 - s) * tot).toLocaleString("en-IE")})`) : "";
+}
+
+// the daily line: buy and hold from each entry, cash for what is not (yet) invested
+function mpSeries() {
+  const C = MP_PRICES?.closes;
+  if (!C || !MP.rows.length) return [];
+  const w = mpWeights(true), cash = 1 - w.reduce((a, b) => a + b, 0), today = new Date().toISOString().slice(0, 10);
+  const keys = {}; for (const s in C) keys[s] = Object.keys(C[s]).sort();
+  const on = (s, d) => { const k = keys[s] || []; let lo = 0, hi = k.length - 1, at = -1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (k[m] <= d) { at = m; lo = m + 1; } else hi = m - 1; } return at >= 0 ? C[s][k[at]] : null; };
+  const held = MP.rows.map(r => r.symbol), st = mpStats();
+  const days = [...new Set(held.flatMap(s => keys[s] || []))].filter(d => d >= MP.start && d <= today).sort();
+  const base = {}; for (const b of Object.values(MP_BENCH)) base[b] = days.length ? on(b, days[0]) : null;
+  const perf = PERF?.lines?.all?.series || [];
+  const ourAt = d => { let v = null; for (const p of perf) { if (p.date <= d) v = p.pf; else break; } return v; };
+  const our0 = days.length ? (ourAt(days[0]) ?? 0) : 0;
+  return days.map(d => {
+    let v = cash, n = 0;
+    MP.rows.forEach((r, k) => { const e = st[r.symbol], px = e && d >= e.d ? on(r.symbol, d) : null;
+      if (px && e.p) { v += w[k] * px / e.p; n++; } else v += w[k]; });
+    const ours = ourAt(d), b = s => base[s] && on(s, d) ? (on(s, d) / base[s] - 1) * 100 : null;
+    return { date: d, you: (v - 1) * 100, n,
+      eq: perf.length ? ((1 + (ours ?? 0) / 100) / (1 + our0 / 100) - 1) * 100 : null, spx: b(MP_BENCH.spx), msci: b(MP_BENCH.msci) };
+  });
+}
+function renderMpCompare() {
+  const card = $("#mp-cmp"), name = MP_CMPS[MP_CMP];
+  card.classList.toggle("vs-eq", MP_CMP === "eq");
+  document.querySelectorAll("[data-mpc]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.mpc === MP_CMP)));
+  $("#mp-key").innerHTML = `<span><i style="background:var(--s-trade)"></i>${esc(MP.name || "Your portfolio")}</span><span><i style="background:var(--s-spx)"></i>${esc(name)}</span>`;
+  $("#mp-since").textContent = MP.start ? `Since ${longDay(MP.start)}` : "";
+  $("#mp-note").textContent = "Buy and hold from each holding's purchase date; money not invested counts as cash (0%). Each stock in its own currency, " +
+    "as in our own line. The Equity.ie portfolio line starts on our first entry; before that it counts as cash. S&P 500 = index price; MSCI World = the URTH ETF.";
+  const el = $("#mp-chart"), sr = mpSeries().filter(p => p[MP_CMP] != null);
+  if (!MP.rows.length) { el.innerHTML = `<p class="muted">Add a few holdings to see the comparison.</p>`; $("#mp-sum").textContent = ""; return; }
+  if (!sr.length) { el.innerHTML = `<p class="muted">${MP_PRICES ? `No ${esc(name)} data for these dates.` : "Loading prices…"}</p>`; $("#mp-sum").textContent = ""; return; }
+  const end = sr[sr.length - 1], gap = end.you - end[MP_CMP], ours = mpOurSet(), mine = MP.rows.filter(r => ours.has(r.symbol)).length;
+  $("#mp-sum").innerHTML = `${esc(MP.name || "Your portfolio")} <b class="${cls(end.you)}">${pct(end.you)}</b> · ${esc(name)} <b class="${cls(end[MP_CMP])}">${pct(end[MP_CMP])}</b> · ` +
+    `<b class="${cls(gap)}">${fmt(Math.abs(gap), 2)} pts</b> ${gap >= 0 ? "ahead" : "behind"}` + (ours.size ? ` · you hold ${mine} of our ${ours.size} open picks` : "");
+  totalChart(el, sr.map(p => ({ date: p.date, a: p.you, b: p[MP_CMP], note: `${p.n} of ${MP.rows.length} holdings bought` })), MP.name || "Your portfolio", name, 1040, 300);
+}
+
+async function mpFetch() {
+  const syms = MP.rows.map(r => r.symbol);
+  if (!syms.length) { MP_PRICES = null; renderMpRows(); renderMpCompare(); return; }
+  const want = [...syms, ...Object.values(MP_BENCH)].join(","), key = want + "|" + MP.start;
+  if (MP_PRICES && MP_PRICES._key === key) { renderMpRows(); renderMpCompare(); return; }
+  mpStatus("Loading prices…");
+  try {
+    const j = await (await fetch(`/api/prices?symbols=${encodeURIComponent(want)}&start=${encodeURIComponent(MP.start)}`)).json();
+    if (j.error) throw new Error(j.error);
+    MP_PRICES = { ...j, _key: key };
+    const miss = (j.missing || []).filter(s => syms.includes(s));
+    mpStatus(miss.length ? `No prices found for ${miss.join(", ")}: counted as cash.` : "", miss.length > 0);
+  } catch (e) { mpStatus("Could not load prices: " + e.message, true); }
+  renderMpRows(); renderMpCompare();
+}
+const mpSchedule = () => { clearTimeout(mpTimer); mpTimer = setTimeout(mpFetch, 450); };
+
+// search: watchlist + Yahoo (ticker, ISIN or name); Enter adds the first hit, or a valid ticker as typed
+function renderMpHits(q) {
+  const box = $("#mp-results"), our = mpOurSet();
+  if (!q) { box.hidden = true; return; }
+  box.innerHTML = MP_HITS.length ? MP_HITS.map((h, k) => `<button type="button" class="mp-res" role="option" data-hit="${k}"><b>${esc(h.symbol)}</b>
+      <span>${esc(h.name || h.sector || "")}${h.exch ? ` <small>${esc(h.exch)}</small>` : ""}</span>${our.has(h.symbol) ? '<span class="badge b-buy mp-in">our pick</span>' : "<span></span>"}</button>`).join("")
+    : `<div class="mp-res" style="cursor:default"><span class="muted">No match${MP_SYM_RE.test(q.toUpperCase()) ? `: press Enter to add ${esc(q.toUpperCase())} as typed` : ""}.</span></div>`;
+  box.hidden = false;
+}
+async function mpSearch(q) {
+  try { const j = await (await fetch("/api/search?q=" + encodeURIComponent(q))).json(); if ($("#mp-q").value.trim() !== q) return;
+    MP_HITS = j.results || []; renderMpHits(q);
+    if (j.remote_error && !MP_HITS.length) mpStatus("Search by name or ISIN is unavailable right now: " + j.remote_error, true);
+  } catch (e) { MP_HITS = []; renderMpHits(q); }
+}
+async function mpImportText(text) {
+  const lines = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, 80);
+  let added = 0, missed = [];
+  for (const line of lines) {
+    const [a, b] = line.split(/[,;\t]/).map(x => (x || "").trim().replace(/^"|"$/g, ""));
+    if (!a || /^(ticker|symbol|isin|name|holding)$/i.test(a)) continue;
+    let sym = a.toUpperCase(), name = "", sector = "";
+    if (MP_ISIN_RE.test(sym) || !MP_SYM_RE.test(sym)) {       // an ISIN or a company name: look it up
+      try { const h = (await (await fetch("/api/search?q=" + encodeURIComponent(a))).json()).results?.[0];
+        if (!h) { missed.push(a); continue; } ({ symbol: sym, name, sector } = h); } catch (e) { missed.push(a); continue; }
+    }
+    if (mpAdd(sym, name, sector, b)) added++;
+  }
+  mpStatus(`Added ${added} holding${added === 1 ? "" : "s"} from the file.` + (missed.length ? ` Not found: ${missed.slice(0, 5).join(", ")}${missed.length > 5 ? "…" : ""}.` : ""), missed.length > 0);
+}
+function mpExport() {
+  const cs = MP.ccy, lines = ["ticker,allocation,unit,bought_on", ...MP.rows.map(r => [r.symbol, r.value, r.mode === "amt" ? cs : "%", r.entry || MP.start].join(","))];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
+  a.download = `${(MP.name || "my portfolio").replace(/[^\w\- ]+/g, "").trim() || "my portfolio"}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function showMyPtf() {
+  if (STATIC) {
+    $("#mp-static").hidden = false;
+    document.querySelectorAll("#myptf input, #myptf select, #myptf .mp-actions button").forEach(x => x.disabled = true);
+  }
+  if (!MP.start) { MP.start = mpExpStart(); mpSave(); }
+  renderMpSettings(); renderMpPicks(); renderMpRows(); renderMpCompare();
+  if (STATIC) return;
+  if (!PERF) await loadPerf();
+  if (MP.rows.length) mpFetch();
+}
+
+// ── wiring (once) ──
+$("#mp-name").onchange = e => { MP.name = e.target.value.trim().slice(0, 40) || "My portfolio"; mpSave(); renderMpCompare(); };
+$("#mp-start").onchange = e => { const v = e.target.value; if (!v) return; MP.start = v; MP.rows.forEach(r => { if (r.entry && r.entry < v) r.entry = ""; }); mpSave(); renderMpRows(); mpSchedule(); };
+$("#mp-ccy").onchange = e => { MP.ccy = e.target.value; mpSave(); renderMpRows(); };
+$("#mp-total").onchange = e => { MP.total = Math.max(0, +e.target.value || 0); mpSave(); renderMpRows(); renderMpCompare(); };
+$("#mp-rows").addEventListener("change", e => {
+  const tr = e.target.closest("tr[data-k]"), f = e.target.dataset.f;
+  if (!tr || !f) return;
+  const r = MP.rows[+tr.dataset.k];
+  if (f === "value") r.value = Math.max(0, +e.target.value || 0);
+  if (f === "mode") {                                  // keep the same money when switching unit
+    const tot = +MP.total || 0, w = r.mode === "amt" ? (tot > 0 ? r.value / tot : 0) : r.value / 100;
+    r.mode = e.target.value; r.value = r.mode === "amt" ? Math.round(w * tot) : Math.round(w * 1000) / 10;
+  }
+  if (f === "entry") r.entry = e.target.value && e.target.value > MP.start ? e.target.value : "";
+  mpSave(); renderMpRows(); renderMpCompare();
+});
+$("#mp-rows").addEventListener("click", e => {
+  const b = e.target.closest("[data-del]");
+  if (!b) return;
+  MP.rows.splice(+b.dataset.del, 1); mpSave(); renderMpRows(); renderMpPicks(); mpSchedule();
+});
+$("#mp-q").addEventListener("input", e => {
+  const q = e.target.value.trim(); clearTimeout(mpSearchTimer);
+  if (!q) { MP_HITS = []; renderMpHits(""); return; }
+  mpSearchTimer = setTimeout(() => mpSearch(q), 250);
+});
+$("#mp-q").addEventListener("keydown", e => {
+  if (e.key === "Escape") { $("#mp-results").hidden = true; return; }
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const q = e.target.value.trim(), h = MP_HITS[0];
+  if (h ? mpAdd(h.symbol, h.name, h.sector) : mpAdd(q)) { e.target.value = ""; MP_HITS = []; renderMpHits(""); }
+});
+$("#mp-results").addEventListener("click", e => {
+  const b = e.target.closest("[data-hit]");
+  if (!b) return;
+  const h = MP_HITS[+b.dataset.hit];
+  if (mpAdd(h.symbol, h.name, h.sector)) { $("#mp-q").value = ""; MP_HITS = []; renderMpHits(""); $("#mp-q").focus(); }
+});
+document.addEventListener("click", e => { if (!e.target.closest(".mp-search")) $("#mp-results").hidden = true; });
+$("#mp-picks").addEventListener("click", e => { const c = e.target.closest(".mp-chip:not(.held)"); if (c) mpAdd(c.dataset.sym, c.dataset.name, c.dataset.sector); });
+$("#mp-picks").addEventListener("dragstart", e => { const c = e.target.closest(".mp-chip"); if (c) e.dataTransfer.setData("text/plain", c.dataset.sym); });
+const mpDrop = $("#mp-drop");
+mpDrop.addEventListener("dragover", e => { e.preventDefault(); mpDrop.classList.add("over"); });
+mpDrop.addEventListener("dragleave", () => mpDrop.classList.remove("over"));
+mpDrop.addEventListener("drop", async e => {
+  e.preventDefault(); mpDrop.classList.remove("over");
+  if (STATIC) return;
+  const f = e.dataTransfer.files?.[0];
+  if (f) { if (f.size > 200000) { mpStatus("That file is too big (200 KB max).", true); return; } return mpImportText(await f.text()); }
+  const t = e.dataTransfer.getData("text/plain");
+  if (!t) return;
+  const parts = t.split(/[\r\n]+/).length > 1 || /[,;\t]/.test(t) ? null : t.trim();
+  if (parts && MP_SYM_RE.test(parts.toUpperCase())) { const r = mpOurOpen().find(x => String(x.ticker).toUpperCase() === parts.toUpperCase()); mpAdd(parts, "", r?.sector || ""); }
+  else mpImportText(t);
+});
+document.querySelectorAll("[data-mpc]").forEach(x => x.onclick = () => { MP_CMP = x.dataset.mpc; renderMpCompare(); });
+$("#mp-equal").onclick = () => { const n = MP.rows.length; if (!n) return; MP.rows.forEach(r => { r.mode = "pct"; r.value = Math.round(1000 / n) / 10; }); mpSave(); renderMpRows(); renderMpCompare(); };
+$("#mp-export").onclick = mpExport;
+$("#mp-clear").onclick = e => {               // two clicks, no browser dialog
+  const b = e.currentTarget;
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Click again to clear"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Clear"; }, 3000); return; }
+  delete b.dataset.armed; b.textContent = "Clear";
+  MP.rows = []; MP_PRICES = null; mpSave(); renderMpRows(); renderMpPicks(); renderMpCompare(); mpStatus("Portfolio cleared.");
+};
+
+// ── tabs: #readme (default: the landing page, 2026-12-12), #trades, #report=<pdf path>, #macro or #macro=<date>, #regime ──
 const go = hash => { location.hash = hash; };
-function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
-  const tab = h === "reports" || h.startsWith("report=") ? "reports" : h === "macro" || h.startsWith("macro=") ? "macro"
-    : h === "regime" ? "regime" : "portfolio";
-  document.querySelectorAll("section").forEach(x => x.classList.toggle("on", x.id === tab));
+const tabOf = h => h === "reports" || h.startsWith("report=") ? "reports" : h === "macro" || h.startsWith("macro=") ? "macro"
+  : h === "regime" ? "regime" : h === "myptf" ? "myptf" : h === "" || h === "readme" ? "readme" : "portfolio";
+function paintTab(tab) {
+  document.querySelectorAll("main > section").forEach(x => x.classList.toggle("on", x.id === tab));
   document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.s === tab));
+}
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)), tab = tabOf(h);
+  paintTab(tab);
+  if (tab === "readme") scrollTo(0, 0);
   if (tab === "reports" && D) { showReport(h.startsWith("report=") ? h.slice(7) : $("#rep-pick").value || null); scrollTo(0, 0); }
   if (tab === "macro") { showMacro(h.startsWith("macro=") ? h.slice(6) : null); scrollTo(0, 0); }
   if (tab === "regime") { showRegime(); scrollTo(0, 0); }
+  if (tab === "myptf") { showMyPtf(); scrollTo(0, 0); }
 }
 document.querySelectorAll("#nav button").forEach(x => x.onclick = () => go(x.dataset.s === "portfolio" ? "trades" : x.dataset.s));
 $("#rep-pick").onchange = e => go("report=" + encodeURIComponent(e.target.value));
 $("#mac-pick").onchange = e => go("macro=" + e.target.value);
+// Macro report -> PDF (2026-12-12): the browser's own "Save as PDF", with only the report on the page
+// (print CSS), always in the light theme, and the file named after the report's date. Works the same
+// on localhost and on the static AWS build (nothing server-side).
+$("#mac-pdf").onclick = () => {
+  const d = $("#mac-pdf").dataset.date;
+  if (!d) return;
+  const root = document.documentElement, theme = root.dataset.theme, title = document.title;
+  root.dataset.theme = "light"; document.title = `Equity.ie macro report ${d}`;
+  addEventListener("afterprint", () => {
+    if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
+    document.title = title;
+  }, { once: true });
+  print();
+};
 addEventListener("hashchange", route);
+paintTab(tabOf(decodeURIComponent(location.hash.slice(1))));  // the right tab at once; route() runs again once the data is in
 
 // This is a daily snapshot, not live prices, so say so - dated by the prices themselves
 // (last_date in portfolio_human) rather than by when the file was built.
@@ -823,6 +1705,7 @@ function renderAsOf() {
     renderPortfolio();
     renderAsOf();
     route();
+    loadPerf();  // price history for the Performance chart (slow first time: one Yahoo download)
   } catch (e) { $("#err").style.display = "block"; $("#err").textContent = "Could not load data: " + e.message; }
 })();
 </script>
