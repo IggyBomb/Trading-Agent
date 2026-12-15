@@ -1,5 +1,5 @@
-aws_auth - the sign-in callback that runs on AWS
-================================================
+UI/aws_auth - the sign-in callback that runs on AWS
+===================================================
 
 index.mjs is the only code of this project that does not run on the laptop. Cognito sends
 the browser to /auth/callback?code=... after a Google sign-in; this swaps the code for
@@ -33,7 +33,9 @@ which is public.
     USER_POOL_ID     <region>_xxxxxxxxx
     SITE_URL         https://<dist>.cloudfront.net                 (no trailing slash)
     CF_KEY_PAIR_ID   the CloudFront public key id, starts with K
-    CF_PRIVATE_KEY   the private key, full PEM including the BEGIN/END lines
+    CF_PRIVATE_KEY   the private key, full PEM including the BEGIN/END lines, on ONE line
+                     with literal \n where the newlines were: the console's field is a
+                     single line. index.mjs turns them back into newlines.
     COOKIE_HOURS     8      optional; also the interval the visit counter can resolve
     USER_TABLE       unset for phase B; set it in phase C and the counting starts
 
@@ -58,7 +60,9 @@ working /auth/* behaviour in front of it, it locks you out of your own site.
 
  3. CloudFront -> Key management -> Key groups -> Create: add that public key.
 
- 4. Lambda -> Create function, Node.js 22, paste index.mjs, set the variables above.
+ 4. Lambda -> Create function, newest Node.js runtime (26.x at the time of writing; anything
+    from 20 up has global fetch, JWK import in node:crypto and the bundled AWS SDK v3).
+    Paste index.mjs, set the variables above.
     Timeout 10s is plenty. Phase C also needs dynamodb:UpdateItem and dynamodb:PutItem on
     the one table added to its execution role.
 
@@ -80,11 +84,13 @@ working /auth/* behaviour in front of it, it locks you out of your own site.
     Without these the login page needs a cookie to be read, which only a login can give you.
     This is the circular lockout, and it is the usual way this goes wrong.
 
- 8. Only now: the default behaviour (*) -> Edit -> Restrict viewer access -> yes ->
-    trusted key group -> the one from step 3.
+ 8. Error pages -> Create custom error response: 403 -> /login.html -> 200. This is what
+    turns "no cookie" into the login page instead of an XML error. Harmless on its own,
+    because nothing answers 403 yet, so it goes before the step that makes things 403.
 
- 9. Error pages -> Create custom error response: 403 -> /login.html -> 200. This is what
-    turns "no cookie" into the login page instead of an XML error.
+ 9. LAST, and this is the one that closes the gate: the default behaviour (*) -> Edit ->
+    Restrict viewer access -> yes -> trusted key group -> the one from step 3. Until this,
+    the site is public; after it, every path except the three above needs a signed cookie.
 
 Then open the site signed out. You should land on login.html, get Google, and come back to
 a working dashboard. publish_dashboard.py already builds login.html with the right sign-in
@@ -104,3 +110,11 @@ often they happen:
     wrong audience           CLIENT_ID is from a different app client than signed in
     502 from /auth/callback  the function URL origin is missing the origin request policy
 
+EXIT TRADE (since 2026-12-14)
+-----------------------------
+This function only sets one more cookie, `tsess` (who you are, and whether you are in the
+Cognito group `editors`), signed with:
+    SESSION_SECRET   random string, the SAME value as in the exits Lambda. Unset = no cookie.
+    (optional) EDITOR_GROUP   default: editors
+The exit routes themselves are a separate Lambda, on purpose: UI/exit_trade/exits.mjs.
+Description, diagram and setup: UI/exit_trade/README.txt

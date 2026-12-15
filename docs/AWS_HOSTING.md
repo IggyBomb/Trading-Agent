@@ -395,47 +395,44 @@ Done and verified on the live site:
   - publishing/publish_dashboard.py bakes the server's replies into flat files
   - the bucket is private; CloudFront reads it through OAC; the bare URL serves the dashboard
   - a scoped IAM user (PutObject/DeleteObject/ListBucket on the one bucket) uploads it
-  - aws_loaders/load_site.py does that upload, and is step 7 of the 22:45 task
+  - UI/aws_loaders/load_site.py does that upload, and is step 8 of the 22:45 task (step 6 reruns
+    pipeline/sector_rotation.py so the rotation shown is end-of-session, not the 16:00 one)
   - login.html and privacy.html are built by the publish step, so the --delete sync cannot
     remove them. Both degrade honestly until secrets/aws.json gains a cognito block and a
     privacy_contact: the sign-in button is disabled and the build says so.
 
-Not done:
+Phase B is done too (2026-12-12), and the site is no longer public. Verified from a browser
+that had never signed in: /, api/data.json and the report files all return the login page,
+while /login.html, /privacy.html and /auth/* stay open, which is exactly the set needed to
+obtain a cookie. Signing in with Google lands on the dashboard.
 
-  - AUTHENTICATION. The URL is public. Anyone holding it reads the positions, entry prices,
-    stops, targets and the written analysis.
-  - the visit counting that was the point of the login (phase C, the DynamoDB table)
-  - DeleteObject has never been exercised; it first matters the day a position closes
-  - the privacy notice has no contact address, which GDPR requires before a real sign-in
-  - the prices are still redistributed from the laptop's own source (see below)
+What is in place:
 
-Cognito, phase A done (2026-12-11, verified by a real Google sign-in). A user pool exists
-in the same region as the bucket on the Essentials tier, with an app client, the Cognito-hosted
-domain, Google as an identity provider, and Google enabled on the app client. Signing in with
-Google returns the browser to /auth/callback?code=..., which is the whole of phase A: the
-AccessDenied there is expected, because nothing serves that path yet. The pool id, app client
-id, domain and callback are in secrets/aws.json (not in git), and publish_dashboard.py builds
-the sign-in link into login.html from them.
+  - a user pool on the Essentials tier in the bucket's region, with Google as an identity
+    provider and Google enabled on the app client
+  - UI/aws_auth/index.mjs on Lambda behind a function URL, reached through a /auth/* behaviour
+  - an RSA key pair: the public half registered with CloudFront in a key group, the private
+    half in secrets/ and in the function's environment, where it signs the session cookie
+  - the default behaviour restricted to that key group, and 403 mapped to /login.html as 200
+  - the function's own execution role, which can write to one DynamoDB table and its own
+    logs and nothing else. It started on a shared PowerUserRole, which gave the one publicly
+    reachable piece of the system near-total access to the account.
+
+Still to do:
+
+  1. Phase C, the counting. The code is written and dormant: set USER_TABLE on the function
+     and it starts. It needs a DynamoDB table keyed on PK and SK, on PROVISIONED capacity at
+     1 read and 1 write unit, because the perpetual free tier covers provisioned capacity
+     only, and a TTL on the "ttl" attribute.
+  2. A contact address in the privacy notice, which the build warns about until it is set.
+     GDPR needs one before a real user signs in.
+  3. DeleteObject has never been exercised; it first matters the day a position closes.
+  4. The prices are still redistributed from the laptop's own source (see below).
 
 Two settings cost time and are worth knowing again. The app client's default redirect URI is
 not the allowed-callback list: the callback has to be in BOTH, or Cognito answers
 redirect_mismatch. And a provider existing on the pool does not offer it on the sign-in page;
 the app client has its own list of providers it may use.
-
-What remains:
-
-  1. Phase B. The Lambda itself is written: aws_auth/index.mjs, no dependencies, pastes into
-     the console editor. Its README has the environment variables and the build order. What
-     is left is console work: an RSA key pair and a CloudFront key group for the cookies, the
-     function and its URL, a /auth/* behaviour, behaviours for login.html and privacy.html
-     that do NOT require a cookie, and only then the default behaviour restricted to the key
-     group, plus a 403 -> /login.html error response. That last-but-one step is what starts
-     enforcing the login, so it goes last; doing it early locks you out of your own site, as
-     does forgetting the login.html behaviour. Every CloudFront change takes minutes to
-     deploy, so this is slow to iterate and not a tired-at-midnight job.
-  2. Phase C, the user table: one DynamoDB item per user and one per day they signed in, both
-     written by that Lambda, with a TTL on the daily items.
-  3. A contact address in the privacy notice, which the build warns about until it is set.
 
 The client secret belongs in the Lambda's environment variables and nowhere else. Not in this
 repo, which is public, and not in a chat.

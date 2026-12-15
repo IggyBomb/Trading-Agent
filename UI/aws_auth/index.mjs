@@ -7,13 +7,18 @@
 //   4. mints CloudFront signed cookies (what actually unlocks the site)
 //   5. redirects to the dashboard
 //
+// It also sets one more cookie, `tsess`: who you are and whether you are an editor, signed with
+// SESSION_SECRET. The EXIT TRADE function (UI/exit_trade/exits.mjs, a separate Lambda) reads it.
+// It lives in its own function so that nothing it does can break sign-in, and so that it never
+// holds the Cognito client secret or the CloudFront private key.
+//
 // No dependencies: node:crypto verifies RS256 and signs the CloudFront policy, fetch is
 // global on the Node 20+ runtime, and the DynamoDB client is bundled with it. So this file
 // pastes straight into the Lambda console editor with nothing to build.
 //
 // Read docs/AWS_HOSTING.md for how it sits behind CloudFront.
 
-import { createPublicKey, createVerify, createSign } from "node:crypto";
+import { createPublicKey, createVerify, createSign, createHmac } from "node:crypto";
 import { DynamoDBClient, UpdateItemCommand, PutItemCommand } from "@aws-sdk/client-dynamodb";
 
 const {
@@ -24,11 +29,17 @@ const {
   USER_POOL_ID,            // eu-north-1_xxxxxxxxx
   SITE_URL,                // https://<dist>.cloudfront.net
   CF_KEY_PAIR_ID,          // the CloudFront public key id, K...
-  CF_PRIVATE_KEY,          // the matching private key, PEM
+  CF_PRIVATE_KEY: CF_PRIVATE_KEY_RAW,   // the matching private key, PEM (see below)
   USER_TABLE,              // optional: leave unset until phase C
   COOKIE_HOURS = "8",      // how long a session lasts; also the visit-counting interval
   AWS_REGION,
+  SESSION_SECRET,          // random string shared with the exits Lambda; unset = no tsess cookie
+  EDITOR_GROUP = "editors",   // the Cognito group whose members may close trades
 } = process.env;
+
+// The Lambda console's environment-variable field is a single line, so a PEM has to be
+// pasted with literal \n in place of its newlines. Accept either form.
+const CF_PRIVATE_KEY = (CF_PRIVATE_KEY_RAW || "").replace(/\\n/g, "\n");
 
 const ISSUER = `https://cognito-idp.${AWS_REGION}.amazonaws.com/${USER_POOL_ID}`;
 const ddb = USER_TABLE ? new DynamoDBClient({}) : null;
@@ -136,6 +147,21 @@ async function recordVisit(claims) {
   }));
 }
 
+// ----------------------------------------------------------- session cookie
+
+// CloudFront's cookies say "may read the site" but not WHO you are, and the exit routes need
+// that. `tsess` carries it, HMAC-signed so it cannot be edited in the browser. Path=/api/exits:
+// it is only ever sent to the exit routes. Group membership is read here, at sign-in, so adding
+// or removing an editor takes effect at their next sign-in (at most COOKIE_HOURS).
+export function makeSession(claims, expiresAt, secret = SESSION_SECRET) {
+  const groups = claims["cognito:groups"] || [];
+  const body = Buffer.from(JSON.stringify({
+    sub: claims.sub, email: claims.email || "", name: claims.given_name || claims.name || "",
+    editor: groups.includes(EDITOR_GROUP), exp: expiresAt,
+  })).toString("base64url");
+  return `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
+}
+
 // ------------------------------------------------------------------ handler
 
 const redirect = (to, cookies = []) => ({
@@ -181,8 +207,13 @@ export const handler = async (event) => {
     }
 
     const expiresAt = Math.floor(Date.now() / 1000) + Number(COOKIE_HOURS) * 3600;
+    const cookies = signedCookies(expiresAt);
+    if (SESSION_SECRET) {
+      const age = expiresAt - Math.floor(Date.now() / 1000);
+      cookies.push(`tsess=${makeSession(claims, expiresAt)}; Path=/api/exits; Secure; HttpOnly; SameSite=Strict; Max-Age=${age}`);
+    }
     console.log(`signed in ${claims.email}`);
-    return redirect(`${SITE_URL}/`, signedCookies(expiresAt));
+    return redirect(`${SITE_URL}/`, cookies);
   } catch (e) {
     console.error("sign-in failed", e);
     return redirect(`${SITE_URL}/login.html?e=signin_failed`);

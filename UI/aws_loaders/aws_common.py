@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-aws_loaders/aws_common.py - shared pieces for the upload scripts in this folder.
+UI/aws_loaders/aws_common.py - shared pieces for the upload scripts in this folder.
 
 The loaders do not talk to AWS directly. They drive the AWS CLI, which is already installed
 and which gives us incremental upload, content-type detection and stale-file deletion for
 free. Nothing here needs boto3.
 
-Read aws_loaders/README.txt first. The whole hosting design is in docs/AWS_HOSTING.md.
+Read UI/aws_loaders/README.txt first. The whole hosting design is in docs/AWS_HOSTING.md.
 """
 
 import json
@@ -16,7 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+# This file lives in UI/aws_loaders/, so the repo root is two folders up. If the folder
+# moves again, this is the line to change: everything below is relative to it.
+ROOT = Path(__file__).resolve().parents[2]
 BUILD = ROOT / "build" / "dashboard"      # what publishing/publish_dashboard.py writes
 CONFIG = ROOT / "secrets" / "aws.json"    # not in git; see README.txt for the shape
 
@@ -97,6 +99,40 @@ def run_aws(args, cfg, dry_run=False, quiet=False):
     if os.environ.get("AWS_PROFILE", "x") == "":
         env = {k: v for k, v in os.environ.items() if k != "AWS_PROFILE"}
     return subprocess.run(cmd, env=env).returncode
+
+
+def invalidate(cfg, paths=("/*",)):
+    """Clear CloudFront's edge caches so an upload is visible at once instead of in a minute.
+
+    Two caches sit in front of a visitor, and this only empties one of them. CloudFront
+    holds a copy at the edge; the browser holds its own. Cache-Control says 60 seconds, so
+    without this a change takes up to a minute to appear, and the browser can hold its copy
+    for up to a minute more on top. Invalidating makes the edge fetch again immediately; a
+    reload (or waiting out the minute) deals with the browser.
+
+    An invalidation is not worth failing the upload over: the files are already in the
+    bucket and would appear on their own. So this warns and lets the caller carry on.
+    AWS gives 1000 invalidation paths a month free, and "/*" counts as one, so the nightly
+    run uses about 30 of them.
+    """
+    dist = (cfg.get("cloudfront") or {}).get("distribution_id")
+    if not dist:
+        print("  ! no cloudfront.distribution_id in secrets/aws.json: not invalidating.")
+        print("    The upload still lands; it just takes up to a minute to show.")
+        return 0
+    print(f"Invalidating the CloudFront cache of {dist}")
+    rc = run_aws(["cloudfront", "create-invalidation",
+                  "--distribution-id", dist,
+                  "--paths", *paths,
+                  "--query", "Invalidation.{id:Id,status:Status}",
+                  # explicit, so a profile saved with `output = JSON` (the CLI only accepts
+                  # lowercase) cannot break it: sync prints no formatted output, this does
+                  "--output", "json"], cfg)
+    if rc:
+        print("  ! the invalidation failed. The upload itself was fine; the new files will")
+        print("    appear once the 60 second cache expires. If this keeps happening, the")
+        print("    IAM user needs cloudfront:CreateInvalidation on the distribution.")
+    return rc
 
 
 def main(fn):

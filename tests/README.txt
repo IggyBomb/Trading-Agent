@@ -32,6 +32,21 @@ LAYOUT
       close above trigger\              Test 5: buy WAIT names at the CLOSE above their
         README.txt                      trigger instead of judging them again?
         close_above_trigger.py
+      pullback trigger\                 Test 6: limit buy WAIT names at their "pullback
+        README.txt                      holding $X" level instead of judging them again?
+        pullback_trigger_test.py        (permanent monitor)
+      consolidation entry\              Test 7: buy every consolidation setup at the scan price
+        README.txt                      instead of BUY / WAIT / PASS? (permanent monitor)
+        consolidation_entry_test.py
+      sector momentum\                  shadow test: +/-5 composite points for stocks in the
+        README.txt                      strongest / weakest sector ETFs (21 sessions)?
+                                        B always, C only while it has recently worked
+        sector_momentum_test.py
+    scoreboard\                         the RULES SCOREBOARD (since 2026-12-15): reads every
+      README.txt                        running test, champion vs challenger, rolling view,
+      scoreboard.py, market_phase.py    edge by market phase and by macro sector stance
+      macro_wind.py                     (macro_wind.py). Read-only, nightly.
+      test_scoreboard.py                (its unit tests live here too)
     closed tests\
       closed_tests_1_and_2_2026-12-08.txt   Test 1 give-back exit, Test 2 breakout confirmation
     conftest.py, test_*.py, ...         unit tests
@@ -55,7 +70,19 @@ RUNNING NOW
                         decision when 30 out-of-sample CALM fired runs are fully closed
                         (~late February / March; CALM only, same pass rule as Test 4)
                         results: data\running_tests.db, table close_above_trigger (rebuilt nightly)
-                        nightly: 22:45 task, action 3 (last step, after Test 4)
+                        nightly: 22:45 task, action 3 (after Test 4)
+  pullback trigger      started 2026-12-15 (out-of-sample from scan date 2026-12-16), Test 6, PERMANENT
+                        decision when 20 out-of-sample CALM events are fully closed (~late February)
+                        results: data\running_tests.db, table pullback_trigger (rebuilt nightly)
+                        nightly: 22:45 task, action 3 (step 5b, after Test 5)
+  consolidation entry   started 2026-12-15 (out-of-sample from scan date 2026-12-16), Test 7, PERMANENT
+                        decision when 30 out-of-sample CALM events are fully closed (~early February)
+                        results: data\running_tests.db, table consolidation_entry (rebuilt nightly)
+                        nightly: 22:45 task, action 3 (step 5c, after Test 6)
+  sector momentum       started 2026-12-15 (out-of-sample from scan date 2026-12-16)
+                        decision when 40 test days have 10-day results (~early March 2027)
+                        results: data\running_tests.db, table sector_momentum (rebuilt nightly)
+                        nightly: 22:45 task, action 3 (step 6, after the universe log)
 
 
 CLOSED

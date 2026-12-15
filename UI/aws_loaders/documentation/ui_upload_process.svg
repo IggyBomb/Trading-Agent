@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 745" width="1040" height="745" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3d4a44"/>
+    </marker>
+    <style>
+      .lane { fill: #f7f4ec; stroke: #d8d1bf; }
+      .lh { font-size: 15px; font-weight: 700; fill: #1f3a2e; }
+      .ls { font-size: 12px; fill: #6b6a62; }
+      .box { fill: #ffffff; stroke: #b9b19b; stroke-width: 1.2; rx: 8; }
+      .key { fill: #e8efe9; stroke: #1f3a2e; stroke-width: 1.6; rx: 8; }
+      .aws { fill: #fdf3e1; stroke: #b98a2e; stroke-width: 1.4; rx: 8; }
+      .t { font-size: 13px; font-weight: 600; fill: #1c1c1a; }
+      .s { font-size: 11.5px; fill: #4a4a45; }
+      .m { font-size: 11px; fill: #4a4a45; font-family: Consolas, Menlo, monospace; }
+      .lab { font-size: 11px; fill: #3d4a44; font-style: italic; }
+      .ln { stroke: #3d4a44; stroke-width: 1.4; fill: none; }
+      .dash { stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <text x="20" y="32" font-size="20" font-weight="700" fill="#1f3a2e">How the dashboard gets to AWS, every weekday night</text>
+
+  <!-- lanes -->
+  <rect class="lane" x="20" y="50" width="320" height="650" rx="10"/>
+  <text class="lh" x="36" y="76">1 · Laptop: the two nightly tasks</text>
+  <text class="ls" x="36" y="94">22:45 scan_daily_update · 23:00 picks_report</text>
+
+  <rect class="lane" x="360" y="50" width="320" height="650" rx="10"/>
+  <text class="lh" x="376" y="76">2 · Laptop: data in, files out</text>
+  <text class="ls" x="376" y="94">only build/dashboard/ is uploaded</text>
+
+  <rect class="lane" x="700" y="50" width="320" height="650" rx="10"/>
+  <text class="lh" x="716" y="76">3 · AWS (eu-north-1)</text>
+  <text class="ls" x="716" y="94">no code runs per page view</text>
+
+  <!-- lane 1: steps -->
+  <rect class="box" x="40" y="112" width="280" height="56"/>
+  <text class="t" x="52" y="134">22:45 · Step 1 · portfolio_human.py sync</text>
+  <text class="s" x="52" y="154">new BUYs + latest prices into the DB</text>
+
+  <rect class="box" x="40" y="184" width="280" height="44"/>
+  <text class="t" x="52" y="203">22:45 · Steps 2–5 · universe log, tests</text>
+  <text class="s" x="52" y="220">not used by the dashboard</text>
+
+  <rect class="box" x="40" y="244" width="280" height="56"/>
+  <text class="t" x="52" y="266">22:45 · Step 6 · sector_rotation.py</text>
+  <text class="s" x="52" y="286">full-day rotation for Market regime</text>
+
+  <rect class="key" x="40" y="330" width="280" height="64"/>
+  <text class="t" x="52" y="352">23:00 · Step 7 · picks reports</text>
+  <text class="m" x="52" y="370">claude -p "/picks_report"</text>
+  <text class="s" x="52" y="386">one report per open position</text>
+
+  <rect class="key" x="40" y="424" width="280" height="80"/>
+  <text class="t" x="52" y="446">23:00 · Step 8 · BUILD + UPLOAD</text>
+  <text class="m" x="52" y="464">UI/aws_loaders/load_site.py --build</text>
+  <text class="s" x="52" y="480">--build: publish_dashboard.py, then</text>
+  <text class="s" x="52" y="496">s3 sync --delete, invalidation /*</text>
+
+  <rect class="box" x="40" y="540" width="280" height="140" style="fill:#fbfaf6"/>
+  <text class="t" x="52" y="562">By hand (repo root)</text>
+  <text class="m" x="52" y="584">load_site.py --build</text>
+  <text class="s" x="52" y="600">  rebuild + upload + invalidate</text>
+  <text class="m" x="52" y="620">load_site.py --dry-run</text>
+  <text class="m" x="52" y="640">load_prices.py / load_reports.py</text>
+  <text class="s" x="52" y="656">  one half only, no rebuild</text>
+  <text class="s" x="52" y="672">log: logs/load_site_after_picks.log</text>
+
+  <!-- lane 2: inputs -->
+  <rect class="box" x="380" y="112" width="280" height="168"/>
+  <text class="t" x="392" y="134">Inputs the build reads</text>
+  <text class="m" x="392" y="156">data/scan_tracking.db</text>
+  <text class="s" x="402" y="171">portfolio_human → Trades</text>
+  <text class="m" x="392" y="191">data/picks daily report/&lt;date&gt;/</text>
+  <text class="s" x="402" y="206">*_spec.json → Reports</text>
+  <text class="m" x="392" y="226">data/daily_macro_report/</text>
+  <text class="s" x="402" y="241">newest report → Macro</text>
+  <text class="m" x="392" y="261">data/macro_regime.json, sector_…</text>
+  <text class="s" x="402" y="275">regime files → Market regime</text>
+
+  <rect class="key" x="380" y="330" width="280" height="200"/>
+  <text class="t" x="392" y="352">build/dashboard/</text>
+  <text class="m" x="392" y="376">index.html  (UI/dashboard/index.html)</text>
+  <text class="m" x="392" y="396">login.html, privacy.html</text>
+  <text class="m" x="392" y="416">api/data.json</text>
+  <text class="m" x="392" y="436">api/report/&lt;TICKER&gt;_…json</text>
+  <text class="m" x="392" y="456">api/macro.json</text>
+  <text class="m" x="392" y="476">api/regime.json</text>
+  <text class="s" x="392" y="500">open positions only; ~15 files,</text>
+  <text class="s" x="392" y="516">never .env, secrets/ or raw data</text>
+
+  <rect class="box" x="380" y="560" width="280" height="80" style="fill:#fbfaf6"/>
+  <text class="t" x="392" y="582">Not uploaded</text>
+  <text class="s" x="392" y="602">Local dashboard: UI/dashboard/server.py</text>
+  <text class="s" x="392" y="618">http://localhost:8000, reads the DB live</text>
+
+  <!-- lane 3: AWS -->
+  <rect class="aws" x="720" y="112" width="280" height="72"/>
+  <text class="t" x="732" y="134">S3 bucket (private)</text>
+  <text class="m" x="732" y="154">trading-agent-ui-test-f929a9</text>
+  <text class="s" x="732" y="172">readable only by CloudFront (OAC)</text>
+
+  <rect class="aws" x="720" y="240" width="280" height="90"/>
+  <text class="t" x="732" y="262">CloudFront</text>
+  <text class="m" x="732" y="282">d3864somahb9vy.cloudfront.net</text>
+  <text class="s" x="732" y="300">edge cache (60 s), cleared by step 8</text>
+  <text class="s" x="732" y="318">requires signed cookies</text>
+
+  <rect class="box" x="720" y="390" width="280" height="64"/>
+  <text class="t" x="732" y="412">Your browser</text>
+  <text class="s" x="732" y="432">has its own cache: Ctrl + F5</text>
+  <text class="s" x="732" y="448">no cookie → login.html</text>
+
+  <rect class="aws" x="720" y="520" width="280" height="110"/>
+  <text class="t" x="732" y="542">Sign-in (once per session)</text>
+  <text class="s" x="732" y="562">Google → Cognito → /auth/callback</text>
+  <text class="s" x="732" y="580">Lambda UI/aws_auth/index.mjs:</text>
+  <text class="s" x="742" y="597">checks tokens, logs the visit (DynamoDB),</text>
+  <text class="s" x="742" y="614">sets CloudFront signed cookies</text>
+
+  <!-- arrows lane 1 → lane 2 -->
+  <path class="ln" d="M320,140 L380,160" marker-end="url(#a)"/>
+  <text class="lab" x="326" y="138">writes</text>
+  <path class="ln" d="M320,272 L380,262" marker-end="url(#a)"/>
+  <text class="lab" x="326" y="296">writes</text>
+  <path class="ln" d="M520,280 L520,330" marker-end="url(#a)"/>
+  <text class="lab" x="526" y="310">read by step 8</text>
+  <path class="ln" d="M320,352 L380,272" marker-end="url(#a)"/>
+  <text class="lab" x="326" y="328">writes</text>
+  <path class="ln" d="M320,450 L380,450" marker-end="url(#a)"/>
+  <text class="lab" x="328" y="443">builds</text>
+
+  <!-- build → S3 -->
+  <path class="ln" d="M660,400 C690,400 690,150 720,150" marker-end="url(#a)"/>
+  <text class="lab" x="676" y="300" transform="rotate(-90 676 300)">step 8 · s3 sync</text>
+
+  <!-- AWS chain -->
+  <path class="ln" d="M860,184 L860,240" marker-end="url(#a)"/>
+  <text class="lab" x="866" y="216">files</text>
+  <path class="ln" d="M860,330 L860,390" marker-end="url(#a)"/>
+  <text class="lab" x="866" y="364">page + JSON (cookie checked)</text>
+  <path class="ln dash" d="M800,454 L800,520" marker-end="url(#a)"/>
+  <text class="lab" x="793" y="492" text-anchor="end">no cookie: sign in</text>
+  <path class="ln dash" d="M920,520 L920,454" marker-end="url(#a)"/>
+  <text class="lab" x="926" y="492">cookies set</text>
+
+  <!-- invalidation -->
+  <path class="ln dash" d="M300,504 L300,524 L350,524 L350,714 L1030,714 L1030,285 L1002,285" marker-end="url(#a)" style="stroke:#b98a2e"/>
+  <text class="lab" x="560" y="734" style="fill:#8a6516">step 8 · create-invalidation /*</text>
+</svg>

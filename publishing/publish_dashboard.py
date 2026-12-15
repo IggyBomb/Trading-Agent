@@ -13,7 +13,8 @@ What it writes (into build/dashboard/ by default):
     privacy.html            the GDPR notice the sign-in page links to
     api/data.json           {"portfolio": [...], "report_files": {...}}
     api/report/<name>.json  the newest report of each OPEN position (what the page shows)
-    api/perf.json           only with --with-perf (the page does not read it yet)
+    api/perf.json           only with --with-perf: the Trades tab's performance chart (the nightly
+                            upload, UI/aws_loaders/load_site.py --build, passes it since 2026-12-15)
     api/macro.json          the latest daily macro report (Macro tab; the static page shows only the latest)
     api/regime.json         the pipeline's regime files (Market regime tab)
 
@@ -51,6 +52,9 @@ sys.path.insert(0, str(ROOT / "UI" / "dashboard"))  # server.py is not importabl
 # server.py chdir()s to the repo root and puts pipeline/, scan/, trades/ etc. on the path.
 # Importing it is the point: these are the same functions the local dashboard serves.
 from server import portfolio_payload, report_index  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "portfolio_human"))
+from portfolio_human import is_complete  # noqa: E402  (is today's daily bar final yet?)
 
 INDEX_SRC = ROOT / "UI" / "dashboard" / "index.html"
 PAGES_SRC = ROOT / "UI" / "dashboard" / "pages"     # login.html, privacy.html
@@ -109,10 +113,14 @@ def build_reports(out: Path, rows) -> dict:
 
 def build_data(out: Path) -> int:
     rows = portfolio_payload()
+    newest = max((r["last_date"] for r in rows if r.get("last_date")), default=None)
     payload = {
         "portfolio": rows,
         "report_files": build_reports(out, rows),
-        "served": datetime.now().isoformat(timespec="seconds"),
+        # with the UTC offset, so each browser shows the time in its own time zone
+        "served": datetime.now().astimezone().isoformat(timespec="seconds"),
+        # True while today's bar is still forming: the page then shows a time, not "close"
+        "intraday": bool(newest) and not is_complete(newest),
         # Add here if a tab starts reading it: "scan", "scan_history", "old", "certs",
         # "institutional", "market". See the module docstring.
     }
@@ -121,8 +129,9 @@ def build_data(out: Path) -> int:
 
 
 def build_perf(out: Path) -> None:
-    """Optional: the page defines loadPerf() but never calls it and has no chart elements yet.
-    This fetches from Yahoo and takes about a minute, so it is off by default."""
+    """The Trades tab's performance chart (Andrea's page, merged 2026-12-15): every trade vs the
+    S&P 500 and MSCI World. Fetches from Yahoo and takes about a minute, so it is off by default
+    and the nightly upload turns it on."""
     from server import portfolio_perf
     (out / "api" / "perf.json").write_text(
         json.dumps(portfolio_perf(force=True), default=str), encoding="utf-8")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-aws_loaders/load_reports.py - upload the daily reports of the open positions.
+UI/aws_loaders/load_reports.py - upload the daily reports of the open positions.
 
 Uploads build/dashboard/api/report/, which publish_dashboard.py fills with the newest report
 of each OPEN position and nothing else - one file per open ticker.
@@ -12,8 +12,8 @@ That is what keeps the published reports tracking the open book instead of pilin
 It does NOT rebuild. Run publishing/publish_dashboard.py first, or use load_site.py --build.
 
 Usage (from the repo root):
-    python aws_loaders/load_reports.py
-    python aws_loaders/load_reports.py --dry-run
+    python UI/aws_loaders/load_reports.py
+    python UI/aws_loaders/load_reports.py --dry-run
 """
 
 import argparse

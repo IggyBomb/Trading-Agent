@@ -152,8 +152,30 @@ def _safe(d, key, default=None):
 # expose totalStockholderEquity directly; enterpriseValue is derived the same
 # way (marketCap + debt − cash) if missing, so a gap in one field doesn't
 # silently drop every ratio built on top of it.
+# Currency fix (2026-12-15): Yahoo quotes London prices in pence ("GBp")
+# while trailingEps/forwardEps/bookValue come in the MAJOR unit (pounds).
+# price/EPS therefore mixed pence with pounds: UK P/E came out ~100x too high
+# (median 1,686), value_score ~1.0 and 76% of UK names rated Overvalued.
+# _to_major() divides the minor unit out before any per-share ratio.
+# No FX step on purpose: checked live, Yahoo's EPS/book are already in the
+# trading currency even when financialCurrency differs (DGE.L, TEN.MI, and
+# ADRs like PDD/TSM: price/EPS matches marketCap/netIncome only WITHOUT FX).
+# Yahoo's ADR book values / EBITDA are themselves inconsistent (TSM P/B 62,
+# SAP EV/EBITDA 259) -- known, not fixed here. marketCap/enterpriseValue are
+# already in the major unit (DGE.L: 19.665 GBP x 2.22bn shares = 43.7bn).
+_MINOR_UNITS = {"GBp": 100.0, "GBX": 100.0, "ZAc": 100.0, "ILA": 100.0}
+
+
+def _to_major(amount, currency):
+    """Trading-currency amount in its major unit (pence -> pounds)."""
+    if amount is None:
+        return None
+    return amount / _MINOR_UNITS.get(currency, 1.0)
+
+
 def _raw(info: dict) -> dict:
     price       = _safe(info, "currentPrice") or _safe(info, "regularMarketPrice")
+    currency    = _safe(info, "currency")
     market_cap  = _safe(info, "marketCap")
     total_debt  = _safe(info, "totalDebt")
     total_cash  = _safe(info, "totalCash")
@@ -170,6 +192,10 @@ def _raw(info: dict) -> dict:
 
     return {
         "price":                price,
+        "currency":             currency,
+        "financial_currency":   _safe(info, "financialCurrency"),
+        # price in the major unit (pence -> pounds), for the per-share ratios
+        "price_major":          _to_major(price, currency),
         "trailing_eps":         _safe(info, "trailingEps"),
         "forward_eps":          _safe(info, "forwardEps"),
         "book_value":           book_value,
@@ -207,15 +233,19 @@ def _raw(info: dict) -> dict:
 # black-box: a "real" PEG needs an analyst growth estimate, not a company
 # financial, so it's approximated here from Yahoo's own earnings growth.
 def compute_ratios(raw: dict) -> dict:
-    price, eps, fwd_eps = raw["price"], raw["trailing_eps"], raw["forward_eps"]
+    # price in the major unit (pence -> pounds, see the currency fix note
+    # above _raw); falls back to the raw price for older callers.
+    price = raw.get("price_major") or raw["price"]
+    eps, fwd_eps = raw["trailing_eps"], raw["forward_eps"]
+    ev = raw["enterprise_value"]
 
     pe     = round(price / eps, 2)      if price and eps and eps != 0 else None
     fwd_pe = round(price / fwd_eps, 2)  if price and fwd_eps and fwd_eps != 0 else None
     pb     = round(price / raw["book_value"], 2) \
              if price and raw["book_value"] and raw["book_value"] > 0 else None
 
-    ev_ebitda = round(raw["enterprise_value"] / raw["ebitda"], 2) \
-                if raw["enterprise_value"] and raw["ebitda"] and raw["ebitda"] > 0 else None
+    ev_ebitda = round(ev / raw["ebitda"], 2) \
+                if ev and raw["ebitda"] and raw["ebitda"] > 0 else None
 
     roe = round(raw["net_income"] / raw["equity"], 4) \
           if raw["net_income"] is not None and raw["equity"] and raw["equity"] > 0 else None
@@ -508,6 +538,9 @@ def fetch_fundamentals(ticker):
                 # fcf/fcf_positive. Kept here so a run-to-run score jump is
                 # visible without patching in debug code.
                 "free_cashflow_yahoo": raw["free_cashflow_yahoo"],
+                # Currency fix 2026-12-15: what the per-share ratios actually used
+                "currency": raw["currency"], "financial_currency": raw["financial_currency"],
+                "price_major": raw["price_major"],
             },
         }
     except Exception:

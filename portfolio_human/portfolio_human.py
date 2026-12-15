@@ -238,8 +238,11 @@ def copy_system_results(conn):
     conn.commit()
 
 
-def refresh_prices(conn, fetch=download):
-    rows = conn.execute(f"SELECT * FROM {TABLE} WHERE status IN ('OPEN', 'CLOSED')").fetchall()
+def refresh_prices(conn, fetch=download, only_open=False):
+    """Re-mark rows from today's prices. only_open: skip CLOSED rows, whose numbers are fixed
+    at the exit (the 15-minute intraday refresh uses it to keep its Yahoo requests small)."""
+    statuses = "('OPEN')" if only_open else "('OPEN', 'CLOSED')"
+    rows = conn.execute(f"SELECT * FROM {TABLE} WHERE status IN {statuses}").fetchall()
     if not rows:
         return 0
     start = (pd.Timestamp(min(r["entry_date"] for r in rows)) - pd.Timedelta(days=7)).strftime("%Y-%m-%d")

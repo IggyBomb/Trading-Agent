@@ -104,7 +104,11 @@ def fetch_sector_data(tickers: dict) -> dict:
         try:
             hist = yf.download(ticker,
                                start=start.strftime("%Y-%m-%d"),
-                               end=end.strftime("%Y-%m-%d"),
+                               # yfinance's end is exclusive: end=today left out today's
+                               # bar, so at the 16:00 run ret_1d was yesterday's full move
+                               # (found 2026-12-12). end=tomorrow includes today's live bar,
+                               # the same "today so far" view as fetch_data's live price.
+                               end=(end + timedelta(days=1)).strftime("%Y-%m-%d"),
                                progress=False, auto_adjust=True)
             if isinstance(hist.columns, pd.MultiIndex):
                 hist.columns = hist.columns.droplevel(1)
@@ -121,6 +125,7 @@ def fetch_sector_data(tickers: dict) -> dict:
             data[ticker] = {
                 "name":       name,
                 "price":      round(float(closes.iloc[-1]), 2),
+                "last_bar":   str(closes.index[-1].date()),  # date the returns end on
                 "ret_1d":     ret(1),
                 "ret_5d":     ret(5),
                 "ret_1m":     ret(22),

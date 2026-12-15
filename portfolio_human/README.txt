@@ -60,6 +60,70 @@ WHAT HAPPENS EVERY NIGHT
   Log: logs\portfolio_human.log (and logs\scan_shadow_breakout_cron.log for the nightly run).
 
 
+HOW THE PRICES GET UPDATED  (added 2026-12-15)
+--------------------------
+  Three things write prices into this table; all three call the same refresh_prices() and
+  mark(), so the numbers are always computed the same way.
+
+    WHO                          WHEN                         WHICH ROWS        THEN
+    ---------------------------  ---------------------------  ----------------  ---------------------
+    intraday refresh             Mon-Fri 08:30-21:30, 15 min  OPEN only         uploads data.json
+      UI\refresh_price\           (task \Trading\refresh_live) (today's bar,     to AWS at once
+      refresh_live.py                                          still forming)
+    nightly sync                 Mon-Fri 22:45                OPEN + CLOSED     23:00 task uploads
+      portfolio_human.py sync     (task scan_daily_update)     (final close)     the whole website
+    you, by hand                 any time                     OPEN + CLOSED     nothing uploaded
+      portfolio_human.py show                                                   (local dashboard
+                                                                                 reloads from the DB)
+
+  One price update, step by step:
+
+     +------------------------------+
+     | refresh_prices(conn)         |   reads the rows from the table portfolio_human
+     |  rows = OPEN (+ CLOSED)      |   (data\scan_tracking.db)
+     +------------------------------+
+                  |
+                  |  every ticker + ^GSPC, from 7 days before the oldest entry
+                  v
+     +------------------------------+         +---------------------------------+
+     | download()                   |  ask    |  Yahoo Finance (yfinance)       |
+     |  yf.download, UNADJUSTED     |-------->|  daily bars, no dividend        |
+     |  daily Open/High/Low/Close   |<--------|  adjustment (= Trade Republic)  |
+     +------------------------------+         +---------------------------------+
+                  |
+                  |  a ticker with no data: logged "no prices for X -- left unchanged"
+                  v
+     +------------------------------+
+     | mark(row) for each row       |   pure maths, no network:
+     |  last_price, last_date       |    OPEN   = last daily close (today's bar if it exists)
+     |  pct, sp500_pct, vs_sp500    |    CLOSED = your exit price, fixed
+     |  best / worst since entry    |    S&P from the entry-day close (stored once the day
+     +------------------------------+    is complete, after 22:00) to the same day
+                  |
+                  v
+     +------------------------------+
+     | save() + updated_at          |   UPDATE portfolio_human ... ; commit
+     +------------------------------+
+                  |
+          +-------+-------------------------------+
+          v                                       v
+     local dashboard                         website (AWS)
+     UI\dashboard\server.py reads the        publishing\publish_dashboard.py builds
+     table on every page load                api\data.json, UI\aws_loaders uploads it
+     (http://localhost:8000)                 (every 15 min: data.json only; 23:00: all)
+
+  The nightly sync also does two things the intraday refresh never does: it copies the day's
+  new BUYs from the system tracker (scan_tracking_bubble_watch) and the system's own result
+  for each pick. Closing, set-entry and reopen are only ever done by you.
+
+  Prices are what Yahoo returns: some exchanges are ~15 min delayed during the day, and a
+  European stock's daily bar sometimes has no close for a while after the auction. download()
+  drops a bar without a close, so in that case the row shows the PREVIOUS day's close (with
+  that day as last_date) until a later refresh finds the bar complete. The full intraday process, with its
+  own diagram, is in UI\refresh_price\README.txt; the website upload is in
+  UI\aws_loaders\documentation\README.md.
+
+
 COLUMNS OF THE TABLE portfolio_human
 ------------------------------------
   The scan's BUY (copied, never changed):

@@ -10,6 +10,7 @@ To look at them yourself: Task Scheduler -> Task Scheduler Library -> folder "Tr
 
 THE DAY AT A GLANCE
 -------------------
+  08:30-21:30  LIVE every 15 min: re-price your open trades, upload data.json to AWS  (~10 s)
   16:00  DATA       pre-session pipeline: prices, fundamentals, sentiment, macro, ranking   (~20-27 min)
   16:45  ANALYSIS   Claude: macro report + full /scan -> today's BUY / WAIT / PASS           (~6 min)
   22:45  NIGHT      tracker outcomes, A/B test, your portfolio, universe log, ETF test,
@@ -19,6 +20,35 @@ THE DAY AT A GLANCE
 
   Order matters: the scan needs the 16:00 files; the universe log needs today's pipeline
   files; the ETF test needs the universe log's rows; the picks report needs the 22:45 sync.
+
+
+=====================================================================
+0. DURING THE DAY  (every 15 minutes, live prices on AWS)
+=====================================================================
+
+08:30-21:30 Mon-Fri, every 15 minutes  --  LIVE PRICES ON AWS  (added 2026-12-13,
+                                                hourly 2026-12-14, 15 min since 2026-12-15)
+  Task       \Trading\refresh_live   (S4U, like the others)
+             registered 2026-12-14. After changing register_task.ps1, run it again from an
+             admin PowerShell: it replaces the task.
+  Called as  cmd.exe /c <python> UI\refresh_price\refresh_live.py >> logs\refresh_live_cron.log 2>&1
+             python = C:\Users\marti\AppData\Local\Programs\Python\Python311\python.exe
+  Log        logs\refresh_live_cron.log   (a "skipped: ..." line when outside its window)
+  Files      UI\refresh_price\ (script, register_task.ps1, README.txt with a diagram)
+  What it does, in order (~10 s):
+    UI\exit_trade\apply_exits.py        step 0 (since 2026-12-15): closes the trades an editor
+                                         asked to close with EXIT TRADE, at the exact minute's
+                                         price. A warning, never a failure, if AWS says no.
+    portfolio_human\portfolio_human.py   refresh_prices(only_open=True): today's still-forming
+                                         bar for the OPEN rows only; closed rows are fixed
+    publishing\publish_dashboard.py      rebuilds build\dashboard\; data.json says intraday=true
+                                         so the page shows the refresh time, not "close"
+    UI\aws_loaders\load_prices.py        uploads api\data.json only, no CloudFront invalidation
+  Window     Mon-Fri 08:00-21:30 Irish time (09:00 CET to just after the US close),
+             skipping 16:00-16:30 (the pipeline is using
+             Yahoo). If Yahoo returns nothing, nothing is uploaded and the site keeps the last
+             good prices. The 22:45 sync still writes the final close and the full upload.
+  Needs      the laptop on; Yahoo prices are up to ~15 min delayed on some exchanges.
 
 
 =====================================================================
@@ -80,8 +110,9 @@ THE DAY AT A GLANCE
 One task, \Trading\scan_daily_update, Mon-Fri 22:45, runs 4 actions one after the other
 (runs when logged off). Each action is "cmd.exe /c <python> <script> >> <log> 2>&1", started in
 C:\Users\marti\trading_agent, with python = C:\Users\marti\AppData\Local\Programs\Python\Python311\python.exe.
-Order: action 1 tracker -> action 2 A/B test -> action 3 (portfolio sync, universe log, ETF test,
-fired-trigger test, close-above-trigger test) -> action 4 Google Sheet; the whole batch takes about 2 minutes (7 Dec: 22:45:00 -> 22:46:44).
+Order: action 1 tracker -> action 2 A/B test -> action 3 (EXIT TRADE requests applied first, then portfolio sync, universe log, ETF test,
+fired-trigger test, close-above-trigger test, sector rotation rerun, dashboard build + S3 upload)
+-> action 4 Google Sheet; the whole batch takes about 2 minutes (7 Dec: 22:45:00 -> 22:46:44).
 The three root files named scan_*.py are old names kept as launchers: changing the task needs
 an admin PowerShell (command in tests\README.txt).
 
@@ -96,6 +127,26 @@ an admin PowerShell (command in tests\README.txt).
   Log        logs\scan_shadow_breakout_cron.log
   What       copies the day's new BUYs into table portfolio_human and refreshes the prices of
              your positions. It never closes anything: only you close rows.
+
+22:46  action 3, step 6b  --  RULES SCOREBOARD (read-only, since 2026-12-15)
+  Called as  python scan_shadow_breakout.py  (step 6b -> tests\scoreboard\scoreboard.py nightly)
+  Log        logs\scoreboard.log
+  What       reads every running test's table (Tests 3-6, sector momentum, stock vs ETF), puts
+             them in one format (champion vs challenger, edge per event), labels the MARKET PHASE
+             of each decision day (UPTREND / DOWNTREND / CHOPPY, +DEF overlay) and shows per rule:
+             out-of-sample progress vs its pass rule, a rolling last-20 view and the edge by phase
+             -> data\scoreboard.json, data\running_tests.db tables market_phase + scoreboard_history.
+             Never changes a rule: a switch needs the user's OK.
+
+22:46  action 3, step 7  --  SECTOR ROTATION RERUN (since 2026-12-12; step 6 until 2026-12-15)
+  Called as  python scan_shadow_breakout.py  (step 7 -> pipeline\sector_rotation.py)
+             (the dashboard build + upload that followed it moved to the 23:00 picks_report
+              task on 2026-12-15)
+  Log        logs\scan_shadow_breakout_cron.log
+  What       reruns the sector rotation on full-session prices (the 16:00 run saw a partial
+             US day), rebuilds build\dashboard\ and syncs it to the S3 bucket behind
+             CloudFront. Runs after the universe log, which archives the 16:00 rotation file
+             the scan used; the next 16:00 pipeline rewrites data\sector_rotation.json.
 
 22:46  action 4  --  GOOGLE SHEET EXPORT
   Called as  python robots\swing_trades_db_to_sheet.py
@@ -153,6 +204,37 @@ Full description of each test: tests\README.txt and the README in each test's fo
              out-of-sample = closes above from 2026-12-10). Uses Test 4's engine.
              Decision ~late February / March 2027, on CALM runs only (as Test 4).
 
+22:46  action 3, step 5b  --  RUNNING TEST: PULLBACK TRIGGER (Test 6, permanent, since 2026-12-15)
+  Called as  python scan_shadow_breakout.py
+             (step 5b -> "tests\running tests\pullback trigger\pullback_trigger_test.py" nightly)
+  Log        logs\pullback_trigger_test.log
+  What       WAIT names with a "pullback holding $X" trigger: limit buy at X when touched vs
+             what the system really did (plus buy at scan / buy on the holding close, context);
+             rebuilt every night from the tracker -> data\running_tests.db, table pullback_trigger.
+             Decision ~late February 2027 (20 closed out-of-sample CALM events); keeps running
+             afterwards as a monitor (rolling last 20 CALM events).
+
+22:46  action 3, step 5c  --  RUNNING TEST: CONSOLIDATION ENTRY (Test 7, permanent, since 2026-12-15)
+  Called as  python scan_shadow_breakout.py
+             (step 5c -> "tests\running tests\consolidation entry\consolidation_entry_test.py" nightly)
+  Log        logs\consolidation_entry_test.log
+  What       every consolidation row of the pool (any verdict): buy at the scan price vs what the
+             system really did (plus buy the close above the 20-session range top, context);
+             rebuilt every night from the tracker -> data\running_tests.db, table consolidation_entry.
+             Decision ~early February 2027 (30 closed out-of-sample CALM events); keeps running
+             afterwards as a monitor (rolling last 20 CALM events).
+
+22:46  action 3, step 6  --  RUNNING TEST: SECTOR MOMENTUM (shadow, since 2026-12-15)
+  Called as  python scan_shadow_breakout.py
+             (step 6 -> "tests\running tests\sector momentum\sector_momentum_test.py" nightly)
+  Log        logs\sector_momentum_test.log
+  What       composite as it is (A) vs composite +5 / -5 points for stocks whose sector ETF is
+             in the top / bottom third over 21 sessions (B), and B only while that has
+             recently worked (C, dynamic); compares the 50 best-ranked names
+             of each, market-neutral -> data\running_tests.db, table sector_momentum (rebuilt
+             nightly from the universe log). Never changes the real composite.
+             Decision ~early March 2027 (40 test days with 10-day results).
+
 
 =====================================================================
 5. DAILY REPORT  (Claude)
@@ -191,6 +273,16 @@ Saturday 10:00  --  QUANT VALUATION
                      5 Nov market_data.json corruption (two pipelines at once). Keep it off.
   Mac only           com.tradingagent.dailypipeline.plist runs the same pipeline Mon-Fri 16:00
                      on a Mac. Not used on this PC.
+  AWS sign-in        Lambda trading-ui-auth-callback (eu-north-1), from UI\aws_auth\index.mjs:
+                     runs on every dashboard sign-in. Checks the Google login through
+                     Cognito, records the visit in DynamoDB, sets the 8-hour access cookie.
+                     Sets one more cookie, the session, used by the exits Lambda below.
+  AWS exits          Lambda trading-ui-exits, from UI\exit_trade\exits.mjs (not built into
+                     a task: runs when an editor presses EXIT TRADE on the dashboard).
+                     Stores the request PENDING in its own DynamoDB table; your laptop closes
+                     the trade at the next 15-minute run (UI\exit_trade\apply_exits.py, step 0 of
+                     the 15-minute refresh and of action 3 at 22:45). See UI\exit_trade\README.txt.
+                     Runs on AWS, not this PC; the repo file is a copy of what was pasted.
   Claude app         no scheduled tasks in the Claude app itself.
   Everything else in Task Scheduler (Adobe, OneDrive, Zoom, HP, Google, Apple...) is software
   updates, not part of the trading system.

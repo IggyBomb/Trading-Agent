@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-aws_loaders/load_prices.py - upload the open trades and their prices.
+UI/aws_loaders/load_prices.py - upload the open trades and their prices.
 
 Uploads one file, build/dashboard/api/data.json, which carries every position with its entry
 price, last price, P&L, return against the S&P, stop, target - and the report_files map the
@@ -9,8 +9,8 @@ page uses to find each report. That one file is everything the dashboard's Trade
 It does NOT rebuild. Run publishing/publish_dashboard.py first, or use load_site.py --build.
 
 Usage (from the repo root):
-    python aws_loaders/load_prices.py
-    python aws_loaders/load_prices.py --dry-run
+    python UI/aws_loaders/load_prices.py
+    python UI/aws_loaders/load_prices.py --dry-run
 """
 
 import argparse
