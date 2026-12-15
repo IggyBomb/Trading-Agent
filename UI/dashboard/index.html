@@ -413,6 +413,37 @@ header .status { color: var(--head-muted); }
 :root[data-theme="dark"] .mp-cmp { --s-trade: #8FB2F2; }
 .mp-disc { margin-top: 10px !important; }
 @media (max-width: 760px) { .mp-settings { grid-template-columns: 1fr 1fr; } .mp-alloc { flex-direction: column; } .mp-res { grid-template-columns: 80px 1fr; } }
+/* ── Around the world: globe of our open positions (Trades tab, 2026-12-15). Always dark, like a night sky. ── */
+.globe-wrap { position: relative; height: 470px; border-radius: 14px; overflow: hidden; margin-bottom: 26px;
+  background: radial-gradient(ellipse at 50% 45%, #1b2a23 0%, #0e1512 62%, #0a0f0d 100%); border-bottom: 3px solid var(--gold); }
+#globe-cv { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
+#globe-cv.grab { cursor: grabbing; }
+.globe-tags { position: absolute; inset: 0; pointer-events: none; }
+.gtag { position: absolute; left: 0; top: 0; min-width: 168px; background: rgba(18,26,22,.86); border: 1px solid rgba(231,229,221,.12);
+  border-radius: 10px; padding: 7px 10px; color: #E7E5DD; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0,0,0,.35);
+  backdrop-filter: blur(4px); transition: opacity .25s; will-change: transform; }
+.gtag-h { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+.gtag-h b { display: block; font-size: 13.5px; line-height: 1.15; }
+.gtag-h small { display: block; color: #9DA8A0; font-size: 11px; }
+.gflag { font-size: 18px; line-height: 1; }
+.gstat { margin-left: auto; font-size: 11px; color: #9DA8A0; white-space: nowrap; }
+.gstat::before { content: "●"; margin-right: 4px; }
+.gstat.on::before { color: #5CC08A; } .gstat.off::before { color: #7C857E; }
+.grow { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; font-variant-numeric: tabular-nums; }
+.grow b { font-weight: 600; } .gup { color: #5CC08A; font-weight: 600; } .gdn { color: #F0806F; font-weight: 600; } .gmore { color: #9DA8A0; }
+.globe-hint { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 11.5px; color: #7C857E; pointer-events: none; }
+.globe-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; padding: 0; }
+@media (max-width: 760px) { .globe-wrap { height: 400px; } .gtag { min-width: 140px; font-size: 11.5px; } }
+@media print { .globe-wrap { height: auto; background: none; border: 0; } #globe-cv, .globe-tags, .globe-hint { display: none; }
+  .globe-list { position: static; width: auto; height: auto; clip: auto; padding-left: 18px; } }
+.gtag { opacity: 0; }
+.gcnt { display: none; }
+.globe-wrap.compact .gtag { min-width: 0; padding: 4px 8px; border-radius: 14px; }
+.globe-wrap.compact .grow, .globe-wrap.compact .gtag-h small, .globe-wrap.compact .gstat { display: none; }
+.globe-wrap.compact .gtag-h { margin: 0; gap: 6px; } .globe-wrap.compact .gtag-h b { font-size: 12.5px; }
+.globe-wrap.compact .gflag { font-size: 15px; }
+.globe-wrap.compact .gcnt { display: inline-block; background: rgba(231,229,221,.14); border-radius: 8px; padding: 0 6px; font-size: 11px; font-weight: 700; }
+.globe-wrap.compact .globe-hint { font-size: 10.5px; padding: 0 10px; }
 </style>
 <script>
 // Light / dark: the user's choice is kept in localStorage; with none, the system setting decides.
@@ -575,6 +606,13 @@ header .status { color: var(--head-muted); }
       <p class="perf-sum" id="perf-sum"></p>
       <div id="pf-chart-all"><p class="muted">Loading price history…</p></div><div class="ctip"></div>
       <p class="note" id="perf-note"></p>
+    </div>
+    <h2 class="pf-h">Around the world<span class="exp" id="globe-sub"></span></h2>
+    <div class="globe-wrap" id="globe-wrap">
+      <canvas id="globe-cv" role="img" aria-label="Globe showing where our open positions are listed"></canvas>
+      <div class="globe-tags" id="globe-tags" aria-hidden="true"></div>
+      <p class="globe-hint">Drag to turn the globe · market hours are approximate and ignore holidays</p>
+      <ul class="globe-list" id="globe-list"></ul>
     </div>
     <h2 class="pf-h">Open Trades<span class="cnt" id="cnt-open"></span></h2>
     <div class="kpis" id="pf-open-kpis"></div>
@@ -794,8 +832,195 @@ function renderPortfolio() {
         <td class="num">${eurCell(r.entry_price, r)}</td><td class="num">${eurCell(r.exit_price, r)}</td>
         <td class="num"><span class="pnl ${cls(r.pnl)}">${pct(r.pnl)}</span></td><td class="num ${cls(r.vs)}">${sgn(r.vs)}</td></tr>`;
     }).join("") || `<tr><td colspan="7" class="muted">No closed positions.</td></tr>`);
+  renderGlobe();
   return open;
 }
+
+// ── Around the world (Trades tab, 2026-12-15): a turning globe with our open positions, grouped by the
+//    exchange each one is listed on; market open/closed from the exchange's local clock (no holidays).
+//    Land = a 1.8° dot grid (rows from 84°S to 84°N, one bit per dot), made from global-land-mask. ──
+const GLOBE_LAND = "f//5///+H8P//g/1f//+B/wP///4B58D////gAFEB////+AAAMAP/7//4AAAMAAC+f/+AAAAAAAAPj/+AAAAAAAAABACAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAEQAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAgAAAAAAB4AAAAAAAAAAAAAABgAAAAAAA8AAAAAAAAAAAAABAEAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAA+AAAAAAAAAAAAAACADAAAAAAAA/gAAAAAAAAAAAAAD4AAAAAAAAAB/AAAAAAAAAAAAAAD8AAAAAAAAAAf8AAAAAeAAAAAADwf4AAAAAAAAAAf8AAAAAPgAAAAAA/f+AAAAAAAAAAD/wAAAAB+AAAAAAD//8AAAAAAAAAAD/4AAAAB/gAAAAAB///AAAAAAAAAAAf/AAAAAP+AAAAAAH//+AAAAAAAAAAAf/gAAAAP/hgAAAAD///AAAAAAAAAAAD//gAAAB/8MAAAAAP//4AAAAAAAAAAAH//AAAAB/8OAAAAAD//4AAAAAAAAAAAB//4AAAA//BgAAAAAH/+AAAAAAAAAAAAP//gAAAD//HAAAAAAP+4AAAAAAAAAAAB///gAAAD//jgAAAAAD+YAAAAAAAAAAAA///wAAAA//4QAAAAAAHEAAAAAAAAAAAAP///AAAAH//AAAAAAAAIQAAAAAAAAAAAA///+AAAAP/8AAAAAAAgACAAAAAAAAAAAB///+AAAAf/8AAAAAAM4BsAAAAAAAAAAAD///+AAAAf/8AAAAABAAB8IAAAAAAAAAAB///+AAAAP/+AAAAABBEB8QAAAAAAAAAAAf//+AAAAH//gAAAABz2J8AAAAAAAAAAAAP//8AAAAD//8AAAAAY9w4AAAAAAAAAAAAB//4AAAAA///gAAAAMPMAAAAAAAAAAAAAAf/+AAAAAP//+AAAAOh4AAAAAAAAAAAAAAD//AAAAAH///gAAACwcAAAAAAAAAAAAAAB/8AAAA/P///4AAAAQCIAAAAAAAAAAAAAF/8AAAB/////4AAIAgAcAAAAAAAAAAAAAQ3wAAAD/////4ABwBEAQAAAAAAAAAAAABAoAAAAP////8QAGAA4CAAAAAAAAAAAAAcAAAAAD/////QAA4AfgIAAAAAAAAAAAAPgAAAAA/////vgAcAPwIAAAAAAAAAAAB+AAgAAAf////PwA+A/AQAAAAAAAAAAAfYAwAAAB////8/wD+H9AAAAAAAAAAAADwgwAAAAP////f+A/x/AAAAAAAAgAAADwHAAAAAP///+f+D/7/4AAAAAAAAAAAvgAAAAAAf///7/wf///wAAAAAAAAAAH4BAAAAAH///7/H////8AAAAAAAAAAv4CAAAAAP///v7/////wAAAAAAAAAL/AgAAAAB////7/////4AAAAAAAAAX//AAAAAD/89f//////CAAAAAAAAH//4AAAAA/8AP//////BAAAAAAAAf//4AAAAB/gA//////wuAAAAAAAP//+AAAAAHgFf/////5CAAAAAAA///4AAAAOAl//////4wgAAAAAA///4AAAAeJX//////+CAAAAAAP///gAAAPjeB/////+EAAAAAA///8AAAAevg//////xAAAAAA////AAAA//X/////+AAAAAAf//+EAAB////////8AAAAAD///mAAA////////+AAAAA////AAAb///////8AAAAB//7/AAFv///////hAAAB//38AAKC//////gYAEB//h8AAEZ/////+BgAQf/g8AAAo/////8EAfP/4IAAA9f/////IB///GBgAO//////eB//9yMEBv/////+v//xzhgbP////+P//mfAD/////8f99Y+AeC///8IHXDwAAX//AAZYfAAH/wAAgB8AEPAAAYfwAhgAAF8EAAAA/xAgADeAAABAAA==";
+const GLOBE_STEP = 1.8;
+const EXCH = {
+  "":    ["New York", "NYSE · Nasdaq", "🇺🇸", 40.71, -74.01, "America/New_York", [["09:30", "16:00"]]],
+  ".L":  ["London", "London Stock Exchange", "🇬🇧", 51.51, -0.09, "Europe/London", [["08:00", "16:30"]]],
+  ".IR": ["Dublin", "Euronext Dublin", "🇮🇪", 53.35, -6.26, "Europe/Dublin", [["08:00", "16:30"]]],
+  ".MI": ["Milan", "Borsa Italiana", "🇮🇹", 45.46, 9.19, "Europe/Rome", [["09:00", "17:30"]]],
+  ".PA": ["Paris", "Euronext Paris", "🇫🇷", 48.86, 2.35, "Europe/Paris", [["09:00", "17:30"]]],
+  ".DE": ["Frankfurt", "Xetra", "🇩🇪", 50.11, 8.68, "Europe/Berlin", [["09:00", "17:30"]]],
+  ".AS": ["Amsterdam", "Euronext Amsterdam", "🇳🇱", 52.37, 4.9, "Europe/Amsterdam", [["09:00", "17:30"]]],
+  ".BR": ["Brussels", "Euronext Brussels", "🇧🇪", 50.85, 4.35, "Europe/Brussels", [["09:00", "17:30"]]],
+  ".MC": ["Madrid", "Bolsa de Madrid", "🇪🇸", 40.42, -3.7, "Europe/Madrid", [["09:00", "17:30"]]],
+  ".LS": ["Lisbon", "Euronext Lisbon", "🇵🇹", 38.72, -9.14, "Europe/Lisbon", [["08:00", "16:30"]]],
+  ".SW": ["Zurich", "SIX Swiss Exchange", "🇨🇭", 47.37, 8.54, "Europe/Zurich", [["09:00", "17:30"]]],
+  ".VI": ["Vienna", "Wiener Börse", "🇦🇹", 48.21, 16.37, "Europe/Vienna", [["09:00", "17:30"]]],
+  ".ST": ["Stockholm", "Nasdaq Stockholm", "🇸🇪", 59.33, 18.07, "Europe/Stockholm", [["09:00", "17:30"]]],
+  ".CO": ["Copenhagen", "Nasdaq Copenhagen", "🇩🇰", 55.68, 12.57, "Europe/Copenhagen", [["09:00", "17:00"]]],
+  ".OL": ["Oslo", "Oslo Børs", "🇳🇴", 59.91, 10.75, "Europe/Oslo", [["09:00", "16:20"]]],
+  ".HE": ["Helsinki", "Nasdaq Helsinki", "🇫🇮", 60.17, 24.94, "Europe/Helsinki", [["10:00", "18:30"]]],
+  ".TO": ["Toronto", "TSX", "🇨🇦", 43.65, -79.38, "America/Toronto", [["09:30", "16:00"]]],
+  ".V":  ["Toronto", "TSX Venture", "🇨🇦", 43.65, -79.38, "America/Toronto", [["09:30", "16:00"]]],
+  ".SA": ["São Paulo", "B3", "🇧🇷", -23.55, -46.63, "America/Sao_Paulo", [["10:00", "17:00"]]],
+  ".T":  ["Tokyo", "Tokyo Stock Exchange", "🇯🇵", 35.68, 139.77, "Asia/Tokyo", [["09:00", "11:30"], ["12:30", "15:30"]]],
+  ".HK": ["Hong Kong", "HKEX", "🇭🇰", 22.28, 114.16, "Asia/Hong_Kong", [["09:30", "12:00"], ["13:00", "16:00"]]],
+  ".SS": ["Shanghai", "Shanghai Stock Exchange", "🇨🇳", 31.23, 121.47, "Asia/Shanghai", [["09:30", "11:30"], ["13:00", "15:00"]]],
+  ".SZ": ["Shenzhen", "Shenzhen Stock Exchange", "🇨🇳", 22.54, 114.06, "Asia/Shanghai", [["09:30", "11:30"], ["13:00", "15:00"]]],
+  ".KS": ["Seoul", "Korea Exchange", "🇰🇷", 37.57, 126.98, "Asia/Seoul", [["09:00", "15:30"]]],
+  ".NS": ["Mumbai", "NSE", "🇮🇳", 19.08, 72.88, "Asia/Kolkata", [["09:15", "15:30"]]],
+  ".BO": ["Mumbai", "BSE", "🇮🇳", 19.08, 72.88, "Asia/Kolkata", [["09:15", "15:30"]]],
+  ".AX": ["Sydney", "ASX", "🇦🇺", -33.87, 151.21, "Australia/Sydney", [["10:00", "16:00"]]],
+};
+function exchOpen(tz, sessions, now = new Date()) {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(now).map(x => [x.type, x.value]));
+    if (p.weekday === "Sat" || p.weekday === "Sun") return false;
+    const t = `${p.hour}:${p.minute}`;
+    return sessions.some(([a, b]) => t >= a && t < b);
+  } catch (e) { return null; }
+}
+const GLOBE = { pts: null, groups: [], lon0: -30, lat0: 22, spin: true, hover: false, drag: null, t0: 0, raf: 0, stars: [], visible: false, w: 0, h: 0 };
+function globeLand() {
+  if (GLOBE.pts) return GLOBE.pts;
+  const bin = atob(GLOBE_LAND), pts = [];
+  let i = 0;
+  for (let lat = -84; lat <= 84 + 1e-9; lat = Math.round((lat + GLOBE_STEP) * 1e6) / 1e6) {
+    const n = Math.max(1, Math.round(360 * Math.cos(lat * Math.PI / 180) / GLOBE_STEP));
+    for (let j = 0; j < n; j++, i++)
+      if (bin.charCodeAt(i >> 3) & (128 >> (i & 7))) pts.push([lat * Math.PI / 180, (-180 + (j + 0.5) * 360 / n) * Math.PI / 180]);
+  }
+  return (GLOBE.pts = pts);
+}
+function globeGroups() {
+  const by = new Map(), skipped = [];
+  for (const r of (D?.portfolio || []).filter(x => x.status === "OPEN")) {
+    const sfx = (String(r.ticker).toUpperCase().match(/\.[A-Z]+$/) || [""])[0], ex = EXCH[sfx];
+    if (!ex) { skipped.push(r.ticker); continue; }
+    const key = ex[0] + "|" + ex[1];
+    if (!by.has(key)) by.set(key, { city: ex[0], ex: ex[1], flag: ex[2], lat: ex[3] * Math.PI / 180, lon: ex[4] * Math.PI / 180, tz: ex[5], s: ex[6], rows: [] });
+    by.get(key).rows.push({ t: r.ticker, pnl: r.pct });
+  }
+  return { groups: [...by.values()], skipped };
+}
+function renderGlobe() {
+  const wrap = $("#globe-wrap");
+  if (!wrap || !D) return;
+  const { groups, skipped } = globeGroups();
+  GLOBE.groups = groups;
+  const n = groups.reduce((a, g) => a + g.rows.length, 0);
+  $("#globe-sub").textContent = n ? `${n} open position${n === 1 ? "" : "s"} on ${groups.length} exchange${groups.length === 1 ? "" : "s"}` : "";
+  if (groups.length) {   // start facing the middle of where we are invested
+    const x = groups.reduce((a, g) => a + Math.cos(g.lon) * g.rows.length, 0), y = groups.reduce((a, g) => a + Math.sin(g.lon) * g.rows.length, 0);
+    if (!GLOBE.t0) GLOBE.lon0 = Math.atan2(y, x) * 180 / Math.PI;
+  }
+  $("#globe-tags").innerHTML = groups.map((g, k) => `<div class="gtag" data-g="${k}"><div class="gtag-h"><span class="gflag">${g.flag}</span><span><b>${esc(g.city)}</b><small>${esc(g.ex)}</small></span><span class="gcnt">${g.rows.length}</span><span class="gstat" data-st="${k}"></span></div>
+    ${g.rows.slice(0, 5).map(r => `<div class="grow"><b>${esc(r.t)}</b><span class="${r.pnl >= 0 ? "gup" : "gdn"}">${pct(r.pnl)}</span></div>`).join("")}
+    ${g.rows.length > 5 ? `<div class="grow gmore">+${g.rows.length - 5} more</div>` : ""}</div>`).join("");
+  // the same information as a list, for screen readers and print
+  $("#globe-list").innerHTML = groups.map(g => `<li>${esc(g.city)} (${esc(g.ex)}): ${g.rows.map(r => `${esc(r.t)} ${pct(r.pnl)}`).join(", ")}</li>`).join("") +
+    (skipped.length ? `<li>Not placed on the map: ${skipped.map(esc).join(", ")}</li>` : "") || "<li>No open positions.</li>";
+  globePaintStatus();
+  if (!GLOBE.t0) globeInit();
+  globeResize();
+}
+function globePaintStatus() {
+  GLOBE.groups.forEach((g, k) => {
+    const el = document.querySelector(`[data-st="${k}"]`), o = exchOpen(g.tz, g.s);
+    if (el) { el.textContent = o == null ? "" : o ? "Open" : "Closed"; el.className = "gstat " + (o ? "on" : "off"); }
+  });
+}
+function globeResize() {
+  const cv = $("#globe-cv"), wrap = $("#globe-wrap"), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h) return;
+  wrap.classList.toggle("compact", w < 560);          // phones: small tags (city + count), the rows stay in the table below
+  GLOBE.w = w; GLOBE.h = h; cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + "px"; cv.style.height = h + "px";
+  cv.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+  let s = 1234567;                                   // fixed stars: same sky on every load
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  GLOBE.stars = Array.from({ length: Math.round(w * h / 2600) }, () => [rnd() * w, rnd() * h, rnd() * 1.1 + 0.3, rnd() * 0.5 + 0.15]);
+  globeDraw(performance.now());
+}
+function globeInit() {
+  GLOBE.t0 = performance.now();
+  const wrap = $("#globe-wrap"), cv = $("#globe-cv");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  GLOBE.spin = !reduce;
+  cv.addEventListener("pointerdown", e => { GLOBE.drag = { x: e.clientX, y: e.clientY, lon: GLOBE.lon0, lat: GLOBE.lat0 }; cv.setPointerCapture(e.pointerId); cv.classList.add("grab"); });
+  cv.addEventListener("pointermove", e => {
+    if (!GLOBE.drag) return;
+    GLOBE.lon0 = GLOBE.drag.lon - (e.clientX - GLOBE.drag.x) * 0.35;
+    GLOBE.lat0 = Math.max(-60, Math.min(70, GLOBE.drag.lat + (e.clientY - GLOBE.drag.y) * 0.35));
+    if (!GLOBE.raf) globeDraw(performance.now());
+  });
+  const up = () => { GLOBE.drag = null; cv.classList.remove("grab"); };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  wrap.addEventListener("mouseenter", () => { GLOBE.hover = true; });
+  wrap.addEventListener("mouseleave", () => { GLOBE.hover = false; });
+  new ResizeObserver(() => globeResize()).observe(wrap);
+  new IntersectionObserver(es => { GLOBE.visible = es[0].isIntersecting; globeLoop(); }).observe(wrap);
+  document.addEventListener("visibilitychange", globeLoop);
+  setInterval(globePaintStatus, 60000);              // open/closed flips while the page stays open
+}
+function globeLoop() {
+  const run = GLOBE.visible && !document.hidden && $("#portfolio").classList.contains("on");
+  if (run && !GLOBE.raf) {
+    let last = performance.now();
+    const tick = now => {
+      if (GLOBE.spin && !GLOBE.hover && !GLOBE.drag) GLOBE.lon0 += (now - last) * 0.006;   // ~6° a second
+      last = now; globeDraw(now);
+      GLOBE.raf = requestAnimationFrame(tick);
+    };
+    GLOBE.raf = requestAnimationFrame(tick);
+  } else if (!run && GLOBE.raf) { cancelAnimationFrame(GLOBE.raf); GLOBE.raf = 0; }
+}
+function globeDraw(now) {
+  const cv = $("#globe-cv"), c = cv.getContext("2d"), { w, h } = GLOBE;
+  if (!w) return;
+  c.clearRect(0, 0, w, h);
+  for (const [x, y, r, a] of GLOBE.stars) { c.fillStyle = `rgba(231,229,221,${a})`; c.fillRect(x, y, r, r); }
+  const R = Math.min(w * 0.36, h * 0.40), cx = w / 2, cy = h * 0.49;
+  const L0 = GLOBE.lon0 * Math.PI / 180, P0 = GLOBE.lat0 * Math.PI / 180, sP0 = Math.sin(P0), cP0 = Math.cos(P0);
+  const proj = (lat, lon) => { const cl = Math.cos(lat), d = lon - L0;
+    return [cx + R * cl * Math.sin(d), cy - R * (cP0 * Math.sin(lat) - sP0 * cl * Math.cos(d)), sP0 * Math.sin(lat) + cP0 * cl * Math.cos(d)]; };
+  // halo, then the ocean
+  let g = c.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.22);
+  g.addColorStop(0, "rgba(178,149,98,.30)"); g.addColorStop(1, "rgba(178,149,98,0)");
+  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.22, 0, 7); c.fill();
+  g = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+  g.addColorStop(0, "#22362c"); g.addColorStop(1, "#0c1410");
+  c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
+  // land dots, brighter towards the middle of the disc
+  for (const [lat, lon] of globeLand()) {
+    const [x, y, z] = proj(lat, lon);
+    if (z <= 0.02) continue;
+    c.fillStyle = `rgba(197,201,191,${0.18 + 0.62 * z})`;
+    const s = 1.1 + 1.1 * z; c.fillRect(x - s / 2, y - s / 2, s, s);
+  }
+  c.strokeStyle = "rgba(178,149,98,.55)"; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
+  // markers + tags
+  const pulse = (now / 1000) % 1.6 / 1.6, boxes = [];
+  GLOBE.groups.forEach((gr, k) => {
+    const [x, y, z] = proj(gr.lat, gr.lon), tag = document.querySelector(`.gtag[data-g="${k}"]`);
+    const avg = gr.rows.reduce((a, r) => a + (r.pnl || 0), 0) / gr.rows.length, col = avg >= 0 ? "92,192,138" : "240,128,111";
+    if (z > 0) {
+      c.fillStyle = `rgba(${col},${0.35 * (1 - pulse)})`; c.beginPath(); c.arc(x, y, 5 + 14 * pulse, 0, 7); c.fill();
+      c.fillStyle = `rgb(${col})`; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill();
+      c.strokeStyle = "rgba(231,229,221,.9)"; c.lineWidth = 1.5; c.stroke();
+    }
+    if (!tag) return;
+    if (z <= 0.08) { tag.style.opacity = 0; tag.style.pointerEvents = "none"; return; }
+    const right = x >= cx, tw = tag.offsetWidth, th = tag.offsetHeight;
+    let tx = right ? x + 26 : x - 26 - tw, ty = y - th / 2 - 10;
+    tx = Math.max(8, Math.min(w - tw - 8, tx));
+    for (const b of boxes) if (tx < b[0] + b[2] && b[0] < tx + tw && ty < b[1] + b[3] + 6 && b[1] < ty + th + 6) ty = b[1] + b[3] + 8;
+    ty = Math.max(8, Math.min(h - th - 30, ty)); boxes.push([tx, ty, tw, th]);
+    tag.style.transform = `translate(${tx}px, ${ty}px)`; tag.style.opacity = Math.min(1, (z - 0.08) * 5); tag.style.pointerEvents = "";
+    c.strokeStyle = `rgba(231,229,221,${0.45 * Math.min(1, (z - 0.08) * 5)})`; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(right ? tx : tx + tw, ty + th / 2); c.stroke();
+  });
+}
+addEventListener("hashchange", () => setTimeout(globeLoop, 0));
 
 let PERF = null;  // /api/perf: the daily equal-weight lines for the open and the closed trades
 async function loadPerf(force = false) {
