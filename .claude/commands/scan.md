@@ -155,6 +155,12 @@ blew the budget once. This rule also defines the Test Group Log population, belo
 After market-researcher completes, invoke `alt-data-agent.md` for every ticker in the **quality pool**.
 Reads `./data/alt_data.json` — if missing, flag it and continue with available data.
 
+**Model (changed 2026-12-16, user decision — usage-limit saving):** run this step as a
+separate sub-agent started with `model: "sonnet"` (Agent tool `model` parameter), not
+inline in the batch agent's own (Opus) context. Hand it the ticker list and the path to
+`alt-data-agent.md`; it returns the ALT DATA VERDICT blocks, which the batch agent then
+uses unchanged in Steps 7–12. Do not re-run it on the batch agent's model.
+
 Outputs: ALT DATA VERDICT block per ticker with insider cluster signal, short interest level, congressional direction, news NLP sentiment, and Alt Data Score (0–100).
 
 ## Step 7 — Strategy Analyst
@@ -183,6 +189,13 @@ book via WebSearch when it is missing or >45 days old). Start from its `score` /
 `alignment` per ticker; the agent may override per its own rules (e.g. Berkshire + Citadel
 consensus exit) but must state why. Tickers where 13F, dark pool and options are all
 unavailable (EU-only names) keep the 50 / CAUTIOUS DATA UNAVAILABLE fallback.
+
+**Model (changed 2026-12-16, user decision — usage-limit saving):** run the agent part of
+this step (reading `data/institutional.json`, any override, the Institutional Verdict
+blocks) as a separate sub-agent started with `model: "sonnet"`, not inline in the batch
+agent's own (Opus) context. Run the `institutional_data.py` command above first, then give
+the sub-agent the ticker list, `institutional-flow.md`, and the strategy/alt-data outputs
+it needs. Overrides still need a stated reason.
 
 This is the final analysis layer before risk. It runs once all other agents have produced their output — never before.
 Outputs market-wide Institutional Flow Overview (once per session) + per-ticker Institutional Verdict with Smart Money Score.

@@ -11,7 +11,10 @@
 # Settings, and why:
 #   on battery        start and keep running - it is a laptop, the default would skip every run
 #   no WakeToRun      a sleeping laptop is not woken 53 times a day; the run is simply missed
-#   no catch-up       a missed 10:30 refresh is not worth running late; the next one comes anyway
+#   StartWhenAvailable if the laptop sleeps through 08:30, run once on waking and keep the
+#                     15-minute repeats going. Without it Windows drops the WHOLE day: on
+#                     17 Dec 2026 the laptop woke at 11:11 and every repeat was logged as
+#                     "missed its schedule" (event 153), so the site kept the 16 Dec close.
 #   IgnoreNew         never two copies at once if one run is slow
 #   10-minute limit   a normal run takes ~10 s; a hung Yahoo download is stopped
 $py  = 'C:\Users\marti\AppData\Local\Programs\Python\Python311\python.exe'
@@ -25,7 +28,7 @@ $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday
 $trigger.Repetition = (New-ScheduledTaskTrigger -Once -At "08:30" `
     -RepetitionInterval (New-TimeSpan -Minutes 15) -RepetitionDuration (New-TimeSpan -Hours 13 -Minutes 10)).Repetition
 $principal = New-ScheduledTaskPrincipal -UserId "marti" -LogonType S4U -RunLevel Limited
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
     -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
 Register-ScheduledTask -TaskPath "\Trading\" -TaskName "refresh_live" -Action $action -Trigger $trigger `
     -Principal $principal -Settings $settings -Force

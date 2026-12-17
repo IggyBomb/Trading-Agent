@@ -111,3 +111,51 @@ def test_ambiguous_ticker_asks_for_the_id():
     ph.copy_new_buys(conn)                              # a new BUY after you closed -> new row
     with pytest.raises(SystemExit):
         ph.set_entry(conn, "AAA", 101.0, fetch=fake_fetch)   # CLOSED + OPEN row -> use the id
+
+
+# ---- Yahoo's empty bars (2026-12-15: every US stock and the S&P had no prices that day) ----
+class _FakeYF:
+    def __init__(self, quote):
+        self.quote = quote
+
+    def Ticker(self, t):
+        q = self.quote
+        return type("T", (), {"fast_info": q})()
+
+
+Q = {"lastPrice": 47.80, "open": 48.40, "dayHigh": 48.60, "dayLow": 47.70}
+NAN = float("nan")
+
+
+def test_empty_session_bar_is_filled_from_the_quote():
+    df = bars([48.0, 48.5, NAN])                                    # 11-02, 11-03, 11-04 empty
+    out = ph.fill_empty_last_bar("VZ", df, _FakeYF(Q), "2026-11-04")
+    assert out["Close"].iloc[-1] == 47.80
+    assert (out["Open"].iloc[-1], out["High"].iloc[-1], out["Low"].iloc[-1]) == (48.40, 48.60, 47.70)
+    assert out["Close"].iloc[:2].tolist() == [48.0, 48.5]          # earlier bars untouched
+    assert pd.isna(df["Close"].iloc[-1])                            # the input is not modified
+
+
+def test_empty_bar_for_today_before_the_open_is_dropped():
+    # 16 Dec 10:00 Irish: Yahoo lists empty 15 Dec and 16 Dec bars; the quote is the 15 Dec close
+    df = bars([48.0, 48.5, NAN, NAN])                               # 11-02 .. 11-05
+    out = ph.fill_empty_last_bar("VZ", df, _FakeYF(Q), "2026-11-04")
+    assert out.index[-1] == pd.Timestamp("2026-11-04") and out["Close"].iloc[-1] == 47.80
+    assert len(out) == 3
+
+
+def test_missing_session_row_is_added():
+    df = bars([48.0, 48.5, NAN])                                    # empty 11-04, quote for 11-05
+    out = ph.fill_empty_last_bar("VZ", df, _FakeYF(Q), "2026-11-05")
+    assert out.index[-1] == pd.Timestamp("2026-11-05") and out["Close"].iloc[-1] == 47.80
+    assert pd.isna(out["Close"].iloc[-2])                           # dropped later, as before
+
+
+def test_left_alone_without_a_reason_to_fill():
+    full = bars([48.0, 48.5])
+    assert ph.fill_empty_last_bar("VZ", full, _FakeYF(Q), "2026-11-03") is full
+    empty_last = bars([48.0, NAN])
+    assert ph.fill_empty_last_bar("VZ", empty_last, _FakeYF(Q), None) is empty_last
+    for q in ({}, {"lastPrice": NAN}, {"lastPrice": 0}):
+        out = ph.fill_empty_last_bar("VZ", empty_last, _FakeYF(q), "2026-11-03")
+        assert pd.isna(out["Close"].iloc[-1])

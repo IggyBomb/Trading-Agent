@@ -116,16 +116,86 @@ def download(tickers, start):
     tickers = sorted(set(tickers) | {SPX})          # always >= 2 tickers -> stable layout
     raw = yf.download(tickers, start=start, progress=False, auto_adjust=False,
                       group_by="ticker", threads=True)
-    out = {}
+    frames = {}
     for t in tickers:
         try:
-            df = raw[t][["Open", "High", "Low", "Close"]].dropna(subset=["Close"])
+            frames[t] = raw[t][["Open", "High", "Low", "Close"]]
         except KeyError:
             continue
+    need = [t for t, df in frames.items() if not df.empty and pd.isna(df["Close"].iloc[-1])]
+    sessions = last_sessions(need, yf) if need else {}
+    out = {}
+    for t, df in frames.items():
+        df = fill_empty_last_bar(t, df, yf, sessions.get(t)).dropna(subset=["Close"])
         if not df.empty:
             df.index = pd.to_datetime(df.index).tz_localize(None).normalize()
             out[t] = df
     return out
+
+
+def last_sessions(tickers, yf):
+    """{ticker: 'YYYY-MM-DD'} of the last day each ticker traded, from Yahoo's 5-minute bars (one
+    batched call). This dates Yahoo's quote: before the US open Yahoo already lists an empty bar
+    for today, while the quote's price is still yesterday's close."""
+    try:
+        raw = yf.download(sorted(tickers) + ([SPX] if len(tickers) == 1 else []), period="5d",
+                          interval="5m", progress=False, auto_adjust=False, group_by="ticker", threads=True)
+    except Exception:
+        return {}
+    out = {}
+    for t in tickers:
+        try:
+            s = raw[t]["Close"].dropna()
+        except KeyError:
+            continue
+        if not s.empty:
+            ts = pd.Timestamp(s.index[-1])
+            out[t] = (ts.tz_convert("UTC") if ts.tzinfo else ts).strftime("%Y-%m-%d")
+    return out
+
+
+def fill_empty_last_bar(ticker, df, yf, session):
+    """Yahoo sometimes lists a day with no prices at all (seen for every US stock and the S&P on
+    2026-12-15, and for European closes after the auction). Dropping that bar showed the day
+    before's close. Fill it from Yahoo's quote instead: lastPrice is the official close once the
+    market has shut (live during the session), with that day's open, high and low.
+    `session` is the day the quote belongs to (last_sessions). Empty bars after it (today's, listed
+    before the market opens) are dropped; the session's bar is filled, or added if Yahoo has none.
+    Without a session date, or with a session that already has a close, nothing changes."""
+    if df.empty or pd.notna(df["Close"].iloc[-1]) or not session:
+        return df
+    day = pd.Timestamp(session)
+    idx = pd.to_datetime(df.index)
+    idx = idx.tz_localize(None) if idx.tz is not None else idx
+    norm = idx.normalize()
+    if df["Close"][norm > day].notna().any():        # real prices after the session: not our case
+        return df
+    df = df[norm <= day]
+    norm = norm[norm <= day]
+    if (norm == day).any() and pd.notna(df["Close"][norm == day].iloc[-1]):
+        return df                                    # the session already has its close
+    try:
+        q = yf.Ticker(ticker).fast_info
+        px = float(q["lastPrice"])
+    except Exception:
+        return df
+    if not px == px or px <= 0:                     # NaN or nonsense: keep the old behaviour
+        return df
+    def get(k):
+        try:
+            v = float(q[k])
+            return v if v == v and v > 0 else px
+        except Exception:
+            return px
+    bar = [get("open"), max(get("dayHigh"), px), min(get("dayLow"), px), px]
+    df = df.copy()
+    if len(norm) and norm[-1] == day:
+        df.iloc[-1] = bar
+    else:                                            # Yahoo has no row at all for the session
+        tz = getattr(df.index, "tz", None)
+        df.loc[day.tz_localize(tz) if tz is not None else day] = bar
+    log.info("%s: empty Yahoo bar for %s filled from the quote (close %.4f)", ticker, session, px)
+    return df
 
 
 def close_on(df, day):

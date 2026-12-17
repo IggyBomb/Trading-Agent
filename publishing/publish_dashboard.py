@@ -39,6 +39,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 from html import escape
@@ -208,6 +209,12 @@ def build_index(out: Path) -> None:
     flag = "<script>window.__STATIC__ = true;</script>\n</head>"
     if "</head>" not in html:
         raise SystemExit("index.html has no </head>: cannot inject the static flag")
+    # An unfinished git merge leaves <<<<<<< / >>>>>>> lines in the page, which break its whole
+    # script (tabs stuck on the first one). That reached the website on 2026-12-15: refuse instead,
+    # so the build fails and the upload keeps the last good page.
+    if re.search(r"^(<{7}|>{7}) ", html, re.M):
+        raise SystemExit("index.html has git merge-conflict markers (<<<<<<< / >>>>>>>): "
+                         "finish the merge before publishing")
     (out / "index.html").write_text(html.replace("</head>", flag, 1), encoding="utf-8")
 
 
