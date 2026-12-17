@@ -31,7 +31,7 @@ import sys
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -622,6 +622,8 @@ def macro_inputs():
     reg = read_json("data/macro_regime.json", {}) or {}
     fred = read_json("data/macro_fred.json", {}) or {}
     sent = read_json("data/sentiment_data.json", {}) or {}
+    rot = read_json("data/sector_rotation.json", {}) or {}  # Macro tab sector scoreboard (2026-12-15)
+    bubble = read_json("data/bubble_watch.json", {}) or {}  # Macro tab bubble watch in plain words (2026-12-15)
     yoy = {}
     for name, v in FRED_YOY_RE.findall(fred.get("inflation_detail") or ""):
         yoy.setdefault(name, float(v))
@@ -637,7 +639,147 @@ def macro_inputs():
                  "indicators": {k: (x or {}).get("latest_value") for k, x in (fred.get("indicators") or {}).items()}},
         "sentiment": {"generated_at": sent.get("generated_at"), "fear_greed": sent.get("cnn_fear_greed"),
                       "composite_score": sent.get("composite_score"), "composite_label": sent.get("composite_label")},
+        "rotation": {k: rot.get(k) for k in ("generated_at", "benchmarks", "us_sectors", "us_industries", "eu_sectors")},
+        "bubble": {k: bubble.get(k) for k in ("generated_at", "entries")},
     }
+
+
+# ── calendar for the Macro tab (added 2026-12-15): the "Upcoming" lists of the saved macro reports (the
+#    newest report's wording wins) and the pipeline's earnings scan. Report dates have no year: an event
+#    takes its report's year, or the next one when that would put it more than two months back. ──
+CAL_MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+CAL_DATE_RE = re.compile(r"^\s*(?:(?:mon|tue|wed|thu|fri|sat|sun)\w*\.?\s+)?(\d{1,2})(?:\s*[–-]\s*(\d{1,2}))?\s+"
+                         r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\.?"
+                         r"(?:\s+(\d{1,2}:\d{2})(?:\s*(ET|CET|CEST|GMT|BST|UTC|JST))?)?\s*", re.I)
+# keyword -> (short label, kind). The first match names the event; events with the same label a day apart are one event.
+CAL_KEYS = [(r"\bFOMC\b|\bFed\b", "FOMC", "cb"), (r"\bECB\b", "ECB", "cb"), (r"\bBoJ\b", "BoJ", "cb"), (r"\bBoE\b", "BoE", "cb"),
+            (r"\bSNB\b", "SNB", "cb"), (r"\bPBoC\b", "PBoC", "cb"), (r"\bRBA\b", "RBA", "cb"), (r"\bBoC\b", "BoC", "cb"),
+            (r"\bcore PCE\b|\bPCE\b", "PCE", "macro"), (r"\bGDP\b", "GDP", "macro"), (r"\bPPI\b", "PPI", "macro"),
+            (r"\bHICP\b", "HICP", "macro"), (r"\bCPI\b", "CPI", "macro"), (r"payroll|\bNFP\b|jobs report", "Jobs", "macro"),
+            (r"retail sales", "Retail", "macro"), (r"\bISM\b|\bPMI\b", "PMI", "macro"), (r"jobless claims", "Claims", "macro"),
+            (r"confidence|sentiment", "Confidence", "macro"),
+            (r"witching", "Witching", "macro"), (r"\bearnings\b", "Earnings", "earnings"), (r"hearing|testimony", "Hearing", "macro")]
+_CAL_MD = re.compile(r"\*\*|__|`|⚠\s*")
+
+
+def _cal_plain(s):
+    return re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", _CAL_MD.sub("", s or "")).strip(" .;")
+
+
+def _cal_date(day, month, ref):
+    d = date(ref.year, month, day)
+    return date(ref.year + 1, month, day) if (ref - d).days > 60 else d
+
+
+def _cal_event(when, title, note, hot, ref):
+    """{start, end, time, title, note, label, kind, hot} or None when `when` holds no date."""
+    m = CAL_DATE_RE.match(when or "")
+    rel = re.search(r"\b(tonight|today|tomorrow)\b", f"{when} {title}", re.I)
+    if m:
+        start = _cal_date(int(m.group(1)), CAL_MONTHS[m.group(3).lower()[:3]], ref)
+        end = _cal_date(int(m.group(2)), CAL_MONTHS[m.group(3).lower()[:3]], ref) if m.group(2) else start
+        time_ = " ".join(x for x in (m.group(4), m.group(5)) if x) or None
+        rest = (when or "")[m.end():].strip(" —–-:")
+        title = f"{rest} {title}".strip() if rest else title
+    elif rel:
+        start = end = ref + timedelta(days=1 if rel.group(1).lower() == "tomorrow" else 0)
+        time_ = None
+    else:
+        return None
+    title, note = _cal_plain(title), _cal_plain(note)
+    if not title:
+        return None
+    words = [w for w in re.findall(r"[A-Za-z][\w&'.-]*", title) if not re.fullmatch(r"US|EU|EZ|UK|Q\d|final|flash|prelim\w*|the", w, re.I)]
+    hits = [(l, k) for pat, l, k in CAL_KEYS if re.search(pat, title, re.I)]
+    key, kind = hits[0] if hits else ((words or [title])[0][:12], "macro")
+    label = "/".join(dict.fromkeys(l for l, _ in hits[:2])) or key  # "Q3 GDP third estimate; PCE (Nov)" -> "PCE/GDP"
+    return {"start": start.isoformat(), "end": max(start, end).isoformat(), "time": time_, "title": title, "note": note,
+            "label": label, "key": key, "kind": kind, "hot": bool(hot)}
+
+
+def _cal_report_events(text, ref):
+    out, on = [], False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if re.match(r"^\*\*Upcoming", line, re.I):
+            on = True
+            continue
+        if not on:
+            continue
+        if not line:
+            if out:
+                on = False
+            continue
+        hot = "⚠" in line
+        if line.startswith(("- ", "* ")):
+            body = line[2:].strip()
+            m = re.match(r"^(?:⚠\s*)?\*\*(.+?)\*\*\s*(.*)$", body)
+            if m:
+                head, rest = _cal_plain(m.group(1)), m.group(2).strip()
+                parts = re.split(r"\s+[—–]\s+", head, maxsplit=1)
+                if len(parts) == 2 and CAL_DATE_RE.match(parts[0]):
+                    when, title = parts
+                elif CAL_DATE_RE.match(head):  # "**Wed 9 Dec** FOMC decision"
+                    when, title, rest = head, re.sub(r"^[—–:-]\s*", "", rest), ""
+                else:
+                    when, title = "", head
+                rest = re.sub(r"^\+\s*", "", rest)
+                if rest.startswith("("):
+                    rest = rest[1:].replace(")", "", 1)
+                ev = _cal_event(when, title, rest, hot, ref)
+                out += [ev] if ev else []
+            else:
+                for part in re.split(r";\s+", _cal_plain(body)):
+                    m2 = CAL_DATE_RE.match(part)
+                    ev = _cal_event(part[:m2.end()], part[m2.end():], "", hot, ref) if m2 else None
+                    out += [ev] if ev else []
+        elif line.startswith("|"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if len(cells) >= 2 and not re.fullmatch(r"[-: |]*", line) and cells[0].lower() != "date":
+                note = cells[2] if len(cells) > 2 and cells[2] not in ("—", "-") else ""
+                whens, titles = re.split(r"\s+/\s+", _cal_plain(cells[0])), re.split(r"\s+/\s+", cells[1])
+                pairs = zip(whens, titles) if len(whens) > 1 and len(whens) == len(titles) else [(whens[0], cells[1])]  # "6 Jan / 13 Jan" | "HICP / CPI"
+                for when, title in pairs:
+                    ev = _cal_event(when, title, note, hot, ref)
+                    out += [ev] if ev else []
+        elif line.startswith("#") or out:
+            on = False
+    return out
+
+
+def macro_calendar(files, max_age_days=45):
+    """Events from the reports of the last `max_age_days` and the earnings scan, oldest first."""
+    dates = sorted(files)
+    if not dates:
+        return {"events": [], "as_of": None}
+    newest = date.fromisoformat(dates[-1])
+    events = []  # newest report last, so its wording replaces the older one
+    for d in dates:
+        ref = date.fromisoformat(d)
+        if (newest - ref).days > max_age_days:
+            continue
+        try:
+            with open(files[d], encoding="utf-8", errors="replace") as f:
+                found = _cal_report_events(f.read(), ref)
+        except OSError:
+            continue
+        for ev in found:
+            ev["source"] = d
+            same = lambda o: o["kind"] != "earnings" and o.get("key") == ev["key"] and ev["key"] in {l for _, l, _ in CAL_KEYS} \
+                and abs((date.fromisoformat(o["start"]) - date.fromisoformat(ev["start"])).days) <= 1
+            events = [o for o in events if not (same(o) or (o["start"] == ev["start"] and o["title"].lower() == ev["title"].lower()))]
+            events.append(ev)
+    earn = read_json("data/earnings_calendar.json", {}) or {}
+    for t in earn.get("tickers") or []:
+        if not t.get("ticker") or not t.get("earnings_date"):
+            continue
+        est, lo, hi = t.get("eps_estimate"), t.get("eps_low"), t.get("eps_high")
+        note = f"EPS est. {est:.2f}" + (f" (range {lo:.2f} to {hi:.2f})" if lo is not None and hi is not None else "") if isinstance(est, (int, float)) else ""
+        events.append({"start": t["earnings_date"], "end": t["earnings_date"], "time": None, "title": f"{t['ticker']} earnings",
+                       "note": note, "label": t["ticker"], "key": t["ticker"], "kind": "earnings", "ticker": t["ticker"],
+                       "hot": (t.get("conviction") or "") in ("High", "Medium"), "source": "earnings scan"})
+    events.sort(key=lambda e: (e["start"], {"cb": 0, "macro": 1, "earnings": 2}[e["kind"]], e["time"] or ""))
+    return {"events": events, "as_of": dates[-1], "earnings_scan": earn.get("scan_date")}
 
 
 def macro_payload(day=None):
@@ -654,8 +796,12 @@ def macro_payload(day=None):
         inputs = macro_inputs()
     except Exception:  # the charts are extra: never let them break the report
         inputs = None
+    try:
+        calendar = macro_calendar(files)
+    except Exception:  # so is the calendar
+        calendar = None
     return {"dates": dates, "date": day, "text": text, "verdict": macro_verdict(text),
-            "tracker": macro_tracker_tags(files[day]), "inputs": inputs}
+            "tracker": macro_tracker_tags(files[day]), "inputs": inputs, "calendar": calendar}
 
 
 # ── market regime: what the pipeline read on its last run (Market regime tab, added 2026-12-07) ──

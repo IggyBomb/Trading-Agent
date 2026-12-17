@@ -449,6 +449,184 @@ header .status { color: var(--head-muted); }
 .globe-wrap.compact .gflag { font-size: 15px; }
 .globe-wrap.compact .gcnt { display: inline-block; background: rgba(231,229,221,.14); border-radius: 8px; padding: 0 6px; font-size: 11px; font-weight: 700; }
 .globe-wrap.compact .globe-hint { font-size: 10.5px; padding: 0 10px; }
+/* ── Macro verdict, cleaned up (2026-12-15) ── */
+.mv-watch { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 14px 0 0; }
+.mv-watch > div { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 10px; padding: 10px 14px; }
+.mv-watch .l, .mv-fact .l, .wind-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.mv-watch p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+.mv-winds { margin: 0 0 22px; }
+.winds { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 4px; align-items: start; }
+.wind { border-radius: 10px; padding: 10px 12px; background: var(--neutral-bg); }
+.wind.tail { background: var(--up-bg); } .wind.head { background: var(--down-bg); }
+.wind-h { display: flex; justify-content: space-between; align-items: center; }
+.wind-h span { font-size: 11px; background: var(--panel); border-radius: 9px; padding: 0 7px; color: var(--muted); }
+.wind.tail .wind-h { color: var(--up); } .wind.head .wind-h { color: var(--down); }
+.wind-sectors { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.wchip { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 2px 10px; font-size: 12.5px; font-weight: 700; }
+.wchip i { font-style: normal; font-weight: 600; font-size: 11.5px; margin-left: 2px; }
+.tail .wchip { border-color: var(--up); } .head .wchip { border-color: var(--down); }
+.wind ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.wind li { padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.35; }
+.wind li:first-child { border-top: 0; }
+.wind li small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.wi-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wtag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--down); border: 1px solid var(--down); border-radius: 8px; padding: 0 6px; }
+.epills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.epill { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 11.5px; white-space: nowrap; }
+.epill b { font-weight: 700; color: var(--ink); }
+.epills.col { flex-direction: column; gap: 4px; max-width: 340px; }
+.epills.col .epill { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; padding: 3px 9px; font-size: 12px; }
+.epill .en { color: var(--muted); }
+/* sector scoreboard */
+.rb { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rb h4 { margin: 0; font-size: 14px; }
+.rb .sub { margin-bottom: 8px; }
+.rb-row { display: grid; grid-template-columns: 26px minmax(150px, 1.3fr) 92px minmax(200px, 3fr) 62px 86px; align-items: center; gap: 8px; padding: 4px 2px; font-size: 13px; border-top: 1px solid var(--line); }
+.rb-row:not(.rb-head):hover { background: var(--neutral-bg); }
+.rb-head { border-top: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.rb-rank { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.rb-name small { color: var(--muted); font-size: 11px; margin-left: 3px; }
+.rb-wind { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.rb-wind i { width: 8px; height: 8px; border-radius: 50%; background: var(--bench); flex: none; }
+.rb-row.tail .rb-wind { color: var(--up); font-weight: 600; } .rb-row.tail .rb-wind i { background: var(--up); }
+.rb-row.head .rb-wind { color: var(--down); font-weight: 600; } .rb-row.head .rb-wind i { background: var(--down); }
+.rb-bar { position: relative; height: 16px; }
+.rb-zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); opacity: .5; }
+.rb-fill { position: absolute; top: 3px; height: 10px; background: var(--bench); opacity: .55; }
+.rb-fill.pos { border-radius: 0 4px 4px 0; } .rb-fill.neg { border-radius: 4px 0 0 4px; }
+.rb-row.tail .rb-fill { background: var(--up); opacity: 1; } .rb-row.head .rb-fill { background: var(--down); opacity: 1; }
+.rb-bar b { position: absolute; top: 0; font-size: 11.5px; font-weight: 600; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rb-1m { text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rb-ma { display: flex; gap: 4px; justify-content: flex-end; }
+.rb-ma i { font-style: normal; font-size: 10.5px; font-weight: 700; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; color: var(--muted); }
+.rb-ma i.on { background: var(--brand); border-color: var(--brand); color: var(--panel); }
+/* the report in brief */
+.mv-h3 { font-size: 15px; margin: 6px 0 10px; }
+.mv-briefs { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; margin-bottom: 22px; }
+.mv-briefs .mv-fact small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: 5px; }
+.mv-briefs { grid-auto-flow: dense; }
+.mv-briefs .about { margin: 3px 0 7px; font-size: 12px; line-height: 1.4; color: var(--muted); font-style: italic; }
+abbr.gl { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.mv-briefs .so { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--ink); padding-left: 8px; border-left: 3px solid var(--gold); }
+.mv-cb .cb-rows { margin: 8px 0 2px; }
+.cb-row { display: grid; grid-template-columns: 118px 82px 1fr; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.4; }
+.cb-n { color: var(--muted); font-size: 12px; } .cb-n b { color: var(--ink); font-size: 13.5px; margin-right: 2px; }
+.cb-s { justify-self: start; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border-radius: 9px; padding: 1px 8px; background: var(--neutral-bg); color: var(--muted); }
+.cb-s.hawk { background: var(--down-bg); color: var(--down); } .cb-s.dove { background: var(--up-bg); color: var(--up); }
+@media screen and (min-width: 1000px) { .mv-cb { grid-column: span 2; } }
+@media screen and (max-width: 600px) { .cb-row { grid-template-columns: 1fr auto; } .cb-w { grid-column: 1 / -1; } }
+.mv-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 22px; }
+.mv-fact { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.mv-fact .v { margin-top: 3px; font-size: 14px; line-height: 1.4; }
+@media screen and (max-width: 860px) {
+  .rb-row { grid-template-columns: 22px minmax(110px, 1fr) minmax(140px, 2fr) 56px; }
+  .rb-wind, .rb-ma { display: none; }
+}
+@media print {
+  .mv-watch > div, .wind, .mv-fact, .rb-row { break-inside: avoid; }
+  .wind, .rb-fill, .rb-wind i, .rb-ma i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .mv-briefs { grid-template-columns: 1fr 1fr; }
+  .mv-h3, .rb .mv-head { break-after: avoid; }
+  .rb-row { grid-template-columns: 22px minmax(120px, 1.2fr) 72px minmax(150px, 3fr) 50px 72px; gap: 6px; font-size: 11.5px; }
+}
+/* ── Calendar (2026-12-15) ── */
+.mv-calendar { position: relative; margin: 14px 0 22px; }
+/* one hue per kind (checked for colour-blind separation; each kind also has its own labelled lane and marker shape) */
+:root { --k-cb: #2F7A4F; --k-macro: #3B6FA8; --k-earnings: #A6761D; --k-ink: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --k-cb: #4FA36F; --k-macro: #6A98E0; --k-earnings: #C08A2E; --k-ink: #121815; } }
+:root[data-theme="dark"] { --k-cb: #4FA36F; --k-macro: #6A98E0; --k-earnings: #C08A2E; --k-ink: #121815; }
+.cal-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cal-next { font-size: 12.5px; color: var(--muted); background: var(--neutral-bg); border-radius: 12px; padding: 3px 10px; }
+.cal-next b { color: var(--ink); }
+.cal-stale { margin: 0 0 8px; font-size: 12.5px; color: var(--warn); }
+.cal-tl-wrap { position: relative; display: flex; align-items: stretch; gap: 4px; margin-top: 4px; }
+.cal-tl { overflow-x: auto; flex: 1; scrollbar-width: thin; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.cal-nav { flex: none; width: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: 18px; cursor: pointer; }
+.cal-nav:hover { color: var(--ink); background: var(--neutral-bg); }
+.cal-grid { display: grid; position: relative; padding-bottom: 6px; }
+.cal-corner, .cal-lane { position: sticky; left: 0; z-index: 3; background: var(--panel); }
+.cal-lane { grid-column: 1; display: flex; align-items: flex-start; gap: 6px; padding: 8px 8px 0 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); border-top: 1px solid var(--line); border-right: 1px solid var(--line); }
+.cal-lane i, .cal-k i { width: 9px; height: 9px; flex: none; margin-top: 3px; border-radius: 1px; }
+.k-cb > i, .k-cb .cal-k i { border-radius: 50%; } .k-earnings > i, .k-earnings .cal-k i { transform: rotate(45deg) scale(.85); }
+.cal-lane.k-cb i { background: var(--k-cb); } .cal-lane.k-macro i { background: var(--k-macro); } .cal-lane.k-earnings i { background: var(--k-earnings); }
+.cal-rule { grid-column: 2 / -1; border-top: 1px solid var(--line); z-index: 1; }
+.cal-col { z-index: 0; }
+.cal-col.we { background: var(--neutral-bg); opacity: .6; }
+.cal-col.today { background: color-mix(in srgb, var(--gold) 16%, transparent); box-shadow: inset 2px 0 0 var(--gold); opacity: 1; }
+.cal-d { grid-row: 1; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 6px 0 6px; font-size: 11px; color: var(--muted); position: relative; line-height: 1.25; }
+.cal-d b { font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cal-d.past b { color: var(--muted); font-weight: 500; }
+.cal-d em { position: absolute; top: -1px; left: 4px; font-style: normal; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--brand); }
+.cal-d u { text-decoration: none; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gold); }
+.cal-d.today b { color: var(--gold); }
+.cal-ev { z-index: 2; align-self: center; justify-self: start; min-width: calc(100% - 4px); width: max-content; margin: 0 2px; height: 22px; padding: 0 7px;
+  border-radius: 6px; font: inherit; font-size: 11.5px; font-weight: 700; white-space: nowrap; cursor: pointer; text-align: left;
+  background: var(--panel); color: var(--ink); border: 1.5px solid var(--k-macro); }
+.cal-ev.k-cb { border-color: var(--k-cb); } .cal-ev.k-earnings { border-color: var(--k-earnings); }
+.cal-ev.hot { color: var(--k-ink); }
+.cal-ev.hot.k-cb { background: var(--k-cb); }
+.cal-ev.hot.k-macro { background: var(--k-macro); }
+.cal-ev.hot.k-earnings { background: var(--k-earnings); }
+.cal-ev.past { opacity: .45; }
+.cal-ev:hover, .cal-ev:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; opacity: 1; }
+.cal-ev.sel { outline: 2px solid var(--gold); outline-offset: 2px; opacity: 1; }
+.cal-tip { position: absolute; z-index: 20; max-width: 320px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .14); font-size: 12.5px; line-height: 1.4; pointer-events: none; }
+.cal-tip .l { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 3px; }
+.cal-tip b { font-size: 13.5px; }
+.cal-tip p { margin: 4px 0 0; color: var(--muted); }
+.cal-tip .held { margin-top: 4px; color: var(--gold); font-weight: 700; }
+.cal-tip .src { margin-top: 4px; font-size: 11px; color: var(--muted); }
+.cal-agenda-h { display: flex; align-items: baseline; gap: 12px; margin: 16px 0 6px; }
+.cal-agenda-h h4 { margin: 0; font-size: 14px; }
+.linkbtn { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; cursor: pointer; padding: 0; text-decoration: underline; }
+.cal-agenda { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px 16px; align-items: start; }
+.cal-day { border-top: 2px solid var(--line); padding-top: 6px; }
+.cal-day.past { opacity: .6; }
+.cal-day h4 { margin: 0 0 4px; font-size: 13px; }
+.cal-day h4 span { color: var(--muted); font-weight: 500; font-size: 12px; }
+.cal-row { display: grid; grid-template-columns: 14px 1fr; gap: 6px; padding: 5px 6px; margin: 0 -6px; border-radius: 6px; font-size: 13px; line-height: 1.35; cursor: pointer; }
+.cal-row:hover { background: var(--neutral-bg); }
+.cal-row.sel { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+.cal-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.cal-row b { font-weight: 600; } .cal-row.hot b { font-weight: 700; }
+.cal-time { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.cal-k i { display: block; margin-top: 4px; border: 1.5px solid var(--k-macro); }
+.cal-row.k-cb .cal-k i { border-color: var(--k-cb); } .cal-row.k-earnings .cal-k i { border-color: var(--k-earnings); }
+.cal-row.hot.k-cb .cal-k i { background: var(--k-cb); } .cal-row.hot.k-macro .cal-k i { background: var(--k-macro); } .cal-row.hot.k-earnings .cal-k i { background: var(--k-earnings); }
+.cal-src { margin: 12px 0 0; font-size: 11.5px; color: var(--muted); }
+@media screen and (max-width: 700px) { .cal-nav { display: none; } .cal-lane { font-size: 0; padding-right: 4px; } .cal-lane i { margin-top: 6px; } }
+@media print {
+  .cal-tl-wrap, .mv-calendar .seg, .cal-next, .linkbtn, .cal-tip { display: none !important; }
+  .cal-agenda { grid-template-columns: 1fr 1fr; }
+  .cal-day { break-inside: avoid; }
+  .cal-k i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+/* ── Bubble watch in plain words (2026-12-15) ── */
+.mv-facts { grid-auto-flow: dense; }
+.mv-bw .about { margin: 3px 0 6px; font-size: 12px; line-height: 1.4; color: var(--muted); font-style: italic; }
+.bw-row { display: grid; grid-template-columns: minmax(130px, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.4; }
+.bw-n small { color: var(--muted); font-size: 11.5px; margin-left: 2px; }
+.bw-s { justify-self: end; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border-radius: 9px; padding: 1px 8px; background: var(--warn-bg); color: var(--warn); white-space: nowrap; }
+.bw-s.down { background: var(--down-bg); color: var(--down); }
+.bw-w { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.mv-bw > small { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.mv-bw > small b { color: var(--ink); font-weight: 600; }
+@media screen and (min-width: 1000px) { .mv-facts .mv-bw { grid-column: span 2; } }
+@media print { .bw-s { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* ── The cycle in detail, in plain words (2026-12-15) ── */
+.mv-fp .about { margin: 3px 0 7px; font-size: 12px; line-height: 1.4; color: var(--muted); font-style: italic; }
+.mv-fp .v { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 600; }
+.fpips { display: inline-flex; gap: 3px; }
+.fpips i { width: 14px; height: 6px; border-radius: 3px; background: var(--line); }
+.fpips i.on { background: var(--gold); }
+.fp-sc { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+.mv-fp .so { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--ink); padding-left: 8px; border-left: 3px solid var(--gold); }
+.mv-fp > small { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.fp-rows > div { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.35; }
+.fp-rows > div:first-child { border-top: 0; }
+.fp-rows span { grid-row: 1 / span 2; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; min-width: 82px; padding-top: 2px; }
+.fp-rows small { color: var(--muted); font-size: 12px; }
+@media print { .fpips i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
 <script>
 // Light / dark: the user's choice is kept in localStorage; with none, the system setting decides.
@@ -678,7 +856,7 @@ header .status { color: var(--head-muted); }
         <p class="mp-status" id="mp-status" role="status"></p>
       </div>
 
-      <h2 class="pf-h">You vs us<span class="exp" id="mp-since"></span></h2>
+      <h2 class="pf-h">YOU VS US<span class="exp" id="mp-since"></span></h2>
       <div class="card chartcard perf mp-cmp vs-eq" id="mp-cmp">
         <div class="perf-bar">
           <div class="ckey" id="mp-key"></div>
@@ -1213,7 +1391,8 @@ const TONE = { GREEN: "t-g", YELLOW: "t-y", RED: "t-r", GREY: "t-n" };
 const tone = c => TONE[c] || "t-n";
 const tag = c => `<span class="tag ${tone(c)}">${esc(c)}</span>`;
 // spec text carries the PDF's markup: keep <b>, <i> and <br/>, escape everything else
-const rich = s => String(s ?? "").replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+// a rating shows without the score behind it: "Fair (52.2)" -> "Fair" (2026-12-15)
+const rich = s => String(s ?? "").replace(/\b(Undervalued|Fair|Overvalued)((?:<\/[bi]>)?)\s*\(\s*-?\d+(?:[.,]\d+)?\s*\)/g, "$1$2").replace(/&(?!(amp|lt|gt|quot|#\d+);)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>").replace(/&lt;br\s*\/?&gt;/g, "<br>");
 const SPECS = new Map();
 
@@ -1335,6 +1514,564 @@ function md(text) {
   return out.join("");
 }
 
+// ── Macro verdict, cleaned up (2026-12-15): the full report text stays in the back end (the .md file);
+//    the page shows the verdict, the visuals, the sector winds with each sector's own trend, the
+//    report's section verdicts and the cycle facts. ──
+const FACT_LABEL = { "Bal. Sheet Rec.": "Balance-sheet recession" };
+const pctS = x => x == null || isNaN(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(1) + "%";
+const upDown = x => x > 0 ? "up" : x < 0 ? "down" : "";
+// "A (why); B, C" -> [{name, why}]; separators inside brackets belong to the reason.
+function splitTop(t) {
+  const items = [];
+  let depth = 0, cur = "";
+  for (const ch of String(t || "")) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth = Math.max(0, depth - 1);
+    if ((ch === ";" || ch === ",") && depth === 0) { items.push(cur); cur = ""; } else cur += ch;
+  }
+  items.push(cur);
+  return items.map(x => x.trim().replace(/[;,.]+$/, "")).filter(Boolean).map(x => {
+    const p = x.indexOf("(");
+    return p > 0 ? { name: x.slice(0, p).trim(), why: x.slice(p + 1).replace(/\)\s*$/, "").trim() } : { name: x, why: "" };
+  });
+}
+// "Tailwind — A (why); B Headwind — C, D Neutral — E" (or "Headwind for X; Tailwind for Y") -> {tailwind: [{name, why}], ...}.
+function parseWinds(text) {
+  const s = String(text || ""), marks = [];
+  let depth = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "(") { depth++; continue; }
+    if (ch === ")") { depth = Math.max(0, depth - 1); continue; }
+    if (depth || (i && !/[\s;,.]/.test(s[i - 1]))) continue;
+    const m = /^(Tailwind|Headwind|Neutral)\b\s*(?:—|–|-|:|for\b)?\s*/i.exec(s.slice(i));
+    if (m) { marks.push({ kind: m[1].toLowerCase(), at: i, body: i + m[0].length }); i += m[0].length - 1; }
+  }
+  if (!marks.length) return null;
+  const out = { tailwind: [], neutral: [], headwind: [] };
+  marks.forEach((m, k) => out[m.kind].push(...splitTop(s.slice(m.body, k + 1 < marks.length ? marks[k + 1].at : s.length))));
+  return out;
+}
+// A sector name -> the ETF the pipeline tracks for it (sector_rotation.json). Tickers written in the item
+// win; otherwise the first keyword that matches. Words with no clear ETF ("Growth", "EM", "Memory") stay unmapped.
+const WIND_KEYS = [
+  [/semi/i, "SMH"], [/software/i, "IGV"], [/regional bank/i, "KRE"], [/\b(eu|europe(an)?) banks?/i, "EXV1.DE"],
+  [/biotech/i, "XBI"], [/aero|defen[cs]e\b/i, "ITA"], [/health/i, "XLV"], [/staples|consumer defensive/i, "XLP"],
+  [/real estate|reit/i, "XLRE"], [/utilit/i, "XLU"], [/energy|\boil\b/i, "XLE"], [/material|metal|mining/i, "XLB"],
+  [/industrial/i, "XLI"], [/discretionary|consumer cyclical/i, "XLY"], [/\bcomm\b|communication|telecom/i, "XLC"],
+  [/financ|bank/i, "XLF"], [/\btech/i, "XLK"], [/small.?cap/i, "IWM"],
+];
+function windEtfs(name, why, look) {
+  const said = [...new Set(`${name} ${why || ""}`.match(/\b[A-Z]{2,4}(?:\.[A-Z]{2})?\b/g) || [])].filter(t => look[t]);
+  if (said.length) return said;
+  const k = WIND_KEYS.find(([re]) => re.test(name));
+  return k && look[k[1]] ? [k[1]] : [];
+}
+const etfLabel = t => t.replace(/\.[A-Z]{2}$/, "");
+const etfTitle = x => `${x.name} · 1M ${pctS(x.ret_1m)} · 3M ${pctS(x.ret_3m)}` +
+  (x.above_ma200 == null ? "" : x.above_ma200 ? " · above its 200-day average" : " · below its 200-day average");
+// named = the sector's name too, for items that cover several ETFs ("Defensives" -> one row per ETF)
+const etfPill = (t, look, named) => `<span class="epill" title="${esc(etfTitle(look[t]))}"><b>${esc(etfLabel(t))}</b>${named ? ` <span class="en">${esc(look[t].name)}</span>` : ""} <span class="${upDown(look[t].ret_3m)}">${pctS(look[t].ret_3m)}</span></span>`;
+
+const ROT_GROUPS = [["us_sectors", "US sectors"], ["us_industries", "US industries"], ["eu_sectors", "Europe"]];
+let MV_ROT = "us_sectors";
+const WIND_WORD = { tail: "tailwind", head: "headwind", neut: "neutral" };
+// Every sector the pipeline ranks, best first: 3-month return as a bar centred on zero, coloured by today's wind.
+function rotBoard(rot, wind) {
+  const groups = ROT_GROUPS.filter(([k]) => rot?.[k] && Object.keys(rot[k]).length);
+  if (!groups.length) return "";
+  if (!groups.some(([k]) => k === MV_ROT)) MV_ROT = groups[0][0];
+  const panes = groups.map(([k]) => {
+    const rows = Object.entries(rot[k]).map(([t, x]) => ({ t, ...x })).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
+    const top = Math.max(1, ...rows.map(r => Math.abs(r.ret_3m ?? 0)));
+    const ma = (x, l) => x == null ? "" : `<i class="${x ? "on" : ""}" title="${x ? "above" : "below"} its ${l}-day average">${l}</i>`;
+    return `<div class="rb-pane" data-pane="${k}"${k === MV_ROT ? "" : " hidden"}>
+      <div class="rb-row rb-head"><span>#</span><span>Sector</span><span class="rb-wind">Wind</span><span>3-month return</span><span class="rb-1m">1M</span><span class="rb-ma">Above avg.</span></div>
+      ${rows.map(r => {
+        const w = wind[r.t] || "", v = r.ret_3m ?? 0, half = Math.abs(v) / top * 30, pos = v >= 0;
+        return `<div class="rb-row ${w}" title="${esc(etfTitle(r))}"><span class="rb-rank">${r.rank ?? ""}</span>
+          <span class="rb-name">${esc(r.name)} <small>${esc(etfLabel(r.t))}</small></span>
+          <span class="rb-wind">${w ? `<i></i>${WIND_WORD[w]}` : ""}</span>
+          <span class="rb-bar"><i class="rb-zero"></i><i class="rb-fill ${pos ? "pos" : "neg"}" style="${pos ? "left" : "right"}:50%;width:${half.toFixed(1)}%"></i>
+            <b style="${pos ? "left" : "right"}:calc(${(50 + half).toFixed(1)}% + 5px)">${pctS(r.ret_3m)}</b></span>
+          <span class="rb-1m ${upDown(r.ret_1m)}">${pctS(r.ret_1m)}</span>
+          <span class="rb-ma">${ma(r.above_ma50, 50)}${ma(r.above_ma200, 200)}</span></div>`;
+      }).join("")}</div>`;
+  }).join("");
+  const btns = groups.map(([k, l]) => `<button type="button" class="btn" data-mvrot="${k}" aria-pressed="${k === MV_ROT}">${l}</button>`).join("");
+  return `<div class="rb"><div class="mv-head"><div><h4>Sector scoreboard</h4>
+      <p class="sub">Every sector we track, in our ranking order (best first) · bar = 3-month return · green / red = tailwind / headwind in this verdict, grey = neutral or not named</p></div>
+      <div class="seg" role="group" aria-label="Universe">${btns}</div></div>${panes}</div>`;
+}
+
+const GICS_ETF = { "Technology": "XLK", "Healthcare": "XLV", "Financial Services": "XLF", "Consumer Cyclical": "XLY",
+  "Consumer Defensive": "XLP", "Energy": "XLE", "Industrials": "XLI", "Basic Materials": "XLB", "Real Estate": "XLRE",
+  "Utilities": "XLU", "Communication Services": "XLC" };
+function windsCard(bias, tracker, shorts, rot, day) {
+  const w = parseWinds(bias) || { tailwind: [], neutral: [], headwind: [] }, t = tracker || {};
+  const look = Object.assign({}, rot?.benchmarks, rot?.us_sectors, rot?.us_industries, rot?.eu_sectors);
+  const wind = {}, mark = (etfs, k) => etfs.forEach(e => { wind[e] ??= k; });
+  const cols = { tail: [], neut: [], head: [] };
+  // 1) the verdict's own words, 2) the short screens (headwind), 3) the tracker's sector reading
+  [["tailwind", "tail"], ["neutral", "neut"], ["headwind", "head"]].forEach(([src, k]) => w[src].forEach(i => {
+    const etfs = windEtfs(i.name, i.why, look); mark(etfs, k); cols[k].push({ ...i, etfs });
+  }));
+  splitTop(shorts).forEach(i => {
+    const etfs = windEtfs(i.name, i.why, look);
+    if (etfs.length && etfs.every(e => cols.head.some(x => x.etfs.includes(e)))) return;  // already listed
+    mark(etfs, "head"); cols.head.push({ name: i.name, why: "", etfs, tag: "short candidate" });
+  });
+  const chips = { tail: t.tailwind || [], head: t.headwind || [] };
+  Object.entries(chips).forEach(([k, a]) => a.forEach(s => GICS_ETF[s] && look[GICS_ETF[s]] && mark([GICS_ETF[s]], k)));
+  if (!cols.tail.length && !cols.neut.length && !cols.head.length && !chips.tail.length && !chips.head.length)
+    return bias ? `<div class="mv-card mv-winds"><h3>Sector winds</h3><p>${esc(bias)}</p></div>` : "";
+  const item = i => `<li><div class="wi-top"><b>${esc(i.name.charAt(0).toUpperCase() + i.name.slice(1))}</b>${i.tag ? `<span class="wtag">${i.tag}</span>` : ""}</div>
+      ${i.why && !/^[A-Z/ .]+$/.test(i.why) && cleanText(i.why) ? `<small>${plainHtml(cleanText(i.why))}</small>` : ""}
+      ${i.etfs.length ? `<div class="epills${i.etfs.length > 1 ? " col" : ""}">${i.etfs.map(e => etfPill(e, look, i.etfs.length > 1)).join("")}</div>` : ""}</li>`;
+  const col = (k, title) => {
+    const items = cols[k], cs = chips[k] || [];
+    if (!items.length && !cs.length) return k === "neut" ? "" : `<div class="wind ${k}"><div class="wind-h">${title}</div><p class="muted">Nothing named</p></div>`;
+    return `<div class="wind ${k}"><div class="wind-h">${title}<span>${items.length + cs.length}</span></div>
+      ${cs.length ? `<div class="wind-sectors">${cs.map(s => { const e = GICS_ETF[s];
+        return `<span class="wchip"${e && look[e] ? ` title="${esc(etfTitle(look[e]))}"` : ""}>${esc(s)}${e && look[e] ? ` <i class="${upDown(look[e].ret_3m)}">${pctS(look[e].ret_3m)}</i>` : ""}</span>`; }).join("")}</div>` : ""}
+      ${items.length ? `<ul>${items.map(item).join("")}</ul>` : ""}</div>`;
+  };
+  const asOf = rot?.generated_at ? String(rot.generated_at).slice(0, 10) : null;
+  return `<div class="mv-card mv-winds"><h3>Sector winds</h3>
+    <p class="sub">Where the macro backdrop helps or hurts, sector by sector · figures = the sector ETF's 3-month return${asOf ? ` (prices of ${esc(asOf)}${asOf !== day ? ", the latest run" : ""})` : ""}</p>
+    <div class="winds">${col("tail", "Tailwind")}${col("neut", "Neutral")}${col("head", "Headwind")}</div>
+    ${rotBoard(rot, wind)}</div>`;
+}
+$("#mac-body").addEventListener("click", e => {
+  const b = e.target.closest("[data-mvrot]");
+  if (!b) return;
+  MV_ROT = b.dataset.mvrot;
+  const card = b.closest(".mv-winds");
+  card.querySelectorAll("[data-mvrot]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  card.querySelectorAll(".rb-pane").forEach(p => { p.hidden = p.dataset.pane !== MV_ROT; });
+});
+
+// The report in brief: one line per section (its "Verdict:" line, else its lead lines). Sections 10 (cycle
+// frameworks) and 11 (verdict) are shown elsewhere on the page; the "Upcoming" lists feed the calendar.
+// internal file names ("macro_regime.json:") are back-end detail and stay off the page
+const plainMd = s => String(s || "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").replace(/⚠\s*/g, "")
+  .replace(/\b[\w-]+\.(json|py|md|db|csv)\b\s*:?\s*/g, "").trim();
+const clip = (s, n) => s.length <= n ? s : s.slice(0, s.lastIndexOf(" ", n) > n * .6 ? s.lastIndexOf(" ", n) : n).replace(/[\s,;:—–-]+$/, "") + "…";
+// Plain words for readers who are not in finance (2026-12-15): market shorthand is spelled out ("20d" -> "20 days",
+// "+25 bp" -> "+0.25 pts"), and the terms that need a sentence get a dotted underline with the explanation on hover.
+const tipAbbr = (txt, title) => `<abbr class="gl" title="${esc(title)}">${txt}</abbr>`;
+const GLOSS = [
+  [/([+−-]?)(\d+(?:\.\d+)?)\s?bp\b/g, (m, sg, n) => tipAbbr(`${sg}${(n / 100).toFixed(2)} pts`, "Percentage points. Markets count rate moves in basis points (bp): 25 bp = 0.25 points.")],
+  [/%\s(\d+)d\b/g, (m, n) => `% over ${n} days`], [/%\s(\d+)M\b/g, (m, n) => `% over ${n} month${n === "1" ? "" : "s"}`],
+  [/\b(\d+)d\b/g, (m, n) => `${n}-day`], [/\b(\d+)M\b/g, (m, n) => `${n}-month`],
+  [/\bMA(\d+)\b/g, (m, n) => tipAbbr(`its ${n}-day average`, `The average price of the last ${n} trading days. Trading above it usually means an uptrend, below it a downtrend.`)],
+  [/\bYoY\b|\by\/y\b/g, () => "year on year"], [/\bm\/m\b/g, () => "month on month"],
+  [/\bEM\b/g, () => "emerging markets"], [/\bCBs\b/g, () => "central banks"], [/\bCB\b/g, () => "central bank"],
+  [/\bFRED T10Y2Y\b/g, () => tipAbbr("official figure", "FRED series T10Y2Y: the 10-year minus the 2-year Treasury yield.")],
+  [/(meeting\s+)?(~?\d+(?:[–-]\d+)?%)\s+priced(?:\s+for)?/g, (m, mt, pc) => `${mt ? "meeting: " : ""}markets see a ${pc} chance of`],
+  [/\b(\d+)Y\b/g, (m, n) => `${n}-year`],
+  [/\bfully priced\b/g, () => "fully expected by markets"], [/\bDeposit (?=\d)/g, () => "Deposit rate "],
+  [/\bEZ\b/g, () => "eurozone"], [/\(AH\)/g, () => "(after the close)"], [/\bcons\.\s/g, () => "consensus "],
+  [/\[EST\]/g, () => tipAbbr("(estimate)", "Our estimate, not an official figure.")],
+  [/\bDXY\b/g, () => tipAbbr("dollar index", "DXY: the US dollar against six major currencies (euro, yen, pound and others).")],
+  [/\bUUP\b/g, () => tipAbbr("dollar fund", "UUP: an exchange-traded fund that follows the US dollar.")],
+  [/\bEUR\/USD\b/g, () => tipAbbr("EUR/USD", "How many dollars one euro buys. When it falls, the dollar is getting stronger.")],
+  [/\b2s10s\b/g, () => tipAbbr("10y–2y gap", "The 10-year yield minus the 2-year yield. When it is negative (inverted), a recession has often followed.")],
+  [/\bOAS\b/g, () => tipAbbr("credit spread", "The extra yield investors demand to lend to companies rather than the US government. Wider = more fear.")],
+  [/\bTIPS\b/g, () => tipAbbr("TIPS", "US government bonds protected against inflation. Their yield is the 'real' yield, after inflation.")],
+  [/\bcore CPI\b|\bCPI\b/g, m => tipAbbr(m, m.startsWith("core") ? "Consumer prices without food and energy, which jump around." : "Consumer price index: the main measure of inflation.")],
+  [/\bcore PCE\b|\bPCE\b/g, m => tipAbbr(m, "Personal consumption prices: the inflation measure the Fed watches most.")],
+  [/\bFRED\b/g, () => tipAbbr("FRED", "The St. Louis Fed's public database of official economic statistics.")],
+];
+function plainHtml(text) {
+  const keep = [];
+  let t = esc(String(text ?? ""));
+  for (const [re, fn] of GLOSS) t = t.replace(re, (...a) => { keep.push(fn(...a)); return `\u0001${keep.length - 1}\u0002`; });
+  return t.replace(/\u0001(\d+)\u0002/g, (m, i) => keep[+i]);
+}
+// What each report section is about, in one sentence, for the card's subtitle
+const BRIEF_HELP = [
+  [/regime/i, "Where the economy is in its cycle: is growth picking up or slowing, and is inflation rising or falling?"],
+  [/yield|rates/i, "What it costs to borrow, short and long term. High, rising rates slow the economy and hit growth stocks and long bonds hardest."],
+  [/central bank/i, "Hawkish = raising interest rates, or keeping them high, to bring inflation down. Dovish = cutting them to support growth and jobs."],
+  [/cross.?asset/i, "How shares, bonds, the dollar, gold and oil are moving together. Risk-off = investors selling risky assets and looking for safety."],
+  [/economic data/i, "The latest official numbers on prices and jobs: what the central banks react to."],
+  [/dollar/i, "The US dollar against other major currencies. A stronger dollar tends to hurt emerging markets, commodities, gold and US companies that earn abroad."],
+  [/commodit/i, "Oil, gas and metals. Their prices feed into inflation and show how strong demand is around the world."],
+  [/geopolit|structural/i, "Events outside the economy (wars, politics, regulation) that could suddenly move markets."],
+  [/earnings/i, "Whether analysts are raising or cutting their profit forecasts for companies. Cuts tend to come before share prices fall."],
+];
+// What a verdict means, in one plain sentence, for the verdicts the reports use most
+const VERDICT_PLAIN = [
+  [/dollar/i, /strength/i, "The dollar is gaining against other major currencies."], [/dollar/i, /weak/i, "The dollar is losing ground against other major currencies."],
+  [/cross.?asset/i, /risk.?off/i, "Investors are selling risky assets (shares, credit) and moving to safety."], [/cross.?asset/i, /risk.?on/i, "Investors are buying risky assets: shares and credit are in demand."],
+  [/regime/i, /stagflation/i, "Stagflation = prices still rising fast while growth stalls: a hard mix for both shares and bonds."],
+  [/regime/i, /goldilocks/i, "Goldilocks = steady growth with cooling inflation: usually the best mix for shares."],
+  [/regime/i, /overheat/i, "Overheat = growth and inflation both picking up: usually good for commodities, hard on bonds."],
+  [/yield|rates/i, /restrictive/i, "Rates are high enough to slow the economy down."], [/yield|rates/i, /accommodative|easy/i, "Rates are low enough to support the economy."],
+  [/earnings/i, /negative|cut|down/i, "Analysts are lowering profit forecasts for at least part of the market."],
+];
+const capHtml = h => h.replace(/^((?:<abbr[^>]*>)?)([a-z])/, (m, t, c) => t + c.toUpperCase());
+// Central banks: one row per bank with its stance and what it is doing. Reports write them as
+// "**Fed — Hawkish.** +25 bp to …" lines or as a table with one column per bank.
+const CB_NAMES = [[/^(fed|federal reserve|fomc)$/i, "Fed", "US"], [/^(ecb|european central bank)$/i, "ECB", "Eurozone"], [/^(boj|bank of japan)$/i, "BoJ", "Japan"],
+  [/^(boe|bank of england)$/i, "BoE", "UK"], [/^(snb|swiss national bank)$/i, "SNB", "Switzerland"], [/^(boc|bank of canada)$/i, "BoC", "Canada"],
+  [/^(rba|reserve bank of australia)$/i, "RBA", "Australia"], [/^(pboc|people's bank of china)$/i, "PBoC", "China"]];
+const cbName = s => { const k = CB_NAMES.find(([re]) => re.test(String(s).trim())); return k ? { short: k[1], where: k[2] } : null; };
+const firstSentence = s => (String(s).match(/^.*?[.;](?=\s+[A-Z])|^.*$/) || [""])[0].replace(/[.;]$/, "").trim();
+function cbBanks(lines) {
+  const banks = [];
+  for (const l of lines) {
+    const m = /^\*\*(.+?)\s+[—–-]\s+(.+?)\.?\*\*\s*(.*)$/.exec(l), n = m && cbName(m[1]);
+    if (n) banks.push({ ...n, stance: plainMd(m[2]), what: cbVerb(firstSentence(plainMd(m[3]))) });
+  }
+  if (banks.length) return banks;
+  const rows = lines.filter(l => /^\|/.test(l)).map(l => l.split("|").slice(1, -1).map(c => plainMd(c)));
+  const hi = rows.findIndex(r => r.some(c => cbName(c)));
+  if (hi < 0) return banks;
+  const head = rows[hi], get = (key, j) => rows.find(r => key.test(r[0] || ""))?.[j] || "";
+  head.forEach((c, j) => {
+    const n = cbName(c);
+    if (!n) return;
+    const rate = get(/current rate/i, j), next = get(/next meeting/i, j), exp = get(/expected/i, j);
+    banks.push({ ...n, stance: get(/stance/i, j), what: cbVerb([rate && (/rate/i.test(rate) ? rate : `Rate ${rate}`), next && `next meeting ${next}${exp ? `: expected ${firstSentence(exp.split(/[;,]\s/)[0])}` : ""}`].filter(Boolean).join(" · ")) });
+  });
+  return banks;
+}
+// "+25 bp to 4.25%" -> "Raised rates by 25 bp to 4.25%"; "expected +25 bp to" -> "expected to raise rates by 25 bp to"
+const cbVerb = s => String(s).replace(/^([+−-])\s?(\d+)\s?bp\s+to\b/i, (m, sg, n) => `${sg === "+" ? "Raised" : "Cut"} rates by ${n} bp to`)
+  .replace(/\bexpected\s+([+−-])\s?(\d+)\s?bp\s+to\b/i, (m, sg, n) => `expected to ${sg === "+" ? "raise" : "cut"} rates by ${n} bp to`)
+  .replace(/\bpriced for\s+([+−-])\s?(\d+)\s?bp\s+to\b/i, (m, sg, n) => `priced for a ${n} bp ${sg === "+" ? "rise" : "cut"} to`);
+const cbTone = s => /hawk/i.test(s) ? "hawk" : /dov/i.test(s) ? "dove" : "hold";
+function cbCard(title, verdict, banks) {
+  const n = { hawk: 0, dove: 0, hold: 0 };
+  banks.forEach(b => n[cbTone(b.stance)]++);
+  const all = banks.length, words = { hawk: "hawkish", dove: "dovish", hold: "on hold" };
+  const summary = verdict || (Object.entries(n).find(([, c]) => c === all) ? `All ${all === 3 ? "three" : all} are ${words[cbTone(banks[0].stance)]}`
+    : Object.entries(n).filter(([, c]) => c).map(([k, c]) => `${c} ${words[k]}`).join(", "));
+  const effect = n.hawk > all / 2 ? "Rates are going up, or staying high, in most big economies at once: borrowing gets dearer, which tends to weigh on shares (growth stocks most) and bonds and to support those currencies."
+    : n.dove > all / 2 ? "Rates are coming down in most big economies: cheaper borrowing tends to help shares and bonds and to weaken those currencies." : "";
+  return `<div class="mv-fact mv-cb"><div class="l">${esc(title)}</div><p class="about">${esc(BRIEF_HELP[2][1])}</p>
+    <div class="v">${plainHtml(summary)}</div>
+    <div class="cb-rows">${banks.map(b => `<div class="cb-row"><span class="cb-n"><b>${esc(b.short)}</b> ${esc(b.where)}</span>
+      <span class="cb-s ${cbTone(b.stance)}">${esc(b.stance.replace(/\s*\(.*\)$/, ""))}</span><span class="cb-w">${plainHtml(b.what)}</span></div>`).join("")}</div>
+    ${effect ? `<small>${esc(effect)}</small>` : ""}</div>`;
+}
+function reportBrief(text) {
+  const secs = [];
+  let sec = null;
+  for (const raw of String(text || "").split("\n")) {
+    const line = raw.trim();
+    const h = /^#{2,3}\s*(\d+)\.\s*(.+?)\s*$/.exec(line);
+    if (h) { sec = { n: +h[1], title: h[2].replace(/\s*\([^)]*\)\s*$/, ""), lines: [], up: false }; secs.push(sec); continue; }
+    if (/^#{1,3}\s/.test(line)) { sec = null; continue; }
+    if (!sec) continue;
+    if (/^\*\*Upcoming/i.test(line)) { sec.up = true; continue; }
+    if (sec.up) { if (!line || /^[-*|]/.test(line)) continue; sec.up = false; }
+    if (line) sec.lines.push(line);
+  }
+  const cards = secs.filter(s => s.n < 10 && !/verdict|sources/i.test(s.title)).map(s => {
+    const L = s.lines.filter(l => !/^\|/.test(l));
+    const vi = L.findIndex(l => /^\*\*(Verdict|Composite)\b/i.test(l));
+    if (/central bank/i.test(s.title)) {
+      const banks = cbBanks(s.lines);
+      const vm = vi >= 0 ? /^\*\*(?:Verdict|Composite)\s*:?\s*(.+?)\*\*/i.exec(L[vi]) : null;
+      if (banks.length) return cbCard(s.title, vm ? plainMd(vm[1]).replace(/[.:]$/, "") : "", banks);
+    }
+    let main = "", detail = "";
+    if (vi >= 0) {
+      const m = /^\*\*(?:Verdict|Composite)\s*:?\s*(.+?)\*\*\s*(.*)$/i.exec(L[vi]);
+      main = plainMd(m ? m[1] : L[vi]).replace(/^(Verdict|Composite)\s*:\s*/i, "");
+      detail = plainMd(m?.[2] || L.slice(vi + 1).find(l => /^[-*]\s/.test(l))?.replace(/^[-*]\s+/, "") || "");
+    } else {
+      const bold = L.map(l => /^\*\*(.+?)\*\*/.exec(l)?.[1]).filter(Boolean);
+      const bullets = L.filter(l => /^[-*]\s/.test(l)).map(l => plainMd(l.replace(/^[-*]\s+/, "")));
+      if (bold.length > 1) main = bold.map(b => plainMd(b).replace(/[.:]$/, "")).join(" · ");
+      else { main = bullets[0] || plainMd(L[0] || ""); detail = bullets[1] || ""; }
+    }
+    // a line written in the desk's shorthand (rule names, all-caps model labels) stays in the back end
+    if (/overrid|pipeline|\b[A-Z]{6,}\b/.test(detail)) detail = "";
+    main = cleanText(main); detail = cleanText(detail);
+    main = main.replace(/[.:]$/, "");
+    if (/^\[EST\]\s*/.test(main)) main = main.replace(/^\[EST\]\s*/, "") + " [EST]";
+    main = main.charAt(0).toUpperCase() + main.slice(1);
+    if (!main) return "";
+    const about = BRIEF_HELP.find(([re]) => re.test(s.title))?.[1];
+    const so = VERDICT_PLAIN.find(([t, v]) => t.test(s.title) && v.test(main))?.[2];
+    return `<div class="mv-fact"><div class="l">${esc(s.title)}</div>${about ? `<p class="about">${esc(about)}</p>` : ""}
+      <div class="v">${capHtml(plainHtml(clip(main, 150)))}</div>${so ? `<p class="so">${esc(so)}</p>` : ""}${detail ? `<small>${capHtml(plainHtml(clip(detail, 190)))}</small>` : ""}</div>`;
+  }).filter(Boolean);
+  return cards.length ? `<h3 class="mv-h3">The report in brief</h3><div class="mv-briefs">${cards.join("")}</div>` : "";
+}
+// ── Calendar (2026-12-15): what the daily reports and the earnings scan say is coming, on a timeline
+//    (a week back, up to four weeks ahead) with a day-by-day agenda under it. j.calendar from /api/macro. ──
+const CAL_KINDS = [["cb", "Central banks"], ["macro", "Macro data"], ["earnings", "Earnings"]];
+const CAL_KIND1 = { cb: "Central bank", macro: "Macro data", earnings: "Earnings" };
+const CAL_DAY = 864e5;
+let CAL = null, CAL_FILTER = "all", CAL_PAST = false, CAL_SEL = null;
+const calDay = s => new Date(String(s).slice(0, 10) + "T00:00:00Z");
+const calToday = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); };
+const calFmt = (d, o) => d.toLocaleDateString("en-GB", { timeZone: "UTC", ...o }).replace(",", "");
+const calRange = e => +e.s === +e.e ? calFmt(e.s, { weekday: "short", day: "numeric", month: "short" })
+  : `${calFmt(e.s, { weekday: "short", day: "numeric" })} – ${calFmt(e.e, { weekday: "short", day: "numeric", month: "short" })}`;
+function calWhen(e, today) {
+  const a = Math.round((e.s - today) / CAL_DAY), b = Math.round((e.e - today) / CAL_DAY);
+  if (a <= 0 && b >= 0) return "today";
+  if (a === 1) return "tomorrow";
+  if (a > 1) return `in ${a} days`;
+  return b === -1 ? "yesterday" : `${-b} days ago`;
+}
+function calendarCard(cal) {
+  const held = new Set((D?.portfolio || []).filter(r => r.status === "OPEN").map(r => String(r.ticker).toUpperCase()));
+  const today = calToday();
+  const evs = (cal?.events || []).map((e, i) => {
+    const s = calDay(e.start), en = calDay(e.end || e.start);
+    return { ...e, i, s, e: en < s ? s : en, held: !!(e.ticker && held.has(String(e.ticker).toUpperCase())) };
+  }).filter(e => !isNaN(e.s));
+  if (!evs.length) return "";
+  CAL = { evs, asOf: cal.as_of, scan: cal.earnings_scan };
+  CAL_SEL = null;
+  setTimeout(calScrollToday, 0);
+  const next = evs.filter(e => e.s >= today).sort((a, b) => a.s - b.s || b.hot - a.hot)[0];
+  const stale = cal.as_of && (today - calDay(cal.as_of)) / CAL_DAY > 3;
+  const btns = [["all", "All"], ...CAL_KINDS].map(([k, l]) => `<button type="button" class="btn" data-calf="${k}" aria-pressed="${k === CAL_FILTER}">${l}</button>`).join("");
+  return `<div class="mv-card mv-calendar" id="mv-cal">
+    <div class="mv-head"><div><h3>Calendar</h3><p class="sub">Central banks, macro releases and earnings in our watchlist, from the daily reports and the earnings scan</p></div>
+      <div class="cal-tools">${next ? `<span class="cal-next">Next: <b>${esc(next.label)}</b> ${calWhen(next, today)}</span>` : ""}
+        <div class="seg" role="group" aria-label="Show">${btns}</div></div></div>
+    ${stale ? `<p class="cal-stale">The latest report is from ${esc(calFmt(calDay(cal.as_of), { day: "numeric", month: "short" }))}: anything announced since then is not here yet.</p>` : ""}
+    <div id="cal-body">${calBody()}</div>
+    <div class="cal-tip" hidden></div>
+    <p class="cal-src">Dates as the reports give them${CAL.scan ? `; earnings from the scan of ${esc(calFmt(calDay(CAL.scan), { day: "numeric", month: "short" }))} (watchlist names reporting within a week)` : ""}. ★ = a name we hold. Filled = flagged as market-moving.</p>
+  </div>`;
+}
+function calBody() {
+  const today = calToday(), evs = CAL.evs.filter(e => CAL_FILTER === "all" || e.kind === CAL_FILTER);
+  // the window: a week back, then to the last event (at least two weeks, at most four weeks ahead)
+  const from = new Date(+today - 7 * CAL_DAY);
+  const last = Math.max(+today, ...evs.map(e => +e.e));
+  const to = new Date(Math.min(+today + 28 * CAL_DAY, Math.max(+today + 14 * CAL_DAY, last)));
+  const days = [];
+  for (let t = +from; t <= +to; t += CAL_DAY) days.push(new Date(t));
+  const col = d => Math.round((d - from) / CAL_DAY);
+  const shown = evs.filter(e => e.e >= from && e.s <= to);
+  // one lane per kind; events packed into rows so labels never overlap (a label may be wider than its days)
+  let row = 2, lanes = "", chips = "";
+  for (const [k, name] of CAL_KINDS) {
+    const list = shown.filter(e => e.kind === k).sort((a, b) => a.s - b.s);
+    if (!list.length) continue;
+    const ends = [];
+    for (const e of list) {
+      const c0 = Math.max(0, col(e.s)), c1 = Math.min(days.length - 1, col(e.e));
+      const reach = Math.max(c1, c0 + Math.ceil((String(e.label).length * 6.6 + (e.held ? 12 : 0) + 18) / 46) - 1);
+      let slot = ends.findIndex(x => x < c0);
+      if (slot < 0) { slot = ends.length; ends.push(reach); } else ends[slot] = reach;
+      chips += `<button type="button" class="cal-ev k-${k}${e.hot ? " hot" : ""}${e.e < today ? " past" : ""}" data-ev="${e.i}"
+        style="grid-column:${c0 + 2} / span ${c1 - c0 + 1};grid-row:${row + slot}" aria-label="${esc(calRange(e) + ": " + e.title)}">${e.held ? "★ " : ""}${esc(e.label)}</button>`;
+    }
+    lanes += `<div class="cal-lane k-${k}" style="grid-row:${row} / span ${ends.length}"><i></i>${name}</div>
+      <div class="cal-rule" style="grid-row:${row}"></div>`;
+    row += ends.length;
+  }
+  const rows = row - 2;
+  const cols = days.map((d, c) => {
+    const wd = d.getUTCDay(), cls = [wd === 0 || wd === 6 ? "we" : "", +d === +today ? "today" : "", d < today ? "past" : ""].join(" ");
+    return `<div class="cal-col ${cls}" style="grid-column:${c + 2};grid-row:1 / span ${rows + 1}"></div>
+      <div class="cal-d ${cls}" style="grid-column:${c + 2}">${c === 0 || d.getUTCDate() === 1 ? `<em>${calFmt(d, { month: "short" })}</em>` : ""}<span>${calFmt(d, { weekday: "narrow" })}</span><b>${d.getUTCDate()}</b>${+d === +today ? "<u>Today</u>" : ""}</div>`;
+  }).join("");
+  const tl = rows ? `<div class="cal-tl-wrap"><button type="button" class="cal-nav" data-calnav="-1" aria-label="Earlier">‹</button>
+    <div class="cal-tl"><div class="cal-grid" style="grid-template-columns:118px repeat(${days.length}, minmax(46px, 1fr));grid-template-rows:auto repeat(${rows}, 30px);width:max(100%, ${118 + days.length * 46}px)">
+      <div class="cal-corner" style="grid-row:1;grid-column:1"></div>${cols}${lanes}${chips}</div></div>
+    <button type="button" class="cal-nav" data-calnav="1" aria-label="Later">›</button></div>` : `<p class="muted">Nothing in this window.</p>`;
+  // agenda: today onwards, grouped by day (the past week on request)
+  const list = evs.filter(e => CAL_PAST ? e.e >= from : e.e >= today).sort((a, b) => a.s - b.s || (a.kind === "earnings") - (b.kind === "earnings") || b.hot - a.hot);
+  const groups = new Map();
+  for (const e of list) {
+    const d = e.s < today && e.e >= today ? today : e.s, key = +d;
+    if (!groups.has(key)) groups.set(key, { d, items: [] });
+    groups.get(key).items.push(e);
+  }
+  const nPast = evs.filter(e => e.e < today && e.e >= from).length;
+  const head = d => { const n = Math.round((d - today) / CAL_DAY);
+    return `${n === 0 ? "Today" : n === 1 ? "Tomorrow" : n === -1 ? "Yesterday" : calFmt(d, { weekday: "long" })} <span>${calFmt(d, { day: "numeric", month: "short" })}${n > 1 ? ` · in ${n} days` : n < -1 ? ` · ${-n} days ago` : ""}</span>`; };
+  const agenda = [...groups.values()].map(g => `<div class="cal-day${g.d < today ? " past" : ""}"><h4>${head(g.d)}</h4>
+    ${g.items.map(e => `<div class="cal-row k-${e.kind}${e.hot ? " hot" : ""}${e.i === CAL_SEL ? " sel" : ""}" data-ev="${e.i}" tabindex="0">
+      <span class="cal-k" title="${CAL_KIND1[e.kind]}"><i></i></span>
+      <div><b>${e.held ? "★ " : ""}${esc(e.title)}</b>${e.time ? ` <span class="cal-time">${esc(e.time)}</span>` : ""}${+e.s !== +e.e ? ` <span class="cal-time">${esc(calRange(e))}</span>` : ""}
+        ${e.note ? `<small>${plainHtml(e.note)}</small>` : ""}</div></div>`).join("")}</div>`).join("");
+  return `${tl}
+    <div class="cal-agenda-h"><h4>Agenda</h4>${nPast ? `<button type="button" class="linkbtn" data-calpast>${CAL_PAST ? "Hide" : "Show"} the past week (${nPast})</button>` : ""}</div>
+    <div class="cal-agenda">${agenda || `<p class="muted">Nothing scheduled after today in the saved reports.</p>`}</div>`;
+}
+function calScrollToday() {
+  const tl = document.querySelector("#mv-cal .cal-tl"), t = tl?.querySelector(".cal-d.today");
+  if (tl && t) tl.scrollLeft = Math.max(0, t.offsetLeft - 118 - 2 * t.offsetWidth);
+}
+function calTip(btn) {
+  const tip = document.querySelector("#mv-cal .cal-tip"), e = CAL?.evs.find(x => x.i === +btn.dataset.ev);
+  if (!tip || !e) return;
+  const src = e.source === "earnings scan" ? "earnings scan" : e.source ? `${calFmt(calDay(e.source), { day: "numeric", month: "short" })} report` : "";
+  tip.innerHTML = `<div class="l">${esc(CAL_KIND1[e.kind])} · ${esc(calRange(e))} · ${calWhen(e, calToday())}</div>
+    <b>${e.held ? "★ " : ""}${esc(e.title)}</b>${e.time ? `<div>${esc(e.time)}</div>` : ""}${e.note ? `<p>${plainHtml(e.note)}</p>` : ""}
+    ${e.held ? `<div class="held">We hold this name</div>` : ""}${src ? `<div class="src">From the ${esc(src)}</div>` : ""}`;
+  tip.hidden = false;
+  const card = btn.closest(".mv-calendar").getBoundingClientRect(), r = btn.getBoundingClientRect();
+  const left = Math.min(Math.max(8, r.left - card.left), card.width - tip.offsetWidth - 8);
+  tip.style.left = left + "px";
+  tip.style.top = (r.bottom - card.top + 6) + "px";
+}
+function calSelect(i, from) {
+  CAL_SEL = CAL_SEL === i ? null : i;
+  document.querySelectorAll("#mv-cal [data-ev]").forEach(x => x.classList.toggle("sel", +x.dataset.ev === CAL_SEL));
+  if (CAL_SEL == null) return;
+  const other = document.querySelector(`#mv-cal ${from === "chip" ? ".cal-row" : ".cal-ev"}[data-ev="${i}"]`);
+  if (!other) return;
+  if (from === "chip") other.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  else { const tl = other.closest(".cal-tl"); tl.scrollTo({ left: Math.max(0, other.offsetLeft - 118 - tl.clientWidth / 3), behavior: "smooth" }); }
+}
+$("#mac-body").addEventListener("click", e => {
+  const f = e.target.closest("[data-calf]"), p = e.target.closest("[data-calpast]"), n = e.target.closest("[data-calnav]");
+  const ev = e.target.closest(".cal-ev"), row = e.target.closest(".cal-row");
+  if (f) {
+    CAL_FILTER = f.dataset.calf;
+    f.parentElement.querySelectorAll("[data-calf]").forEach(x => x.setAttribute("aria-pressed", String(x === f)));
+    $("#cal-body").innerHTML = calBody(); calScrollToday();
+  } else if (p) { CAL_PAST = !CAL_PAST; $("#cal-body").innerHTML = calBody(); calScrollToday(); }
+  else if (n) { const tl = n.parentElement.querySelector(".cal-tl"); tl.scrollBy({ left: +n.dataset.calnav * 7 * 46, behavior: "smooth" }); }
+  else if (ev) calSelect(+ev.dataset.ev, "chip");
+  else if (row) calSelect(+row.dataset.ev, "row");
+});
+$("#mac-body").addEventListener("keydown", e => { const row = e.target.closest?.(".cal-row"); if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); calSelect(+row.dataset.ev, "row"); } });
+["mouseover", "focusin"].forEach(t => $("#mac-body").addEventListener(t, e => { const b = e.target.closest?.(".cal-ev"); if (b) calTip(b); }));
+["mouseout", "focusout"].forEach(t => $("#mac-body").addEventListener(t, e => {
+  const b = e.target.closest?.(".cal-ev");
+  if (b && !b.contains(e.relatedTarget)) { const tip = document.querySelector("#mv-cal .cal-tip"); if (tip) tip.hidden = true; }
+}));
+// ── Bubble watch in plain words (2026-12-15): the report's "Stage 4 CONFIRMED Semis/AI-infra (SMH)" becomes
+//    what is happening to those prices, with the sector's own numbers from the pipeline's sector data. ──
+const BW_STAGE = {
+  1: ["New story", "warn", "A new theme is starting to attract money."],
+  2: ["Boom", "warn", "Prices are rising fast on a popular story."],
+  3: ["Euphoria", "down", "Prices have run far ahead of profits and buying is crowded."],
+  4: ["Deflating", "down", "After a speculative run-up, prices are now falling as early buyers take profits."],
+  5: ["Panic", "down", "Prices are collapsing as holders rush to sell."],
+};
+function bubbleItems(text, entries) {
+  const items = [];
+  for (const part of String(text || "").split(/;\s*/)) {
+    const m = /Stage\s*(\d)\s*(CONFIRMED|unconf\w*\.?)?\s*(?:in\s+)?(.+?)\s*(?:\(([A-Z]{2,5}(?:\.[A-Z]{1,2})?)\))?\s*$/i.exec(part.trim());
+    if (m) items.push({ stage: +m[1], confirmed: m[2] ? /^confirmed$/i.test(m[2]) : null, theme: m[3].trim(), etf: m[4] || null });
+  }
+  if (!items.length) for (const [etf, e] of Object.entries(entries || {}))
+    items.push({ stage: +e.stage, confirmed: e.confirmed ?? null, theme: e.theme || etf, etf });
+  return items.sort((a, b) => b.stage - a.stage || (b.confirmed === true) - (a.confirmed === true));
+}
+function bubbleCard(label, text, inputs) {
+  const rot = inputs?.rotation || {}, look = Object.assign({}, rot.benchmarks, rot.us_sectors, rot.us_industries, rot.eu_sectors);
+  const items = bubbleItems(text, inputs?.bubble?.entries);
+  if (!items.length) return `<div class="mv-fact"><div class="l">${esc(label)}</div><div class="v">${esc(text)}</div></div>`;
+  const seen = new Set();
+  const rows = items.map(it => {
+    const [word, tone, what] = BW_STAGE[it.stage] || [`Stage ${it.stage}`, "warn", ""];
+    const early = it.stage === 4 && it.confirmed === false;
+    const etf = it.etf && look[it.etf] ? it.etf : windEtfs(it.theme, "", look)[0];
+    const x = etf ? look[etf] : null;
+    const below = x ? [x.above_ma50 === false && "50-day", x.above_ma200 === false && "200-day"].filter(Boolean) : [];
+    const above = x ? [x.above_ma50 === true && "50-day", x.above_ma200 === true && "200-day"].filter(Boolean) : [];
+    const nums = x ? [`<b class="${upDown(x.ret_3m)}">${pctS(x.ret_3m)}</b> over 3 months`, `<span class="${upDown(x.ret_1m)}">${pctS(x.ret_1m)}</span> over 1 month`,
+      below.length ? `below its ${below.join(" and ")} average${below.length > 1 ? "s" : ""}` : "", above.length ? `above its ${above.join(" and ")} average${above.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ") : "";
+    seen.add(early ? "early" : it.stage);
+    const theme = it.theme.replace(/\bsemis\b/i, "Chips").replace(/\bAI-infra\b/i, "AI infrastructure").replace(/\s*\/\s*/, " & ");
+    return `<div class="bw-row"><span class="bw-n"><b>${esc(theme.charAt(0).toUpperCase() + theme.slice(1))}</b>${etf ? ` <small>${esc(etfLabel(etf))}</small>` : ""}</span>
+      <span class="bw-s ${early ? "warn" : tone}">${early ? "Early warning" : esc(word)}${it.confirmed === true ? " · confirmed" : ""}</span>
+      <span class="bw-w">${nums || `<span class="muted">${esc(early ? "First signs that the run-up is ending, not confirmed yet." : what)}</span>`}</span></div>`;
+  }).join("");
+  const legend = [...seen].map(k => k === "early" ? "<b>Early warning</b>: first signs that a run-up is ending, not confirmed yet."
+    : `<b>${esc(BW_STAGE[k]?.[0] || "Stage " + k)}</b>: ${esc((BW_STAGE[k]?.[2] || "").replace(/^./, c => c.toLowerCase()))}`).join(" ");
+  return `<div class="mv-fact mv-bw"><div class="l">${esc(label)}</div>
+    <p class="about">Sectors where prices ran far ahead of profits, and where that run now stands.</p>
+    <div class="bw-rows">${rows}</div><small>${legend}</small></div>`;
+}
+// ── The cycle in detail, in plain words (2026-12-15): each card says what it measures, what the reading means and,
+//    where the report gives a score ("5/7"), how many warning signs are present. Checklist names and the report's
+//    internal arithmetic ("net +3") stay off the page. ──
+const factHead = v => String(v || "").split(/\s+[—–-]\s+|\s*\(/)[0].trim();
+const factScore = v => { const m = /(\d+)\s*\/\s*(\d+)/.exec(v || ""); return m ? { n: +m[1], of: +m[2] } : null; };
+const factNote = v => (/\(([^)]*)\)\s*$/.exec(v || "") || [])[1] || "";
+const pick = (word, map) => (map.find(([re]) => re.test(word)) || [])[1] || "";
+const FACT_PLAIN = [
+  [/cycle position/i, {
+    about: "Credit moves in cycles: early on lending is easy and prices rise; late in the cycle borrowers are stretched and lenders turn cautious.",
+    plain: w => pick(w, [[/early/i, "Credit is easy and the cycle has room to run."], [/mid/i, "The cycle is maturing: still supportive, with less room for mistakes."],
+      [/late/i, "Credit is stretched and lenders are getting cautious: the cycle is nearer its turn than its start."]]),
+    signs: "late-cycle signs" }],
+  [/systemic risk/i, {
+    about: "Warning signs that a financial crisis could be building, drawn from the history of past crises: heavy debt, prices 'justified' by a new era, complacency.",
+    plain: w => pick(w, [[/low/i, "Few signs of a crisis building."], [/moderate/i, "Some warning signs, nothing acute."], [/high|elevated/i, "Several crisis warning signs at the same time."]]),
+    signs: "crisis warning signs" }],
+  [/debt cycle/i, {
+    about: "Debt runs in two cycles: a short one of a few years that follows interest rates, and a long one of decades as debt piles up across the whole economy.",
+    rows: v => {
+      const word = s => pick(s, [[/tighten/i, "credit is getting dearer"], [/eas/i, "credit is getting cheaper"], [/delever/i, "debt is being paid down"],
+        [/late/i, "debt is high after years of build-up"], [/early/i, "debt is low and starting to grow"], [/mid/i, "debt is growing at a steady pace"]]);
+      const st = /\bST\s+([a-z-]+)/i.exec(v)?.[1], lt = /\bLT\s+([a-z-]+)/i.exec(v)?.[1];
+      const rows = [st && ["Short term", st, word(st)], lt && ["Long term", lt, word(lt)]].filter(Boolean);
+      if (/inflationary/i.test(v)) rows.push(["Way out", "inflation", "if debt has to come down, more likely through inflation than defaults"]);
+      else if (/deflationary/i.test(v)) rows.push(["Way out", "defaults", "if debt has to come down, more likely through defaults and falling prices"]);
+      return rows;
+    } }],
+  [/balance.?sheet/i, {
+    about: "A recession where companies and households stop borrowing to pay down debt, so even low interest rates fail to revive growth (Japan in the 1990s).",
+    plain: w => pick(w, [[/not present|absent|no\b/i, "Companies and households are still borrowing, so changes in interest rates still work."],
+      [/risk|watch/i, "Some borrowers are starting to pay down debt: worth watching."], [/present|yes/i, "Borrowers are paying down debt: rate cuts may do little."]]) }],
+  [/rate direction/i, {
+    about: "Which way central bank interest rates are moving.",
+    plain: w => pick(w, [[/rising|up|hik/i, "Borrowing is getting dearer: a brake on spending, house prices and growth stocks."],
+      [/falling|down|cut/i, "Borrowing is getting cheaper: a support for spending and asset prices."], [/hold|flat|steady/i, "Rates are on hold while central banks wait for more data."]]) }],
+  [/dollar/i, {
+    about: "The US dollar against other major currencies.",
+    plain: w => pick(w, [[/strength/i, "The dollar is gaining: a headwind for emerging markets, commodities and gold."], [/weak/i, "The dollar is losing ground: a tailwind for emerging markets, commodities and gold."]]) }],
+];
+function factCard(label, value) {
+  const spec = FACT_PLAIN.find(([re]) => re.test(label))?.[1];
+  if (!spec) return `<div class="mv-fact"><div class="l">${esc(label)}</div><div class="v">${plainHtml(value)}</div></div>`;
+  const head = factHead(value), sc = factScore(value), note = factNote(value);
+  const rows = spec.rows ? spec.rows(value) : [];
+  const plain = spec.plain ? spec.plain(head) : "";
+  const pips = sc && sc.of <= 10 ? `<span class="fpips" aria-hidden="true">${Array.from({ length: sc.of }, (_, i) => `<i class="${i < sc.n ? "on" : ""}"></i>`).join("")}</span>` : "";
+  return `<div class="mv-fact mv-fp"><div class="l">${esc(label)}</div><p class="about">${esc(spec.about)}</p>
+    ${rows.length ? `<div class="fp-rows">${rows.map(([k, w, t]) => `<div><span>${esc(k)}</span><b>${esc(w.charAt(0).toUpperCase() + w.slice(1))}</b><small>${esc(t)}</small></div>`).join("")}</div>`
+      : `<div class="v">${esc(head)}${pips}</div>`}
+    ${sc && spec.signs ? `<p class="fp-sc">${sc.n} of ${sc.of} ${esc(spec.signs)} are present</p>` : ""}
+    ${plain ? `<p class="so">${esc(plain)}</p>` : ""}
+    ${note && !/^(net|[+−-]?\d)/i.test(note) && !rows.length ? `<small>${capHtml(plainHtml(note))}</small>` : ""}</div>`;
+}
+// ── Report text on the page (2026-12-15): the reports are written for the desk, so checklist scores ("Minsky 6/7"),
+//    rule names ("CYCLE OVERRIDE") and the arithmetic behind them stay in the back end. Where a score carries a
+//    message, the page says it in words instead. ──
+const CLEAN = [
+  [/\bCYCLE OVERRIDE\b\s*[—–:-]?\s*/g, ""],
+  [/\bMinsky\s*(\d)\s*\/\s*7\b/g, (m, n) => +n >= 5 ? "lots of leverage and speculation" : +n >= 3 ? "some leverage and speculation" : "little speculation"],
+  [/\b(?:R&R|Reinhart[- ]Rogoff)\s*(\d)\s*\/\s*7\b/g, (m, n) => +n >= 5 ? "several crisis warning signs" : ""],
+  [/\bMarks\s*\d\s*\/\s*7\b/g, ""], [/\(net\s*[+−-]?\d+\)/g, ""],
+  [/\bStage\s*(\d)\s*(?:CONFIRMED|unconf\w*\.?)?/gi, (m, n) => ({ 2: "boom", 3: "euphoria", 4: "bubble deflating", 5: "panic selling" })[n] || ""],
+  [/\breduce size\b/gi, "we keep positions smaller than usual"], [/\bhalf size\b/gi, "we trade at half the usual size"],
+  [/\blate cycle\b/gi, "the credit cycle is late"],
+  [/(smaller than usual|usual size);\s*/g, "$1: "], [/\blate,\s+lots of\b/g, "late, with lots of"],
+  [/\bsemis governance cluster\b/gi, "governance worries at chipmakers"],
+  // the reports name the growth-up / inflation-up phase "Reflation"; on the economic clock that phase is "Overheat"
+  [/\bReflation\b/g, "Overheat"],
+];
+function cleanText(s) {
+  let t = String(s ?? "");
+  for (const [re, f] of CLEAN) t = t.replace(re, f);
+  return t.replace(/\(\s*\)/g, "").replace(/\s*([,;])\s*(?=[,;]|$)/g, "").replace(/^[\s,;:—–-]+|[\s,;:—–-]+$/g, "").replace(/\s{2,}/g, " ").trim();
+}
+// clock legend: the economy's growth / inflation readings in words, not as scores
+const scoreWord = x => x == null ? "unclear" : x >= 0.3 ? "rising" : x > 0.05 ? "edging up" : x >= -0.05 ? "flat" : x > -0.3 ? "edging down" : "falling";
+const FAV_PLAIN = { "cash": "cash", "short duration": "short-dated bonds", "defensives": "defensive sectors", "defensive tilt": "defensive sectors",
+  "broad equities": "shares", "bonds": "long bonds", "bonds (tlt)": "long bonds", "gold": "gold", "commodities": "commodities", "value": "value shares" };
+const favPlain = a => (a || []).map(x => FAV_PLAIN[String(x).toLowerCase()] || String(x).toLowerCase()).join(", ");
 function renderMacro(j) {
   const v = Object.fromEntries((j.verdict || []).map(r => [r.label, r.value]));
   const top = ["Directional Bias", "Risk Posture", "Regime", "Fragility"];
@@ -1342,20 +2079,20 @@ function renderMacro(j) {
   const dir = v["Directional Bias"] || "–", dirCls = /SHORT/i.test(dir) ? "down" : /LONG/i.test(dir) ? "up" : "";
   const kpis = [
     `<div class="kpi"><div class="l">Directional bias</div><div class="v ${dirCls}" title="${esc(dir)}">${esc(head(dir))}</div><div class="s">${v["Short Sectors"] ? "short: " + esc(v["Short Sectors"]) : ""}</div></div>`,
-    ...top.slice(1).map(k => `<div class="kpi"><div class="l">${k}</div><div class="v">${esc(head(v[k]))}</div><div class="s">${esc(v[k] || "")}</div></div>`),
+    ...top.slice(1).map(k => `<div class="kpi"><div class="l">${k}</div><div class="v">${esc(head(v[k]))}</div><div class="s">${plainHtml(cleanText(v[k] || ""))}</div></div>`),
   ].join("");
-  const rest = (j.verdict || []).filter(r => !top.includes(r.label) && !["Macro Bias", "Short Sectors"].includes(r.label));
-  const chips = (a, c) => a && a.length ? a.map(x => `<span class="badge ${c}">${esc(x)}</span>`).join(" ") : `<span class="muted">none</span>`;
-  const t = j.tracker;
+  const used = new Set([...top, "Macro Bias", "Short Sectors", "Key Risk", "Watch This", "Sizing Note"]);
+  const facts = (j.verdict || []).filter(r => !used.has(r.label));
+  const watch = [["Key risk", v["Key Risk"]], ["Watch this", v["Watch This"]], ["Position size", v["Sizing Note"]]].filter(([, x]) => x);
   return `<div class="print-only">Equity.ie Research Desk · Daily macro report · ${esc(j.date)}</div>
     <h2 class="pf-h">Macro verdict · ${esc(j.date)}</h2>
     <div class="kpis">${kpis}</div>
+    ${watch.length ? `<div class="mv-watch">${watch.map(([l, x]) => `<div><div class="l">${l}</div><p>${capHtml(plainHtml(cleanText(x)))}</p></div>`).join("")}</div>` : ""}
     ${macroVisuals(j, v)}
-    <div class="kv">${rest.map(r => `<div class="k">${esc(r.label)}</div><div>${esc(r.value)}</div>`).join("")}</div>
-    <div class="mac-bias"><p><b>Macro bias:</b> ${esc(v["Macro Bias"] || "–")}</p>` +
-    (t ? `<p><b>Tracker reads:</b> tailwind ${chips(t.tailwind, "b-buy")} · headwind ${chips(t.headwind, "b-down")}</p>
-      <p class="note">Tracker = picks_report/picks_facts.macro_tags(), the reading universe_log and the picks report use. It only knows its own sector names, so words it doesn't map (e.g. "Growth", "Defensives") are dropped.</p>` : "") +
-    `</div><h2 class="pf-h">Full report</h2><div class="mac-md">${md(j.text)}</div>`;
+    ${windsCard(v["Macro Bias"], j.tracker, v["Short Sectors"], j.inputs?.rotation, j.date)}
+    ${reportBrief(j.text)}
+    ${facts.length ? `<h3 class="mv-h3">The cycle in detail</h3><div class="mv-facts">${facts.map(r => /bubble/i.test(r.label) ? bubbleCard(FACT_LABEL[r.label] || r.label, r.value, j.inputs) : factCard(FACT_LABEL[r.label] || r.label, r.value)).join("")}</div>` : ""}
+    ${calendarCard(j.calendar)}`;
 }
 
 // ── Macro tab visuals (2026-12-12): economic clock, risk gauges, yield curve, inflation, cross-asset.
@@ -1400,7 +2137,6 @@ function clockSvg(marks, hi) {
     const cx = X(k + 0.5);
     g += `<text x="${cx}" y="30" text-anchor="middle" class="ph-name">${ph.name}</text>
       <text x="${cx}" y="49" text-anchor="middle" class="ph-gi">${ph.gi}</text>
-      <text x="${cx}" y="66" text-anchor="middle" class="ph-sys">pipeline: ${ph.sys}</text>
       <rect x="${cx - 62}" y="${H - 40}" width="124" height="26" rx="13" fill="var(--panel)" stroke="var(--line)"/>
       <text x="${cx}" y="${H - 22.5}" text-anchor="middle" class="ph-asset">${ph.asset}</text>`;
     if (k) g += `<line x1="${X(k)}" x2="${X(k)}" y1="${T - 30}" y2="${H - 48}" stroke="var(--line)" stroke-dasharray="3 4"/>`;
@@ -1450,15 +2186,15 @@ function clockCard(j, v, inp) {
   const sc = n => n == null ? "–" : (n >= 0 ? "+" : "−") + fmt(Math.abs(n), 2);
   const legend = [
     vp ? `<span><i class="mk mk-v"></i><b>This report:</b> ${vp.from != null ? `moving from ${PHASES[vp.from].name} to ${PHASES[vp.to].name}` : PHASES[vp.to].name}</span>` : "",
-    fp != null ? `<span><i class="mk mk-f"></i><b>Economy (FRED):</b> growth ${sc(f.growth_score)} · inflation ${sc(f.inflation_score)} → ${phaseAt(fp).name}</span>` : "",
-    mi >= 0 ? `<span><i class="mk mk-m"></i><b>Market prices (pipeline):</b> ${PHASES[mi].name}${r.regime_override ? ` <span class="muted">(${esc(r.regime_override)})</span>` : ""}</span>` : "",
+    fp != null ? `<span><i class="mk mk-f"></i><b>Economy (official data):</b> growth ${scoreWord(f.growth_score)}, inflation ${scoreWord(f.inflation_score)} → ${phaseAt(fp).name}</span>` : "",
+    mi >= 0 ? `<span><i class="mk mk-m"></i><b>Market prices:</b> ${PHASES[mi].name}</span>` : "",
   ].join("");
   const div = f.divergence === "FULL_DIVERGENCE" ? `<span class="badge b-down">Market and economy disagree</span>` : "";
   return `<div class="mv-card clock">
     <div class="mv-head"><div><h3>Economic clock</h3><p class="sub">Growth against its trend and inflation move the economy round four phases; each has an asset class that tends to lead.${lead ? ` Now: <b>${lead.name} → ${lead.asset.toLowerCase()}</b>.` : ""}</p></div>${div}</div>
     ${clockSvg(marks, hi)}
     <div class="clock-legend">${legend}</div>
-    <p class="note">The pipeline names the quadrants differently: its REFLATION (growth and inflation both rising) is the clock's Overheat, and its DEFLATION is the clock's Reflation. Favoured by the pipeline now: ${esc((r.favored_sectors || []).join(", ") || "–")}.</p>
+    ${(r.favored_sectors || []).length ? `<p class="note">What has usually done best in this phase: ${esc(favPlain(r.favored_sectors))}.</p>` : ""}
   </div>`;
 }
 
@@ -1480,9 +2216,9 @@ function gaugeFG(fg) {
 function gaugesRow(v, inp) {
   const word = s => String(s || "").split(/[—(-]/)[0].trim();
   return `<div class="gauges">
-    ${gauge7("Cycle position (Marks)", of7(v["Cycle Position"], "Marks"), word(v["Cycle Position"]), "how late the credit cycle is")}
-    ${gauge7("Fragility (Minsky)", of7(v["Fragility"], "Minsky"), word(v["Fragility"]), "leverage and speculation")}
-    ${gauge7("Systemic risk (Reinhart-Rogoff)", of7(v["Systemic Risk"], "R&R"), word(v["Systemic Risk"]), "crisis warning signs")}
+    ${gauge7("Credit cycle", of7(v["Cycle Position"], "Marks"), word(v["Cycle Position"]), "how late the credit cycle is")}
+    ${gauge7("Fragility", of7(v["Fragility"], "Minsky"), word(v["Fragility"]), "leverage and speculation")}
+    ${gauge7("Crisis risk", of7(v["Systemic Risk"], "R&R"), word(v["Systemic Risk"]), "crisis warning signs")}
     ${gaugeFG(inp?.sentiment?.fear_greed)}
   </div>`;
 }
@@ -1546,10 +2282,15 @@ function macroVisuals(j, v) {
   const f = inp.fred || {}, fi = f.indicators || {}, reg = inp.regime || {}, ind = reg.indicators || {};
   const asOf = (reg.generated_at || f.generated_at || "").slice(0, 16).replace("T", " ");
   const stale = asOf && j.date && asOf.slice(0, 10) !== j.date
-    ? `<p class="mv-stale">Charts and the Economy/Market markers use the pipeline's newest data (${esc(asOf)} UTC), not this report's day.</p>` : "";
-  const curve = [["3M", fi.DGS3MO], ["2Y", fi.DGS2], ["5Y", ind["^FVX"]?.last], ["10Y", fi.DGS10]].filter(([, x]) => x != null).map(([l, x]) => ({ l, v: x }));
-  const yoy = f.yoy || {}, infl = [["CPI", yoy["CPI"]], ["Core CPI", yoy["core CPI"]], ["PCE", yoy["PCE"]], ["Core PCE", yoy["core PCE"]]]
+    ? `<p class="mv-stale">Charts and the Economy / Market prices markers show the latest data (${esc(asOf.slice(0, 10))}), not this report's day.</p>` : "";
+  // without FRED (no key on that machine) the curve falls back to the market yields the pipeline reads (^IRX 3M, ^FVX 5Y,
+  // ^TNX 10Y) and inflation to the pipeline's CPI (2026-12-15)
+  const curve = [["3M", fi.DGS3MO ?? ind["^IRX"]?.last], ["2Y", fi.DGS2], ["5Y", ind["^FVX"]?.last], ["10Y", fi.DGS10 ?? ind["^TNX"]?.last]]
     .filter(([, x]) => x != null).map(([l, x]) => ({ l, v: x }));
+  const yoy = f.yoy || {};
+  let infl = [["CPI", yoy["CPI"]], ["Core CPI", yoy["core CPI"]], ["PCE", yoy["PCE"]], ["Core PCE", yoy["core PCE"]]]
+    .filter(([, x]) => x != null).map(([l, x]) => ({ l, v: x }));
+  if (!infl.length && reg.cpi_yoy != null) infl = [{ l: "CPI", v: reg.cpi_yoy }];
   const spread = fi.T10Y2Y, real = fi.DFII10;
   const xaBtns = [["ret_1m", "1M"], ["ret_3m", "3M"], ["ret_6m", "6M"]].map(([k, l]) => `<button type="button" class="btn" data-xa="${k}" aria-pressed="${k === XA_PERIOD}">${l}</button>`).join("");
   return `${stale}${clockCard(j, v, inp)}
@@ -1557,7 +2298,7 @@ function macroVisuals(j, v) {
     <div class="mv-grid">
       <div class="mv-card"><h3>Yield curve</h3><p class="sub">US Treasuries${spread != null ? ` · 2s10s ${sgn(spread, 2)} pts` : ""}${real != null ? ` · 10Y real ${fmt(real)}%` : ""}</p>
         ${curve.length > 1 ? yieldCurveSvg(curve, fi.DFF) : `<p class="muted">No yield data.</p>`}</div>
-      <div class="mv-card"><h3>Inflation vs target</h3><p class="sub">Year on year, latest month (FRED) · red = above 3%</p>
+      <div class="mv-card"><h3>Inflation vs target</h3><p class="sub">Year on year, latest month · red = above 3%</p>
         ${infl.length ? inflationSvg(infl) : `<p class="muted">No inflation data.</p>`}</div>
       <div class="mv-card"><div class="mv-head"><div><h3>Cross-asset</h3><p class="sub">Return over the period</p></div><div class="seg" role="group" aria-label="Period">${xaBtns}</div></div>
         <div id="mv-xasset">${xassetSvg(ind, XA_PERIOD)}</div></div>
@@ -1636,7 +2377,16 @@ function renderRegime(j) {
 
   const fav = r.sector_cross_check || [];
   h += `<h3>Favoured sectors for ${esc(r.regime || "this regime")}</h3>` + (fav.length ? `<div class="tw"><table><tr><th class="l">Sector</th><th class="l">ETF</th><th class="l">Check vs price</th><th>Rank</th><th>1M</th><th>MA50</th></tr>` +
-    fav.map(x => `<tr><td class="l">${esc(x.sector)}</td><td class="l"><b>${esc(x.ticker || "–")}</b></td><td class="l">${badge(x.status || "–", { CONFIRMED: "b-buy", CONTRADICTED: "b-down" }[x.status] || "b-pass")}</td><td class="num">${x.rank ?? "–"}</td>${pctCell(x.ret_1m)}<td>${maTxt(x.above_ma50)}</td></tr>`).join("") + "</table></div>"
+    fav.map(x => {
+      // the pipeline checks a basket (Defensives = XLP/XLU/XLV) by majority and gives it no rank: show the members' ranks.
+      // Cash and short duration have no sector ETF, so it never checks them (NOT_CHECKABLE): say so instead of dashes (2026-12-15)
+      const st = badge(String(x.status || "–").replace(/_/g, " "), { CONFIRMED: "b-buy", CONTRADICTED: "b-down" }[x.status] || "b-pass");
+      if (x.status === "NOT_CHECKABLE") return `<tr><td class="l">${esc(x.sector)}</td><td class="l muted">no ETF</td><td class="l">${st}</td><td class="l muted" colspan="3">A positioning call, not a sector: there is no sector price to check it against</td></tr>`;
+      const members = String(x.ticker || "").split("/").filter(Boolean);
+      const ranks = x.rank != null ? String(x.rank) : members.length > 1 ? members.map(t => rot.us_sectors?.[t]?.rank ?? "–").join(" · ") : "–";
+      const rTitle = members.length > 1 && x.rank == null ? ` title="${esc(members.map(t => `${t} #${rot.us_sectors?.[t]?.rank ?? "–"}`).join(", "))} of ${Object.keys(rot.us_sectors || {}).length} US sectors"` : "";
+      return `<tr><td class="l">${esc(x.sector)}</td><td class="l"><b>${esc(x.ticker || "–")}</b></td><td class="l">${st}</td><td class="num"${rTitle}>${ranks}</td>${pctCell(x.ret_1m)}<td>${maTxt(x.above_ma50)}</td></tr>`;
+    }).join("") + "</table></div>"
     : `<p class="muted">${esc((r.favored_sectors || []).join(", ") || "none")}</p>`);
   const extra = [r.dalio_cycle && `Cycle: ${esc(r.dalio_cycle)}`, r.regime_override && `Override: ${esc(r.regime_override)}`, r.gold_override && `Gold guard: ${esc(r.gold_override)}`].filter(Boolean);
   if (extra.length) h += `<p class="sub" style="font-size:12px">${extra.join(" · ")}</p>`;
