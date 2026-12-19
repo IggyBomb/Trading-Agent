@@ -116,7 +116,10 @@ run_step "gold_regime     " "pipeline/gold_regime.py" "SUPPORT"
 run_step "macro_regime    " "pipeline/macro_regime_classifier.py" "SUPPORT"
 run_step "macro_fred      " "pipeline/macro_data_fred.py" "SUPPORT"
 run_step "sector_rotation " "pipeline/sector_rotation.py" "SUPPORT"
+# regime_vector feeds rank_compare only: the ranker does not read it
+run_step "regime_vector   " "pipeline/regime_vector.py" "SUPPORT"
 run_step "watchlist_ranker" "pipeline/watchlist_ranker.py" "SUPPORT"
+run_step "rank_compare    " "pipeline/rank_compare.py" "SUPPORT"
 run_step "rescue_bw      " "pipeline/rescue_bw.py" "SUPPORT"
 
 echo ""
@@ -147,8 +150,12 @@ check_file "macro_regime.json    " "data/macro_regime.json"     "SUPPORT"
 check_file "macro_fred.json      " "data/macro_fred.json"       "SUPPORT"
 check_file "sector_rotation.json " "data/sector_rotation.json"  "SUPPORT"
 check_file "gold_regime.json     " "data/gold_regime.json"      "SUPPORT"
+check_file "regime_vector.json   " "data/regime_vector.json"    "SUPPORT"
 check_file "watchlist_ranked.json" "data/watchlist_ranked.json" "SUPPORT"
 check_file "rescued_bw.json     " "data/rescued_bw.json"       "SUPPORT"
+
+# The classic ranking next to the one with the regime vector (comparison only)
+"$PYTHON" pipeline/rank_compare.py --show
 
 # Weekly journal-analyzer reminder (Fridays)
 DAY=$(date '+%u')

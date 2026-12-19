@@ -29,9 +29,9 @@ python universe_log/universe_log.py report
 
 | Folder | System | Main scripts |
 |---|---|---|
-| `pipeline/` | 16:00 data build (`run_pipeline.sh`) | `fetch_data` (prices, setups), `fundamental_agent`, `sentiment_agent`, `alt_data`, `earnings_calendar`, `macro_regime_classifier`, `macro_data_fred`, `sector_rotation`, `gold_regime`, `watchlist_ranker` (composite rank), `rescue_bw` (bubble rescue), `institutional_data` (scan Step 8), `build_watchlist` |
+| `pipeline/` | 16:00 data build (`run_pipeline.sh`) | `fetch_data` (prices, setups), `fundamental_agent`, `sentiment_agent`, `alt_data`, `earnings_calendar`, `macro_regime_classifier`, `macro_data_fred`, `sector_rotation`, `gold_regime`, `regime_vector` (tech against defensives), `watchlist_ranker`, `rank_compare` (a second ranking with the vector's points, comparison only) (composite rank), `rescue_bw` (bubble rescue), `institutional_data` (scan Step 8), `build_watchlist` |
 | `scan/` | The `/scan` steps and the tracker | `scan_step1_4` (Steps 2-4), `scan_short_screen` (Step 13), `scan_logger` (JSON to `scan_tracking.db`), `scan_daily_update` (22:45 outcomes), `contrarian_scan`, `pre_market_scanner` |
-| `monitors/` | Live checks on positions and the watchlist | `risk_dashboard`, `position_monitor`, `watchlist_monitor`, `price_alert_monitor`, `correlation_check` |
+| `monitors/` | Live checks on positions and the watchlist | `risk_dashboard`, `position_monitor`, `watchlist_monitor`, `price_alert_monitor`, `correlation_check`, `portfolio_beta` (beta held against the regime target, advice only) |
 | `trades/` | Trade journal and paper portfolios | `trade_logger`, `backtest`, `populate_trades`, `test_ptf` + `ptf_db` (Test_PTF), `test_portfolio` |
 | `tools/` | Small standalone helpers | `fetch_transcript`, `fix_docx_toc`, `keep_awake_while_claude` |
 | `tests/` | Unit tests (pytest), plus the trading-rule tests: `running tests/` (one subfolder per test, run nightly) and `closed tests/` (finished ones) | read `tests/README.txt`; unit tests: `python -m pytest tests` |

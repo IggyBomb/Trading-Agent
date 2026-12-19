@@ -189,6 +189,29 @@ GOLD_HEADWIND_PEN         = -10
 GOLD_TAILWIND_BONUS       = 5     # also needs GDX/GLD > its MA50 (miners leading gold)
 GOLD_REGIME_MAX_AGE_HOURS = 36    # older file = ignored (neutral)
 
+# -- Regime vector (pipeline/regime_vector.py) -- added 2026-12-17 ------------
+# Is tech leading the defensives (XLK vs the XLV/XLP average)? One state, ON or OFF, used for
+# two separate things: a SECOND ranking shown next to the classic one (pipeline/rank_compare.py)
+# and how much market to hold (monitors/portfolio_beta.py, advice only). Neither changes the
+# composite score, the scan or the agents. Numbers fixed on 2026-12-17: do not tune them on the
+# days being compared.
+RV_MICRO_SESSIONS        = (10, 20)  # short trend = average of the two strengths
+RV_MACRO_SESSIONS        = 120       # long trend (~6 months)
+RV_VOL_SESSIONS          = 60        # daily volatility used to scale both
+RV_MICRO_THRESHOLD       = 1.0       # against the long trend, the short one must be this strong
+RV_ALERT_DISTANCE        = 0.5       # early warning this far below the switch-on level (no points)
+RV_POINTS                = 5.0       # ON: tech +5 | OFF: defensives +5, tech -5
+RV_TECH_SECTORS          = {"Technology"}
+RV_DEFENSIVE_SECTORS     = {"Healthcare", "Consumer Defensive"}   # what XLV and XLP hold
+# Buying back in steps while the vector is OFF: S&P 500 this % below its high -> this share in
+# the index. A step, once reached, stays until the S&P makes a new high.
+RV_STEPS                 = ((10.0, 1 / 3), (15.0, 2 / 3))
+RV_DEFENSIVE_BETA        = 0.6       # long-run beta of the defensive basket
+RV_MAX_AGE_HOURS         = 36        # older file = ignored (neutral)
+# Position size assumed by portfolio_beta.py when none is given: RISK.md NORMAL 2%, halved by a
+# "BUY -- REDUCED (50%)" verdict. The portfolio table does not store sizes.
+BETA_DEFAULT_WEIGHT_PCT  = 1.0
+
 # -- Composite score weights (watchlist_ranker.composite) --------------------
 # Single source of truth: edit here, not inside composite(), and every
 # consumer (pipeline/watchlist_ranker.py's main rank, pipeline/rescue_bw.py's Rescued_BW, or
@@ -223,6 +246,7 @@ MACRO_FRED_PATH      = str(DATA_DIR / "macro_fred.json")
 SECTOR_ROTATION_PATH = str(DATA_DIR / "sector_rotation.json")
 BUBBLE_WATCH_PATH    = str(DATA_DIR / "bubble_watch.json")
 GOLD_REGIME_PATH     = str(DATA_DIR / "gold_regime.json")
+REGIME_VECTOR_PATH   = str(DATA_DIR / "regime_vector.json")
 RESCUED_BW_PATH      = str(DATA_DIR / "rescued_bw.json")
 WATCHLIST_RANKED_PATH= str(DATA_DIR / "watchlist_ranked.json")
 PREMARKET_GAPS_PATH  = str(DATA_DIR / "premarket_gaps.json")

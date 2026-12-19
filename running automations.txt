@@ -72,7 +72,10 @@ THE DAY AT A GLANCE
     pipeline\macro_regime_classifier.py  market regime -> data\macro_regime.json
     pipeline\macro_data_fred.py        FRED macro data
     pipeline\sector_rotation.py        sector / industry ETF strength -> data\sector_rotation.json
+    pipeline\regime_vector.py          tech against defensives: ON / OFF -> data\regime_vector.json
     pipeline\watchlist_ranker.py       composite score and rank of every ticker
+    pipeline\rank_compare.py           the same ranking with and without the vector's points ->
+                                       data\rank_compare.json / .db, printed at the end
     pipeline\rescue_bw.py              bubble-watch rescue candidates -> data\rescued_bw.json
   The PC is kept awake while it runs.
   Note: Task Scheduler shows "next run 15:00", but the history shows it starting at 16:00:00
