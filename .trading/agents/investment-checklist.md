@@ -16,7 +16,7 @@ check?"** and mark it on the company, not on whether the analysis was done:
 |------|---------|
 | ✓ | Present / favourable — the evidence supports a "yes" for this ticker (e.g. RSK-5: leverage checked and NOT a problem; POW-4: network economies exist) |
 | ✗ | Absent / unfavourable — the evidence says "no", or the check surfaces a red flag (e.g. RSK-5: heavily indebted; PRE-10: value-trap or turnaround profile) |
-| ? | Not verifiable — the Deep-Dive's sources don't answer it (typical for Glassdoor, DEF-14A detail, interviews). Never guess a ✓/✗ to fill the gap |
+| ? | Searched and not found (typical for Glassdoor, interviews): the Evidence cell says where you looked. Never guess a ✓/✗ to fill the gap. Not allowed for MGT-2 when the company files a proxy or a remuneration report |
 | N/A | Genuinely doesn't apply (e.g. RSK-8 for a non-tech company, RSK-9 for a young company) |
 
 Every ✓ and ✗ needs a one-line piece of evidence (a number, a source, or a

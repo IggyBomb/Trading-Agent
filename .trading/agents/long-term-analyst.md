@@ -1613,6 +1613,8 @@ Three parts:
   reasoned estimate from independent industry data is acceptable, but state
   the methodology and source explicitly; never fabricate a figure. Report
   current penetration (revenue ÷ TAM) where computable.
+- **Best and worst competitor**: table T4 (see "Tiger Framework Tables"), with
+  the one-sentence plain-words description of the business above it.
 
 This is the context every later step reads against — routing needs to know
 what the business actually is before it can be classified, Mauboussin's CAP
@@ -1624,7 +1626,7 @@ competitively.
 
 **3. Categorization (Lynch)** — category assigned, with the metric that drove it (growth rate, dividend record, cyclicality, etc.)
 
-**4. Earnings quality (Penman)** — accrual ratio (mandatory — operating cash flow is always retrievable, see Framework 5), RNOA vs leverage-driven ROE, margin trend (state the actual trailing-quarter figures, not just a verdict), dilution rate, and the non-GAAP-vs-cash check when non-GAAP EPS is well above GAAP.
+**4. Earnings quality (Penman)** — accrual ratio (mandatory — operating cash flow is always retrievable, see Framework 5), RNOA vs leverage-driven ROE, margin trend (state the actual trailing-quarter figures, not just a verdict), dilution rate, and the non-GAAP-vs-cash check when non-GAAP EPS is well above GAAP. Then the **Schilit red-flag check**, table T3 (see "Tiger Framework Tables").
 
 **5. Valuation — DCF (Koller) + Multiples Ladder**
 - WACC construction table: risk-free rate (state the source and date — e.g. today's macro pipeline read), ERP, beta (house rule 0.7–1.4; any override shown alongside), cost of equity, D/V and E/V weights, resulting WACC.
@@ -1641,8 +1643,9 @@ competitively.
 - Run this at more than one WACC/beta assumption if the base beta is unusually high or low — a single-point PIE hides how sensitive the conclusion is to an input that is itself noisy.
 - **Years of Consensus Priced In**: P/E at today's price on each consensus year, the year it reaches the sector median, and the direction of estimate revisions (30/90 days). For Cyclicals, replaced by the Through-Cycle Valuation (step 5); run the PIE against the forward consensus path, not trailing earnings.
 - State the moat type and estimated Competitive Advantage Period from the CAP table, and whether it is already earned or still conditional on a specific milestone.
+- **Misperception** and **stage of the story**: two one-line answers (see "Tiger Framework Tables").
 
-**7. Fisher — qualitative checklist** — do not restate all 15 points; report only the ones the data actually speaks to (positive or negative), especially #5/#6 (margins), #11 (competitive edge), #13 (dilution financing need), #15 (management integrity/disclosure — e.g. notable insider selling).
+**7. Fisher — qualitative checklist** — do not restate all 15 points; report only the ones the data actually speaks to (positive or negative), especially #5/#6 (margins), #11 (competitive edge), #13 (dilution financing need), #15 (management integrity/disclosure — e.g. notable insider selling). Add the one-line **management track record** (see "Tiger Framework Tables").
 
 **8. Ilmanen — factor read** — one line per factor (Value / Quality / Momentum / Low Beta), stating whether it's present, absent, or the data doesn't support a read either way. State plainly if there is no overlapping factor tailwind — that is itself the finding.
 
@@ -1650,9 +1653,9 @@ competitively.
 
 **10. Sector Appendix** — the metric table already defined for this ticker's sector code, with actual current values, not just the generic thresholds.
 
-**11. Five-Year Ratio Trend Analysis** — see the dedicated section below. This is a standing, required step of Deep-Dive Mode, not optional supplementary material.
+**11. Five-Year Ratio Trend Analysis** — see the dedicated section below. This is a standing, required step of Deep-Dive Mode, not optional supplementary material. It includes the **safety and working-capital table**, T1.
 
-**12. Final verdict** — the same compact table format as Screening Mode's Output Format (TICKER | Track | Category | F-Score | F-Rating | DCF Bear-Base-Bull | MoS Gate | Compounder | AI Impact | Horizon | Thesis Invalidation), followed by a one-paragraph summary: what has to be true for the thesis, and what single event or data point would most change the verdict.
+**12. Final verdict** — opens with the **12-month time line**, table T5 (see "Tiger Framework Tables"), then the same compact table format as Screening Mode's Output Format (TICKER | Track | Category | F-Score | F-Rating | DCF Bear-Base-Bull | MoS Gate | Compounder | AI Impact | Horizon | Thesis Invalidation), followed by a one-paragraph summary: what has to be true for the thesis, and what single event or data point would most change the verdict. Last line: the **twenty-year question**.
 
 **13. Investment Checklist Scorecard (side output — not a gate)** — after the
 final verdict, run the user's 86-item checklist in
@@ -1666,8 +1669,11 @@ doesn't, so gaps in the case are visible at a glance.
   is fine, ✗ when it isn't).
 - Every ✓ and ✗ carries a one-line piece of evidence, drawn from Steps 0–12
   wherever possible (cite the step, e.g. "Step 9: ROIC 24% vs WACC 8%"). No
-  evidence → ?. Never fill a ? with a guess — items like MGT-6 (Glassdoor) or
-  MGT-2 (DEF-14A) are often ? and that is a legitimate result.
+  evidence → ?. Never fill a ? with a guess, but a ? means "searched and not
+  found", so its Evidence cell says where you looked. MGT-2 is never ? for a
+  company that files a proxy statement or a remuneration report: read it.
+- Use the Tiger tables as evidence: PD-7 from T4, RSK-4 from T3, MGT-4 from T2,
+  PRE-4 from the misperception line, PRE-6 from T5.
 - One table per category: `ID | Check (short label) | Mark | Evidence`.
 - Then the summary table:
 
@@ -1689,9 +1695,10 @@ doesn't, so gaps in the case are visible at a glance.
   **Coverage** = (✓ + ✗) / (86 − N/A): how much of the checklist the
   evidence could actually answer. A low score with low coverage means "not
   enough information", not "bad company" — say which.
-- Close with three lines: the category with the most ✗ (the weakest part of
-  the case), every ✗ in PRE and RSK listed by ID (these matter most), and the
-  Powers present (POW ✓ list, or "none identified").
+- Close with four lines: the category with the most ✗ (the weakest part of
+  the case), every ✗ in PRE and RSK listed by ID (these matter most), the
+  Powers present (POW ✓ list, or "none identified"), and every ? listed by ID
+  (what the report could not answer).
 
 **Cover page (first page of every written Deep-Dive report).** Page 1 holds
 only the cover, then a page break; the Contents and Step 0 start on page 2.
@@ -1841,7 +1848,7 @@ table form:** the summary table first, then the ten per-category tables
 (`ID | Check | Mark | Evidence`), all as real tables (in a .docx: Word tables
 with a header row, not tab-aligned text, bullets, or prose). Never shorten it to
 the summary alone, never move it to a separate file or appendix document, and
-never drop it because the report is long. The three closing lines go directly
+never drop it because the report is long. The four closing lines go directly
 under the last table.
 
 ---
@@ -1854,7 +1861,7 @@ addition, produced per ticker only when explicitly requested. This is the
 qualitative backdrop every quantitative framework above gets stress-tested
 against.
 
-Two parts, both sourced and dated (never invent a figure, a guidance number,
+Three parts, all sourced and dated (never invent a figure, a guidance number,
 or a news item to fill a gap — if nothing material is found, say so):
 
 - **Last reported quarter**: revenue and margin vs consensus if available,
@@ -1878,6 +1885,7 @@ or a news item to fill a gap — if nothing material is found, say so):
 - **Price move since the last report**: if the price has moved > ~10% since
   the previous report or in the last few sessions, look for the cause and
   report it — or state that none was found.
+- **Owners and shorts**: table T2 (see "Tiger Framework Tables").
 
 **Every metric here gets both the absolute/nominal figure and the % change —
 never just one.** A lone percentage hides the base it's computed from and
@@ -1969,13 +1977,15 @@ legacy debt equivalents and the run-off insurance book. Reading the filings
 moved every DCF value by ~$6/share and filled 3 checklist items.)
 
 **Which documents:**
-- US issuers: the latest **10-K** and the latest **10-Q** (plus the proxy
-  **DEF 14A** when management incentives are in scope). Fetch them from SEC
+- US issuers: the latest **10-K**, the latest **10-Q** and the latest proxy
+  statement, **DEF 14A** (always, since Dec 2026: while it was optional it went
+  unread in 8 of 13 reports). Fetch them from SEC
   EDGAR (`data.sec.gov/submissions/CIK##########.json` → primary document),
   with a User-Agent header.
 - Foreign issuers: **20-F / 6-K**, or the home-market annual report and the
   latest half-year/quarterly report (e.g. EU/UK annual report + interim
-  report, Japan yuho/tanshin, China annual report). The same items apply.
+  report, Japan yuho/tanshin, China annual report). The same items apply; the
+  **remuneration report** takes the place of the proxy.
 - If a filing can't be retrieved, say which one and why. Never mark an item
   as read when it wasn't.
 
@@ -1997,6 +2007,9 @@ moved every DCF value by ~$6/share and filled 3 checklist items.)
 | Working-capital items moving faster than revenue, with management's explanation | MD&A cash-flow discussion |
 | TAM or market-share claims, if the company makes any | Item 1 business |
 | Anything that changed in the latest 10-Q versus the 10-K | 10-Q MD&A and notes |
+| Management pay: what the bonus and share awards are measured on, and last year's payout against the maximum | Proxy / remuneration report |
+| Shares owned by each top executive and the directors, and any minimum-ownership rule | Proxy, beneficial ownership table |
+| Changes in accounting policies or estimates (revenue recognition, useful lives, bad-debt reserve) | Note 1, critical estimates |
 
 **How it feeds the report:**
 - Step 0 gets a table "Filings — what they add": `Item | Filing figure | Why it matters`.
@@ -2015,14 +2028,147 @@ moved every DCF value by ~$6/share and filled 3 checklist items.)
 
 ---
 
+## Tiger Framework Tables (mandatory in every Deep-Dive)
+
+Source: the long/short framework John Griffin taught at the University of
+Virginia (user's checklist, Dec 2026). Checked against the 13 latest reports,
+22 of its 78 questions had no answer, although the Step 13 scorecard looked
+complete. Five short tables and four one-line answers close the gap. Each goes
+in the step named in its title.
+
+- **Keep them short**: only the rows below, at most ~15 words a cell, no prose
+  around them beyond the lines asked for.
+- **No empty cells and no bare "?"**: give the number, or the reason it is
+  missing ("not published for this listing", "n/m for a bank", "searched X,
+  nothing found").
+- They inform the verdict; they do not change the scoring, the MoS Gate or the
+  flag colour. A FLAG from T1 or T3 goes on the cover under Main risks.
+- The thresholds are starting points, not tested rules.
+
+### T1 — Safety and working capital (Step 11, under the Base Ratio Table)
+
+Same columns as the Base Ratio Table (last 5 fiscal years + TTM).
+
+| Metric | How | Flag when |
+|---|---|---|
+| Interest coverage | EBIT ÷ interest expense | < 3×, or down two years in a row |
+| Cash coverage | Operating cash flow ÷ interest expense | < 3× |
+| Inventory days | Inventory ÷ cost of goods sold × 365 | Up > 15% in a year |
+| Receivable days | Receivables ÷ revenue × 365 | Up > 15% in a year |
+| Payable days | Payables ÷ cost of goods sold × 365 | Up > 15%: suppliers are funding the cash flow |
+| EBIT / EV (%) | Trailing EBIT ÷ enterprise value | Below the 10-year government yield |
+| (EBITDA − capex) / EV (%) | Same EV as above | Below the 10-year government yield |
+| Free cash flow yield (%) | FCF ÷ market cap | Negative, or far below EBIT / EV |
+| EBITDA growth, FCF growth | YoY, next to revenue growth | Falling while revenue rises |
+
+Cross-check the latest coverage with `interest_coverage` in
+`data/fundamental_data.json` (99 = the company earns more interest than it
+pays). Banks and insurers: the working-capital, EV and coverage rows are n/m;
+use the Sector Appendix.
+
+### T2 — Owners and shorts (Step 0, after Recent news)
+
+| Item | What to report |
+|---|---|
+| Who owns it | Top 5 holders with %, each tagged index / long-term / hedge fund / founder / state |
+| Who is moving | Largest adds and trims last quarter, with the quarter-end date |
+| Insider trades, 12 months | Per person: amount, **% of their own holding**, reason (pre-set 10b5-1 plan, tax, none given) |
+| Short interest | % of float, days to cover, change on the month |
+| Ease of trading | Float, and average daily value traded |
+
+One closing line: are the owners patient or momentum-driven, and are the shorts
+betting against the thesis or is this just normal hedging?
+
+Sources: `data/alt_data.json` (short interest, US names), `data/institutional.json`
+(holders, only for names already scored), otherwise yfinance
+(`institutional_holders`, `floatShares`, `averageVolume`). US fund holdings are
+filed up to 45 days after quarter-end and leave out short positions: say so.
+Yahoo has no short interest for European listings (0 of 235 names, Dec 2026):
+use the national regulator's public list of large short positions, and the major
+shareholders in the annual report.
+
+### T3 — Schilit red-flag check (Step 4)
+
+Go through all 13, from *Financial Shenanigans* (third edition), in this
+report's own words:
+
+| ID | Trick | Where it shows |
+|---|---|---|
+| E1 | Revenue booked too early | Receivables or unbilled revenue outgrowing sales; new revenue policy |
+| E2 | Revenue that is not real | Related parties, side deals, customers paid or financed by the company |
+| E3 | One-off gains sold as normal profit | Asset sales, tax releases, gains inside operating income |
+| E4 | Today's costs pushed into later years | More capitalised costs; longer useful lives |
+| E5 | Costs or losses kept out of sight | Shrinking reserves for bad debts, returns, warranties or old stock |
+| E6 | Good-year profit saved for later | Reserves or deferred revenue rising without a reason |
+| E7 | Future costs dumped into one bad year | Big write-offs; "one-time" restructuring every year |
+| C1 | Borrowed money shown as operating cash | Receivables sold, supplier finance, customer deposits |
+| C2 | Running costs shown as investment | Capitalised costs rising faster than sales |
+| C3 | Cash flow bought with acquisitions or sales of units | Operating cash flow grows only after deals |
+| C4 | Cash boosts that cannot repeat | Payables stretched, stock run down, refunds, settlements |
+| K1 | Flattering headline metric | Metric redefined or dropped; more and more items excluded |
+| K2 | Flattering balance-sheet metric | Receivables, stock or debt measured a new way |
+
+Print only the rows marked WATCH or FLAG: `ID | Finding | Number and source |
+WATCH / FLAG`. Then one line: "Clean: N of 13. Not checkable: IDs and why."
+Then two lines on policies:
+- **Changes this year** in accounting policies or estimates, and their effect on profit.
+- **Against the closest peer**: revenue recognition, useful lives and bad-debt
+  reserve — stricter, same or looser.
+
+### T4 — Best and worst competitor (Step 1)
+
+| Metric | Company | Best competitor | Weakest competitor |
+|---|---|---|---|
+| Revenue growth, 3 years | | | |
+| Gross margin | | | |
+| Operating margin | | | |
+| ROIC | | | |
+| Net debt / EBITDA | | | |
+| One key metric for the sector | | | |
+
+Name both and use the same fiscal period. Listed direct rivals only; if the
+weakest is private or bankrupt, say so and use the next one. Then three lines:
+- **Why the gap exists**, and how far a good company can stand out here (points
+  of operating margin between best and worst).
+- **Unlimited-money test**: what would still stop a rival with endless capital?
+- **In plain words**: what the company does, in one sentence a ten-year-old
+  would follow (this one goes at the top of Step 1).
+
+### T5 — 12-month time line (opens Step 12)
+
+| Date | Event | Good outcome | Bad outcome |
+|---|---|---|---|
+
+Six to ten rows, in date order, "(est.)" on every date not yet announced. Always
+include the next four earnings reports, debt due or refinancing, and the known
+legal, regulatory, product and contract dates. Mark in bold the one date that
+will prove or break the thesis.
+
+### Four one-line answers
+
+- **Misperception (Step 6)**: what the market has wrong, who created that view,
+  and who gains while the price stays there. "None: our view matches the
+  market" is a valid answer, and an important one.
+- **Stage of the story (Step 6)**: FANTASY (priced on hope), TRANSITION or
+  REALITY (priced on results). Has the stock already soared and collapsed on
+  this same story (dates, % up and down)? Can a high price feed itself, through
+  share issues or deals paid in stock?
+- **Management track record (Step 7)**: the CEO's and CFO's previous job and how
+  it ended for shareholders, plus one outside opinion with its source.
+- **Twenty-year question (Step 12)**: would you hold it for twenty years? Yes or
+  no, and the one thing most likely to break it.
+
+---
+
 ## Five-Year Ratio Trend Analysis
 
 **Runs by default in Deep-Dive Mode** (its Step 10, mandatory, not optional).
 **Does not run by default in Screening Mode** — there it is a standalone
-addition, produced per ticker only when explicitly requested. Two tables,
-always: a **base ratio table** (every ticker, every track) and a
+addition, produced per ticker only when explicitly requested. Three tables,
+always: a **base ratio table** (every ticker, every track), the **safety and
+working-capital table** (T1, see "Tiger Framework Tables") and a
 **sector-specific ratio table** (metrics pulled from this ticker's own
-Sector Appendix entry). Both trended over the last 5 fiscal years plus TTM —
+Sector Appendix entry). All trended over the last 5 fiscal years plus TTM —
 fewer years only if the company's listing history is shorter, and say so
 explicitly rather than padding with unavailable data.
 
@@ -2292,6 +2438,7 @@ Then proceed on whatever fundamentals are available from other sources; do not f
 - Never mark operating cash flow, FCF or the accrual ratio "not retrieved" in a Deep-Dive — they are always obtainable (Framework 5).
 - Every report checks the Default Warnings. A margin decline over 3+ consecutive quarters (gross, operating or net; QoQ or YoY) always appears on the cover, in the first paragraph of Step 0 and in the first sentence of the Step 12 summary.
 - Every Deep-Dive reads the latest annual and quarterly filings (10-K + 10-Q, or the foreign equivalents) and includes the Filings Review outputs: geographic mix, segment split, customer concentration, backlog, debt-like items, risk factors, legal matters. A Deep-Dive without them is incomplete.
+- Every Deep-Dive includes the Tiger Framework Tables T1–T5 and the four one-line answers, and reads the proxy statement or remuneration report. An empty cell gives its reason.
 - Never let PEG carry a verdict for a Turnaround or Cyclical name, or on > ~100% growth off a near-zero base.
 - Every Deep-Dive DCF is shown next to the Multiples Ladder; a Base value outside the ladder's earnings-multiple range needs a one-line explanation.
 - Every value per share uses the house beta rule (0.7–1.4) so reports are comparable; overrides are shown alongside, never instead.
