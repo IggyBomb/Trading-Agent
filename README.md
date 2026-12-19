@@ -18,7 +18,7 @@ python universe_log/universe_log.py report
 | `common_utils.py` | Shared helpers: watchlist loader, keep-awake, dated daily copies. |
 | `schemas.py` | The pipeline's output contracts (checked by the pipeline scripts). |
 | `repo_paths.py` | Puts `pipeline/`, `scan/`, `monitors/`, `trades/` and `tools/` on the import path, so scripts still import each other by name. |
-| `run_pipeline.sh` | The 16:00 data pipeline. Called by Task Scheduler, and on the Mac by `com.tradingagent.dailypipeline.plist`. |
+| `run_pipeline.sh` | The 16:00 data pipeline. Called by Task Scheduler, and on the Mac by `pipeline/auto_update.py` (switch on once with `--install`). |
 | `scan_daily_update.py`, `scan_shadow_exit.py`, `scan_shadow_breakout.py` | **Launchers only**, for the 22:45 task. Each runs its real script: `scan/scan_daily_update.py`, the A/B test in `tests/running tests/early entry on wait/`, then `portfolio_human` sync, `universe_log` nightly and the running test `tests/running tests/stock move vs etf/`. They stay here because changing the task needs admin rights. See `tests/README.txt`. |
 | `cert_barrier_monitor.py` | Certificate barrier check. Stays in the root because the SessionStart hook calls this path. |
 | `RISK.md` | Risk rules every agent reads. `RISK.local.md` holds your real account and is not in git. |

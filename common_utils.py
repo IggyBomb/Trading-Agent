@@ -66,10 +66,14 @@ def save_daily_copy(src_path, folder, day=None):
         return None
 
 
-# keep_awake tells Windows not to sleep while the calling script runs.
+# keep_awake tells Windows or macOS not to sleep while the calling script runs.
 # A PC woken by Task Scheduler goes back to sleep after ~2 minutes unless a
 # running program asks it not to. Released automatically when the script ends.
 def keep_awake():
+    if sys.platform == "darwin":
+        import subprocess
+        subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])   # Mac (2026-12-19)
+        return
     if sys.platform != "win32":
         return
     import ctypes

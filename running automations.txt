@@ -275,8 +275,10 @@ Saturday 10:00  --  QUANT VALUATION
                      at a Mac path, so on this PC it fails with a message; harmless.
   \Trading\run_pipeline   DISABLED. Old duplicate of the 16:00 pipeline, switched off after the
                      5 Nov market_data.json corruption (two pipelines at once). Keep it off.
-  Mac only           com.tradingagent.dailypipeline.plist runs the same pipeline Mon-Fri 16:00
-                     on a Mac. Not used on this PC.
+  Mac only           pipeline\auto_update.py (switched on once with --install). macOS starts it every
+                     30 minutes; it runs the same pipeline only when the data is older than
+                     16:00 Dublin or 16:30 New York, Mon-Fri. No macro report, no scan.
+                     Log: logs\auto_update.log. Not used on this PC.
   AWS sign-in        Lambda trading-ui-auth-callback (eu-north-1), from UI\aws_auth\index.mjs:
                      runs on every dashboard sign-in. Checks the Google login through
                      Cognito, records the visit in DynamoDB, sets the 8-hour access cookie.
