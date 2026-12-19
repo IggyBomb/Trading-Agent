@@ -38,7 +38,7 @@ if str(Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import repo_paths  # noqa: E402,F401
 
-import io, json, os, sys
+import json, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -46,6 +46,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]   # repo root (this file is in pipeline/)
 sys.path.insert(0, str(ROOT))
+from fred_client import fetch_fred  # noqa: E402  (API with key, else public CSV)
 from config import (  # noqa: E402
     GOLD_REGIME_PATH, GOLD_REAL_YIELD_UP_BP, GOLD_DOLLAR_UP_PCT,
     GOLD_2Y_OFF_PEAK_BP, GOLD_HEADWIND_PEN, GOLD_TAILWIND_BONUS,
@@ -54,26 +55,9 @@ from config import (  # noqa: E402
 FETCH_DAYS = 420          # enough for a 200-day MA plus a 3-month lookback
 LB_3M      = 63           # trading days ~ 3 months
 LB_6M      = 126          # trading days ~ 6 months
-FRED_CSV   = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 
 
 # ── fetch ───────────────────────────────────────────────────────────────────
-def fetch_fred(series_id: str, start: str) -> pd.Series | None:
-    """Public CSV endpoint -- works without FRED_API_KEY."""
-    try:
-        import requests
-        r = requests.get(FRED_CSV, params={"id": series_id, "cosd": start}, timeout=20,
-                         verify=os.environ.get("SSL_CERT_FILE") or True)
-        r.raise_for_status()
-        df = pd.read_csv(io.StringIO(r.text))
-        s = pd.Series(pd.to_numeric(df.iloc[:, 1], errors="coerce").values,
-                      index=pd.to_datetime(df.iloc[:, 0])).dropna()
-        return s if len(s) else None
-    except Exception as e:
-        print(f"  ! FRED {series_id} unavailable: {e}")
-        return None
-
-
 def fetch_close(ticker: str, start: str) -> pd.Series | None:
     try:
         import yfinance as yf

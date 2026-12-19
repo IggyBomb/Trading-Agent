@@ -43,7 +43,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import MINSKY_HY_OAS_TIGHT, MINSKY_REAL_YIELD_JUMP, MINSKY_DEBT_GDP_PCTILE  # noqa: E402
 from config import INFLATION_HIGH_CPI_YOY  # noqa: E402
 from common_utils import fetch_vstoxx_closes  # noqa: E402  (STOXX official file; ^V2TX gone from Yahoo)
-from gold_regime import fetch_fred, gold_guard_favored  # noqa: E402  (public FRED CSV, no key)
+from fred_client import fetch_fred  # noqa: E402  (API with key, else public CSV)
+from gold_regime import gold_guard_favored  # noqa: E402
 from config import GOLD_REGIME_PATH, GOLD_REGIME_MAX_AGE_HOURS  # noqa: E402
 from watchlist_ranker import load_gold_regime  # noqa: E402  (same freshness rule as the ranker)
 
@@ -95,6 +96,7 @@ INDICATORS = {
 # ret_6m checks out of minsky_score() — the regime is then called on short
 # windows only, and minsky_score floors at 0.
 FETCH_DAYS = 400
+CPI_CARRY_DAYS = 100     # a CPI month is replaced ~6 weeks after it ends: older than this = not usable
 
 
 def _indicator_stats(closes: pd.Series) -> dict | None:
@@ -226,7 +228,7 @@ def classify_regime(growth: str, inflation: str) -> tuple[str, list]:
 
 
 def fetch_cpi_yoy() -> tuple[float | None, str | None]:
-    """Latest published CPI YoY (FRED public CSV, no key) and its month.
+    """Latest published CPI YoY (FRED) and its month.
     Matched BY DATE, not row position: Oct 2025 was never published (US
     shutdown), so shift(12) would compare against the wrong month.
     (None, None) when unavailable -- the level guard then stays off."""
@@ -254,6 +256,18 @@ def fetch_cpi_yoy() -> tuple[float | None, str | None]:
                     return round((float(cpi[m]) / float(cpi[p]) - 1) * 100, 1), str(m.date())
             return None, None
     return round((float(cpi.iloc[-1]) / base - 1) * 100, 1), str(last.date())
+
+
+def last_known_cpi(path: str, max_age_days: int = CPI_CARRY_DAYS) -> tuple[float | None, str | None]:
+    """CPI of the previous run, for a day when FRED does not answer. It is a monthly number, so
+    last week's is still the right one; older than CPI_CARRY_DAYS from its month -> (None, None)."""
+    try:
+        with open(path) as f:
+            old = json.load(f)
+        age = (datetime.today() - datetime.strptime(old["cpi_month"], "%Y-%m-%d")).days
+        return (old["cpi_yoy"], old["cpi_month"]) if old["cpi_yoy"] is not None and age <= max_age_days else (None, None)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, None
 
 
 # Added 2026-11-01. classify_inflation() reads direction only, so with CPI at
@@ -481,6 +495,10 @@ def main():
     inflation_state, inflation_detail = classify_inflation(data)
     regime, favored_sectors           = classify_regime(growth_state, inflation_state)
     cpi_yoy, cpi_month                = fetch_cpi_yoy()
+    cpi_source = "FRED"
+    if cpi_yoy is None:
+        cpi_yoy, cpi_month = last_known_cpi(OUTPUT_PATH)
+        cpi_source = "previous run" if cpi_yoy is not None else None
     regime, favored_sectors, regime_override = apply_inflation_level_guard(
         regime, favored_sectors, growth_state, inflation_state, cpi_yoy)
     favored_sectors, gold_override    = gold_guard_favored(
@@ -576,6 +594,7 @@ def main():
         "inflation_level": inflation_level,
         "cpi_yoy":         cpi_yoy,
         "cpi_month":       cpi_month,
+        "cpi_source":      cpi_source,
         "regime_override": regime_override,
         "gold_override":   gold_override,
         "favored_sectors": favored_sectors,

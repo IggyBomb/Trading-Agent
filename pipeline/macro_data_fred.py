@@ -22,7 +22,7 @@ Run alongside pipeline/macro_regime_classifier.py:
   python3 pipeline/macro_regime_classifier.py
   python3 pipeline/macro_data_fred.py
 
-API key (required, free), set in .env or env var:
+API key (free, recommended: without it the slower public page is used), set in .env or env var:
   FRED_API_KEY=...   # free signup at https://fred.stlouisfed.org/docs/api/api_key.html
 """
 
@@ -39,21 +39,15 @@ import json, os, sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-try:
-    import requests
-except ImportError:
-    os.system(f"{sys.executable} -m pip install requests --quiet")
-    import requests
-
 # ── Config ────────────────────────────────────────────────────────────────────
 
 from config import MACRO_REGIME_PATH, MACRO_FRED_PATH
+from fred_client import fetch_fred  # API with key, else public CSV
 
 OUTPUT_PATH  = MACRO_FRED_PATH
 MARKET_PATH  = MACRO_REGIME_PATH
 
 FRED_API_KEY = os.environ.get("FRED_API_KEY", "")
-FRED_BASE    = "https://api.stlouisfed.org/fred/series/observations"
 
 HISTORY_DAYS = 500   # enough history for a 12-month YoY calc plus some margin
 
@@ -94,24 +88,8 @@ ALL_SERIES = {**DAILY_SERIES, **SLOW_SERIES, **WEEKLY_SERIES}
 
 def fetch_fred_series(series_id: str, start_date: str) -> list[tuple[str, float]] | None:
     """Raw observations for one FRED series, oldest→newest. None if unavailable."""
-    if not FRED_API_KEY:
-        return None
-    params = {
-        "series_id":          series_id,
-        "api_key":            FRED_API_KEY,
-        "file_type":          "json",
-        "observation_start":  start_date,
-        "sort_order":         "asc",
-    }
-    try:
-        r = requests.get(FRED_BASE, params=params, timeout=15)
-        r.raise_for_status()
-        obs = r.json().get("observations", [])
-        out = [(o["date"], float(o["value"])) for o in obs
-               if o.get("value") not in (".", None, "")]
-        return out or None
-    except Exception:
-        return None
+    s = fetch_fred(series_id, start_date)
+    return None if s is None else [(str(d.date()), float(v)) for d, v in s.items()]
 
 
 # ── Mechanical calculations (raw series in, ratio/trend out) ─────────────────
@@ -311,13 +289,8 @@ def compare_with_market_regime(fred_growth: str, fred_inflation: str) -> dict:
 
 def main():
     if not FRED_API_KEY:
-        print("\n  FRED_API_KEY non impostata — registrazione gratuita su")
-        print("  https://fred.stlouisfed.org/docs/api/api_key.html, poi aggiungila a .env\n")
-        Path("./data").mkdir(exist_ok=True)
-        with open(OUTPUT_PATH, "w") as f:
-            json.dump({"generated_at": datetime.utcnow().isoformat() + "Z",
-                       "status": "NO_API_KEY"}, f, indent=2)
-        return
+        print("\n  FRED_API_KEY non impostata: uso la pagina pubblica di FRED, più lenta e meno affidabile.")
+        print("  Chiave gratuita: https://fred.stlouisfed.org/docs/api/api_key.html, poi in .env\n")
 
     print(f"\n  Fetching FRED series...", flush=True)
     start_date = (datetime.today() - timedelta(days=HISTORY_DAYS)).strftime("%Y-%m-%d")
@@ -330,6 +303,13 @@ def main():
             print(f"  ✓ {series_id:<10} {name:<32} {series[-1][1]}", flush=True)
         else:
             print(f"  ✗ {series_id:<10} {name:<32} (unavailable)", flush=True)
+
+    if not data:
+        print("\n  FRED non risponde: nessun dato salvato come buono.\n")
+        Path("./data").mkdir(exist_ok=True)
+        with open(OUTPUT_PATH, "w") as f:
+            json.dump({"generated_at": datetime.utcnow().isoformat() + "Z", "status": "NO_DATA"}, f, indent=2)
+        return 1
 
     growth_state,    growth_detail    = classify_growth_fred(data)
     inflation_state, inflation_detail = classify_inflation_fred(data)
@@ -394,4 +374,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

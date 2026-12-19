@@ -68,6 +68,7 @@ THE DAY AT A GLANCE
     pipeline\fundamental_agent.py      f_score / rating -> data\fundamental_data.json
     pipeline\sentiment_agent.py        sentiment -> data\sentiment_data.json
     pipeline\alt_data.py               insiders, short interest, news -> data\alt_data.json
+    pipeline\fred_client.py            (called by the three FRED steps, not run alone)
     pipeline\gold_regime.py            gold regime (read by the macro classifier)
     pipeline\macro_regime_classifier.py  market regime -> data\macro_regime.json
     pipeline\macro_data_fred.py        FRED macro data

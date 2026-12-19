@@ -19,11 +19,13 @@ Check the timestamps on the local feeds the report is built from:
 - `data/macro_regime.json`
 - `data/sentiment_data.json`
 - `data/sector_rotation.json`
-- `data/macro_fred.json` (often `NO_API_KEY` — that's expected, not an error)
+- `data/macro_fred.json` (`NO_DATA` = FRED did not answer on that run)
+- in `data/macro_regime.json`, `cpi_yoy: null` means the "CPI is still high" guard was off:
+  do not take a DEFLATION / GOLDILOCKS label at face value on that day
 
-Print each file's `generated_at` (or `NO_API_KEY` / `MISSING`) before proceeding:
+Print each file's `generated_at` (or `NO_DATA` / `MISSING`) before proceeding:
 ```
-[MACRO INPUTS: macro_regime <ts> | sentiment <ts> | sector_rotation <ts> | fred <ts/NO_API_KEY/MISSING>]
+[MACRO INPUTS: macro_regime <ts> | sentiment <ts> | sector_rotation <ts> | fred <ts/NO_DATA/MISSING>]
 ```
 
 Missing or stale inputs never block the report — flag them and proceed, same as
