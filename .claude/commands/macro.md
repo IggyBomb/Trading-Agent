@@ -50,6 +50,11 @@ Pass the loaded data to `macro-analyst.md` and produce its full output structure
 sections 1 through 11, in order. Do not skip sections for brevity — this report is
 read in full, not scanned.
 
+Readers of the dashboard can download sections 1-11 and the sources. Put everything else under
+a last heading, `## Desk notes (not published)`: file names and feed problems, what the ranker or
+our rules will do with the report, how it touches our own holdings, reruns and corrections.
+(`UI/dashboard/macro_public.py` also filters such lines, but only those it recognises.)
+
 **Optional scope argument:**
 - `/macro TICKER` or `/macro SECTOR` — after the standard 11 sections, add the
   final **"Macro Read for [TICKER/SECTOR]"** section macro-analyst.md's format

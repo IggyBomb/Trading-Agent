@@ -45,6 +45,7 @@ import repo_paths  # noqa: E402,F401  (adds pipeline/, scan/, monitors/, trades/
 import yfinance as yf
 
 from cert_barrier_monitor import CERTS
+from macro_public import public_report
 from test_portfolio import ticker_currency
 
 DB_PATH = "data/scan_tracking.db"
@@ -800,7 +801,8 @@ def macro_payload(day=None):
         calendar = macro_calendar(files)
     except Exception:  # so is the calendar
         calendar = None
-    return {"dates": dates, "date": day, "text": text, "verdict": macro_verdict(text),
+    # text = the report without desk notes (macro_public.py): the raw file never reaches the page
+    return {"dates": dates, "date": day, "text": public_report(text), "verdict": macro_verdict(text),
             "tracker": macro_tracker_tags(files[day]), "inputs": inputs, "calendar": calendar}
 
 

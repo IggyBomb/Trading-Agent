@@ -627,6 +627,25 @@ abbr.gl { text-decoration: underline dotted; text-underline-offset: 2px; cursor:
 .fp-rows span { grid-row: 1 / span 2; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; min-width: 82px; padding-top: 2px; }
 .fp-rows small { color: var(--muted); font-size: 12px; }
 @media print { .fpips i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* ── The complete macro report, for print only (2026-12-20): same look in light and dark mode ── */
+#mac-doc { display: none; }
+@page macro-report { margin: 14mm 14mm 18mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8.5pt sans-serif; color: #5b645e; } }
+@media print {
+  #mac-body { display: none; }
+  #mac-doc { display: block; page: macro-report; color: #1c211e; font-size: 10.5pt; line-height: 1.5; }
+  #mac-doc .doc-top { border-bottom: 2px solid #B29562; padding: 0 0 10px; margin: 0 0 16px; }
+  #mac-doc .doc-top p { margin: 0; color: #5b645e; font-size: 10pt; }
+  #mac-doc h1, #mac-doc h3, #mac-doc h4 { font-family: Georgia, "Times New Roman", serif; color: #2B4A39; text-transform: none; letter-spacing: 0; break-after: avoid; }
+  #mac-doc p:has(+ ul), #mac-doc p:has(+ .tw) { break-after: avoid; }
+  #mac-doc h1 { font-size: 24pt; line-height: 1.15; margin: 4px 0 6px; } #mac-doc h3 { font-size: 14pt; margin: 20px 0 6px; } #mac-doc h4 { font-size: 11.5pt; margin: 14px 0 4px; }
+  #mac-doc p { margin: 0 0 8px; } #mac-doc ul, #mac-doc ol { margin: 0 0 8px; padding-left: 18px; } #mac-doc li { margin: 2px 0; }
+  #mac-doc p, #mac-doc li { orphans: 2; widows: 2; } #mac-doc a { color: #2B4A39; overflow-wrap: anywhere; }
+  #mac-doc .tw { margin: 4px 0 10px; border: 0; border-radius: 0; box-shadow: none; background: none; } #mac-doc table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  #mac-doc th, #mac-doc td { text-align: left; vertical-align: top; white-space: normal; padding: 4px 8px 4px 0; border: 0; border-bottom: 1px solid #d9d6cb; color: #1c211e; background: none; }
+  #mac-doc th { color: #5b645e; font-size: 9pt; font-weight: 700; text-transform: none; letter-spacing: 0; position: static; }
+  #mac-doc tr { break-inside: avoid; } #mac-doc .doc-verdict th { width: 28%; font-size: 9.5pt; color: #2B4A39; }
+  #mac-doc .doc-end { margin-top: 18px; padding-top: 8px; border-top: 1px solid #d9d6cb; color: #5b645e; font-size: 9pt; }
+}
 </style>
 <script>
 // Light / dark: the user's choice is kept in localStorage; with none, the system setting decides.
@@ -817,9 +836,10 @@ abbr.gl { text-decoration: underline dotted; text-underline-offset: 2px; cursor:
   <section id="macro">
     <div class="rep-bar">
       <select id="mac-pick" aria-label="Report date"></select>
-      <button type="button" class="btn" id="mac-pdf" disabled title="Opens the print window: choose Save as PDF">Download PDF</button>
+      <button type="button" class="btn" id="mac-pdf" disabled title="The complete report, every section and source. Opens the print window: choose Save as PDF">Download full report</button>
     </div>
     <div class="mac" id="mac-body"></div>
+    <article id="mac-doc"></article>
   </section>
 
   <section id="regime">
@@ -2314,6 +2334,16 @@ $("#mac-body").addEventListener("click", e => {
 });
 
 const MACRO = new Map();
+// The complete report as a document (2026-12-20): what "Download full report" prints. Hidden on the page.
+// j.text has sections 1-11 and the sources only (macro_public.py); the verdict box comes as j.verdict.
+function macroDoc(j) {
+  const when = new Date(j.date + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const rows = (j.verdict || []).filter(r => !/sizing/i.test(r.label));   // how much to buy is the reader's call
+  return `<div class="doc-top"><p>Equity.ie Research Desk</p><h1>Macro Research Report</h1><p>${esc(when)}</p></div>
+    ${rows.length ? `<h3>The verdict</h3><table class="doc-verdict">${rows.map(r => `<tr><th>${esc(FACT_LABEL[r.label] || r.label)}</th><td>${mdInline(r.value)}</td></tr>`).join("")}</table>` : ""}
+    ${md(j.text)}
+    <p class="doc-end">General research, the same for every reader. [EST] marks an estimate. The verdict and everything about the future are our opinion.</p>`;
+}
 async function showMacro(day) {
   const body = $("#mac-body"), key = day || "";
   try {
@@ -2327,6 +2357,7 @@ async function showMacro(day) {
     $("#mac-pick").innerHTML = (j.dates || []).map(d => `<option value="${esc(d)}"${d === j.date ? " selected" : ""}>${esc(d)}</option>`).join("");
     MACRO_SHOWN = j.date ? j : null;
     $("#mac-pdf").disabled = !j.date; $("#mac-pdf").dataset.date = j.date || "";
+    $("#mac-doc").innerHTML = j.date ? macroDoc(j) : "";
     body.innerHTML = j.date ? renderMacro(j)
       : `<p class="muted">No macro reports yet. <code>/macro</code> saves them as data/daily_macro_report/macro_report_&lt;date&gt;.md.</p>`;
   } catch (e) { body.innerHTML = `<p class="down">Could not load the macro report: ${esc(e.message)}</p>`; }
@@ -2720,18 +2751,13 @@ function route() {
 document.querySelectorAll("#nav button").forEach(x => x.onclick = () => go(x.dataset.s === "portfolio" ? "trades" : x.dataset.s));
 $("#rep-pick").onchange = e => go("report=" + encodeURIComponent(e.target.value));
 $("#mac-pick").onchange = e => go("macro=" + e.target.value);
-// Macro report -> PDF (2026-12-12): the browser's own "Save as PDF", with only the report on the page
-// (print CSS), always in the light theme, and the file named after the report's date. Works the same
-// on localhost and on the static AWS build (nothing server-side).
+// Macro report -> PDF: the browser's own "Save as PDF". Since 2026-12-20 the printout is the complete report
+// (#mac-doc, see macroDoc), not a copy of this page. Works the same on localhost and on the static AWS build.
 $("#mac-pdf").onclick = () => {
-  const d = $("#mac-pdf").dataset.date;
+  const d = $("#mac-pdf").dataset.date, title = document.title;
   if (!d) return;
-  const root = document.documentElement, theme = root.dataset.theme, title = document.title;
-  root.dataset.theme = "light"; document.title = `Equity.ie macro report ${d}`;
-  addEventListener("afterprint", () => {
-    if (theme) root.dataset.theme = theme; else delete root.dataset.theme;
-    document.title = title;
-  }, { once: true });
+  document.title = `Equity.ie macro report ${d}`;          // the browser's suggested file name
+  addEventListener("afterprint", () => { document.title = title; }, { once: true });
   print();
 };
 addEventListener("hashchange", route);
