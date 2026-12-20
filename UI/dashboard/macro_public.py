@@ -1,4 +1,5 @@
-"""The daily macro report as readers of the dashboard may see it (Macro tab, "Download full report").
+"""What readers of the dashboard may see of our macro work: the daily report (Macro tab, "Download full
+report") and the pipeline's readings (Market regime tab).
 
 data/daily_macro_report/macro_report_<date>.md is written for the desk: next to the analysis it holds
 file names, notes on our own rules and, at times, a word on what we hold. public_report() keeps the
@@ -6,6 +7,8 @@ eleven sections and the sources and leaves the rest on this computer. server.mac
 its result, so neither the page nor the website's api/macro.json ever carries the raw file.
 
 A section or a line has to earn its place: whatever is not under "1." to "11." or "Sources" is dropped.
+public_regime() works the same way: it copies the listed fields and nothing else, so a score, a penalty or a
+scan candidate added to a data file later does not reach the website by itself.
 """
 import re
 
@@ -113,3 +116,32 @@ def public_report(raw):
         if s := _clean(s):
             out += ["", s, ""]                       # one line = one paragraph, as the reports are written
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip() + "\n"
+
+
+ETF = ("name", "rank", "ret_1d", "ret_5d", "ret_1m", "ret_3m", "above_ma50", "above_ma200")
+
+
+def _pick(d, keys):
+    return {k: (d or {}).get(k) for k in keys}
+
+
+def public_regime(files):
+    """The Market regime tab's data from the pipeline's files ({"regime": {...}, "rotation": {...}, ...})."""
+    r, rot, g, b, s = (files.get(k) or {} for k in ("regime", "rotation", "gold", "bubble_watch", "sentiment"))
+    return {
+        "regime": _pick(r, ("generated_at", "regime", "inflation_level", "cpi_yoy", "cpi_month")) | {
+            "sector_cross_check": [_pick(x, ("sector", "status", "ret_1m")) for x in r.get("sector_cross_check") or []]},
+        "rotation": {"generated_at": rot.get("generated_at")} | {
+            k: {t: _pick(x, ETF) for t, x in (rot.get(k) or {}).items()}
+            for k in ("benchmarks", "us_sectors", "us_industries", "eu_sectors")},
+        "gold": {"regime": g.get("regime"), "inputs": _pick(g.get("inputs"), (
+            "real_yield_10y", "real_yield_chg_3m_bp", "dxy_ret_3m_pct", "gld_above_ma200"))},
+        "bubble_watch": {"generated_at": b.get("generated_at"), "entries": {
+            t: _pick(x, ("stage", "confirmed", "theme")) for t, x in (b.get("entries") or {}).items()}},
+        "sentiment": {"composite_label": s.get("composite_label"),
+                      "cnn_fear_greed": _pick(s.get("cnn_fear_greed"), ("score", "prev_1_week")),
+                      "vix": _pick(s.get("vix"), ("spot", "label", "percentile_1y")),
+                      "put_call": _pick(s.get("put_call"), ("ratio",)),
+                      "safe_haven": _pick(s.get("safe_haven"), ("interpretation",)),
+                      "credit": _pick(s.get("credit"), ("interpretation",))},
+    }

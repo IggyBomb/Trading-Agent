@@ -1,9 +1,9 @@
-"""The macro report readers can download: the analysis stays, the desk notes never leave this computer."""
+"""What readers can see of our macro work: the analysis stays, desk notes and scores never leave this computer."""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "UI" / "dashboard"))
-from macro_public import INTERNAL, PRIVATE, public_report  # noqa: E402
+from macro_public import INTERNAL, PRIVATE, public_regime, public_report  # noqa: E402
 
 RAW = """# Macro Research Report — 2026-12-19
 
@@ -74,3 +74,23 @@ def test_unknown_sections_are_dropped():
 
 def test_empty_report():
     assert public_report("") == "\n"
+
+
+def test_regime_sends_readings_not_scores():
+    out = public_regime({
+        "regime": {"regime": "STAGFLATION", "cpi_yoy": 3.7, "minsky_score": 1, "regime_override": "x", "new_score": 9,
+                   "sector_cross_check": [{"sector": "Defensives", "status": "CONTRADICTED", "ret_1m": -2.5, "ticker": "XLP"}]},
+        "gold": {"regime": "HEADWIND", "adjustment": -10, "inputs": {"real_yield_10y": 2.86, "y2_off_6m_high_bp": 11}},
+        "bubble_watch": {"entries": {"SMH": {"stage": 4, "confirmed": False, "theme": "Semis", "checklist_score": 6, "note": "n"}}},
+        "rotation": {"us_sectors": {"XLK": {"name": "Technology", "ret_5d": 7.8, "price": 168}}},
+        "earnings": {"tickers": [{"ticker": "PAYX", "conviction": "Low"}]}})
+    assert out["regime"]["cpi_yoy"] == 3.7 and out["regime"]["sector_cross_check"][0]["ret_1m"] == -2.5
+    assert out["rotation"]["us_sectors"]["XLK"]["ret_5d"] == 7.8 and out["bubble_watch"]["entries"]["SMH"]["stage"] == 4
+    text = str(out)
+    for word in ("minsky", "override", "new_score", "adjustment", "y2_off", "checklist", "note", "price", "PAYX", "conviction"):
+        assert word not in text, word
+
+
+def test_regime_with_no_files():
+    out = public_regime({})
+    assert out["regime"]["regime"] is None and out["bubble_watch"]["entries"] == {}

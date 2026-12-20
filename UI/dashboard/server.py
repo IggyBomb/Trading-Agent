@@ -45,7 +45,7 @@ import repo_paths  # noqa: E402,F401  (adds pipeline/, scan/, monitors/, trades/
 import yfinance as yf
 
 from cert_barrier_monitor import CERTS
-from macro_public import public_report
+from macro_public import public_regime, public_report
 from test_portfolio import ticker_currency
 
 DB_PATH = "data/scan_tracking.db"
@@ -630,7 +630,7 @@ def macro_inputs():
         yoy.setdefault(name, float(v))
     return {
         "regime": {k: reg.get(k) for k in ("generated_at", "regime", "confidence", "growth", "inflation", "inflation_level",
-                                            "cpi_yoy", "regime_override", "favored_sectors", "indicators")},
+                                            "cpi_yoy", "favored_sectors", "indicators")},
         "fred": {"generated_at": fred.get("generated_at"), "status": fred.get("status"),
                  "growth": fred.get("growth"), "inflation": fred.get("inflation"),
                  "growth_score": _fred_score(fred.get("growth_detail")),
@@ -641,7 +641,7 @@ def macro_inputs():
         "sentiment": {"generated_at": sent.get("generated_at"), "fear_greed": sent.get("cnn_fear_greed"),
                       "composite_score": sent.get("composite_score"), "composite_label": sent.get("composite_label")},
         "rotation": {k: rot.get(k) for k in ("generated_at", "benchmarks", "us_sectors", "us_industries", "eu_sectors")},
-        "bubble": {k: bubble.get(k) for k in ("generated_at", "entries")},
+        "bubble": public_regime({"bubble_watch": bubble})["bubble_watch"],
     }
 
 
@@ -806,24 +806,14 @@ def macro_payload(day=None):
             "tracker": macro_tracker_tags(files[day]), "inputs": inputs, "calendar": calendar}
 
 
-# ── market regime: what the pipeline read on its last run (Market regime tab, added 2026-12-07) ──
-# Read only. The automated counterpart of the Macro tab: same files the ranker and /scan read.
+# ── market regime: the pipeline's last readings (Market regime tab, added 2026-12-07) ──
+# Read only. Since 2026-12-20 only what the page shows is sent: macro_public.public_regime().
 REGIME_FILES = {"regime": "macro_regime.json", "rotation": "sector_rotation.json", "gold": "gold_regime.json",
-                "bubble_watch": "bubble_watch.json", "sentiment": "sentiment_data.json",
-                "earnings": "earnings_calendar.json"}
+                "bubble_watch": "bubble_watch.json", "sentiment": "sentiment_data.json"}
 
 
 def regime_payload():
-    out = {k: read_json(os.path.join(ROOT, "data", f), {}) for k, f in REGIME_FILES.items()}
-    analyst = None                       # latest macro report's verdict, for the side-by-side
-    files = macro_files()
-    if files:
-        d = max(files)
-        with open(files[d], encoding="utf-8", errors="replace") as f:
-            v = {x["label"]: x["value"] for x in macro_verdict(f.read())}
-        analyst = {"date": d, **{k: v.get(k) for k in ("Regime", "Fragility", "Risk Posture", "Directional Bias", "Macro Bias")}}
-    out["analyst"] = analyst
-    return out
+    return public_regime({k: read_json(os.path.join(ROOT, "data", f), {}) for k, f in REGIME_FILES.items()})
 
 
 # ── request validation ──────────────────────────────────────────

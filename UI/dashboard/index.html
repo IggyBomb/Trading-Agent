@@ -212,8 +212,9 @@ pre.log { background: var(--code); border: 1px solid var(--line); border-radius:
 .reg td.l, .reg th.l { text-align: left; }
 .reg td.note { text-align: left; white-space: normal; min-width: 260px; font-size: 12px; color: var(--muted); }
 .reg .stale { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin: 6px 0 12px; }
-.reg .vs { width: auto; }
-.reg .vs td, .reg .vs th { text-align: left; white-space: normal; }
+.reg .reg-sub { font-size: 13px; margin: -2px 0 8px; }
+.reg .mv-bw .l:empty { display: none; }
+.reg .reg-fav td, .reg .reg-fav th { white-space: normal; }
 .reg .rot-bar { display: flex; gap: 10px; align-items: center; margin: 0 0 8px; }
 /* ── Equity.ie theme (added 2026-12-07) ─────────────────────────────────────
    Brand colours sampled from the Equity.ie brand images: cream #E7E5DD, dark green #2A4937,
@@ -2074,7 +2075,7 @@ const CLEAN = [
   [/\bMinsky\s*(\d)\s*\/\s*7\b/g, (m, n) => +n >= 5 ? "lots of leverage and speculation" : +n >= 3 ? "some leverage and speculation" : "little speculation"],
   [/\b(?:R&R|Reinhart[- ]Rogoff)\s*(\d)\s*\/\s*7\b/g, (m, n) => +n >= 5 ? "several crisis warning signs" : ""],
   [/\bMarks\s*\d\s*\/\s*7\b/g, ""], [/\(net\s*[+−-]?\d+\)/g, ""],
-  [/\bStage\s*(\d)\s*(?:CONFIRMED|unconf\w*\.?)?/gi, (m, n) => ({ 2: "boom", 3: "euphoria", 4: "bubble deflating", 5: "panic selling" })[n] || ""],
+  [/\bStage\s*(\d)(?:\s*(?:CONFIRMED|unconf\w*\.?))?/gi, (m, n) => ({ 2: "boom", 3: "euphoria", 4: "bubble deflating", 5: "panic selling" })[n] || ""],
   [/\breduce size\b/gi, "we keep positions smaller than usual"], [/\bhalf size\b/gi, "we trade at half the usual size"],
   [/\blate cycle\b/gi, "the credit cycle is late"],
   [/(smaller than usual|usual size);\s*/g, "$1: "], [/\blate,\s+lots of\b/g, "late, with lots of"],
@@ -2363,97 +2364,95 @@ async function showMacro(day) {
   } catch (e) { body.innerHTML = `<p class="down">Could not load the macro report: ${esc(e.message)}</p>`; }
 }
 
-// ── market regime: what the pipeline read on its last run (macro_regime.json, sector_rotation.json,
-//    gold_regime.json, bubble_watch.json, sentiment_data.json, earnings_calendar.json) ──
+// ── market regime: the pipeline's last readings (macro_regime.json, sector_rotation.json, gold_regime.json,
+//    bubble_watch.json, sentiment_data.json) ──
 let REG = null, REG_VIEW = "us_sectors";
-const ago = iso => { const d = daysSince(iso); return d == null ? "–" : d < 1 ? `${Math.max(1, Math.round(d * 24))}h ago` : `${d.toFixed(1)} days ago`; };
 const maTxt = v => v == null ? "–" : v ? "above" : "below";
 const badge = (txt, c) => `<span class="badge ${c}">${esc(txt)}</span>`;
 const pctCell = v => `<td class="num ${cls(v)}">${pct(v)}</td>`;
-const ROT_TABS = [["us_sectors", "US sectors"], ["us_industries", "US industries"], ["eu_sectors", "EU sectors"]];
+const ROT_TABS = [["us_sectors", "US sectors"], ["us_industries", "US industries"], ["eu_sectors", "European sectors"]];
+const ROT_HEAD = `<th>1 day</th><th>5 days</th><th>1 month</th><th>3 months</th><th>50-day avg.</th><th>200-day avg.</th>`;
+const rotCells = x => `${pctCell(x.ret_1d)}${pctCell(x.ret_5d)}${pctCell(x.ret_1m)}${pctCell(x.ret_3m)}<td>${maTxt(x.above_ma50)}</td><td>${maTxt(x.above_ma200)}</td>`;
 
 function rotTable(group) {
   const rows = Object.entries(group || {}).map(([etf, x]) => ({ etf, ...x })).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   if (!rows.length) return `<p class="muted">No data.</p>`;
-  return `<div class="tw"><table><tr><th>Rank</th><th class="l">ETF</th><th class="l">Name</th><th>1D</th><th>5D</th><th>1M</th><th>3M</th><th>MA50</th><th>MA200</th></tr>` +
-    rows.map(x => `<tr><td class="num">${x.rank ?? "–"}</td><td class="l"><b>${esc(x.etf)}</b></td><td class="l">${esc(x.name)}</td>${pctCell(x.ret_1d)}${pctCell(x.ret_5d)}${pctCell(x.ret_1m)}${pctCell(x.ret_3m)}<td>${maTxt(x.above_ma50)}</td><td>${maTxt(x.above_ma200)}</td></tr>`).join("") +
-    "</table></div>";
+  return `<div class="tw"><table><tr><th class="l">Sector</th>${ROT_HEAD}</tr>` +
+    rows.map(x => `<tr><td class="l"><b>${esc(x.name)}</b> <span class="muted">${esc(x.etf)}</span></td>${rotCells(x)}</tr>`).join("") + "</table></div>";
 }
 
+// Market regime in plain words (2026-12-20): the readings, not how the model uses them. Scores, penalties, file names
+// and scan candidates stay on our computers (server side: public_regime in macro_public.py).
+// Phase names are the ones on the Macro tab's economic clock.
+const REG_PHASE = {
+  REFLATION: ["Overheat", "The economy is growing and inflation is picking up"], GOLDILOCKS: ["Recovery", "The economy is growing and inflation is under control"],
+  STAGFLATION: ["Stagflation", "Growth is slowing while prices keep rising fast"], DEFLATION: ["Reflation", "Growth and inflation are both slowing"],
+  MIXED: ["Mixed", "Growth and inflation point in no clear direction"] };
+const REG_MOOD = { "Risk-On": "Optimistic", "Mild Risk-On": "Confident", "Neutral": "Neutral", "Mild Risk-Off": "Cautious", "Risk-Off": "Fearful" };
+const REG_VIX = { complacency: "Very calm", calm: "Calm", elevated: "Tense", fear: "Fearful", extreme_fear: "Very fearful" };
+const REG_WORKS = { CONFIRMED: ["Yes", "b-buy"], MIXED: ["Partly", "b-wait"], CONTRADICTED: ["Not right now", "b-down"] };
+const REG_GOLD = { HEADWIND: ["Headwind", "b-down", "A stronger dollar or higher real interest rates usually weigh on gold, and that is what we see now."],
+  TAILWIND: ["Tailwind", "b-buy", "Interest rates are easing, which usually helps gold."], NEUTRAL: ["Neutral", "b-pass", "Nothing is pulling gold strongly either way."] };
+const REG_SAYS = [   // the pipeline's fixed sentences on safe havens and credit, said simply
+  [/^Both bonds and gold rising/, "Bonds and gold are both rising: investors are looking for safety"],
+  [/^Both bonds and gold falling/, "Bonds and gold are both falling: money is moving into shares"],
+  [/^Gold rising without bonds/, "Gold is rising but bonds are not: investors worry about inflation or politics"],
+  [/^Bonds rising without gold/, "Bonds are rising but gold is not: investors expect a weaker economy and lower rates"],
+  [/^Safe haven demand neutral/, "No rush into gold, bonds or the dollar"],
+  [/^Dollar strengthening/, "The dollar is rising: investors are looking for safety there"],
+  [/^High yield outperforming/, "Riskier company bonds are beating safer ones: lenders are relaxed"],
+  [/^High yield underperforming/, "Riskier company bonds are lagging safer ones: lenders are getting nervous"],
+  [/^High yield \/ investment grade/, "Riskier and safer company bonds are moving together: no sign of stress"]];
+const regSays = s => esc(REG_SAYS.find(([re]) => re.test(s || ""))?.[1] || "No clear signal");
+const regMove = (x, unit) => x == null || isNaN(x) ? "–" : Math.abs(x) < 0.05 ? "unchanged" : `${x > 0 ? "up" : "down"} ${Math.abs(x).toFixed(1)}${unit}`;
+
 function renderRegime(j) {
-  const r = j.regime || {}, s = j.sentiment || {}, g = j.gold || {}, rot = j.rotation || {}, a = j.analyst;
-  const bw = Object.entries((j.bubble_watch || {}).entries || {}), er = j.earnings || {};
-  const last = r.generated_at || rot.generated_at;
-  const minsky = r.minsky_score, gTone = { TAILWIND: "up", HEADWIND: "down" }[g.regime] || "";
-  const kpi = (l, v, sub, c = "") => `<div class="kpi"><div class="l">${l}</div><div class="v ${c}">${v}</div><div class="s">${sub || ""}</div></div>`;
-  let h = `<h2 class="pf-h">Market regime · pipeline</h2>
-    <p class="sub">What the pipeline read on its last run: the files the ranker and /scan use. The analyst's own read is in the Macro tab. Last run ${esc(last ? last.slice(0, 16).replace("T", " ") : "–")} UTC (${ago(last)}).</p>`;
-  if (daysSince(last) > 1.5) h += `<div class="stale">⚠ These files are ${ago(last)}: run the pipeline before trading on them.</div>`;
+  const r = j.regime || {}, s = j.sentiment || {}, g = j.gold || {}, rot = j.rotation || {}, fg = s.cnn_fear_greed || {}, vix = s.vix || {};
+  const last = r.generated_at || rot.generated_at, when = last ? new Date(last) : null;
+  const [phase, means] = REG_PHASE[r.regime] || ["Unclear", "The readings contradict each other"];
+  const kpi = (l, v, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub || ""}</div></div>`;
+  const month = r.cpi_month ? new Date(r.cpi_month + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", month: "long", year: "numeric" }) : "";
+  let h = `<h2 class="pf-h">Market regime</h2>
+    <p class="sub">Where markets stand, read from prices, interest rates and official inflation data.${when && !isNaN(when) ? ` Updated ${when.toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })}.` : ""}
+      The Macro tab has our analysts' reading, which also weighs news and central banks, so the two can differ.</p>`;
+  if (daysSince(last) > 3.5) h += `<div class="stale">These readings are ${Math.round(daysSince(last))} days old.</div>`;   // 3.5: a weekend is normal
   h += `<div class="kpis">` +
-    kpi("Regime", esc(r.regime || "–"), `confidence ${esc(r.confidence || "–")} · growth ${esc(r.growth || "–")} · inflation ${esc(r.inflation || "–")}`) +
-    kpi("Inflation level", esc(r.inflation_level || "–"), r.cpi_yoy != null ? `CPI ${fmt(r.cpi_yoy, 1)}% y/y (${esc(String(r.cpi_month || "").slice(0, 7))})` : "") +
-    kpi("Minsky fragility", minsky != null ? `${minsky}/5` : "–", minsky >= 4 ? "≥4: −10 on every composite" : "below 4: no penalty", minsky >= 4 ? "down" : "") +
-    kpi("Sentiment", s.composite_score != null ? fmt(s.composite_score, 0) : "–", `${esc(s.composite_label || "")}${s.cnn_fear_greed ? ` · Fear &amp; Greed ${fmt(s.cnn_fear_greed.score, 0)}` : ""}`) +
-    kpi("Gold miners", esc(g.regime || "–"), g.adjustment != null ? `${sgn(g.adjustment, 0)} on gold/silver miners` : "", gTone) +
-    kpi("VIX", s.vix ? fmt(s.vix.spot, 1) : "–", s.vix ? `${esc(s.vix.label || "")} · ${esc(s.vix.term_structure || "")} · ${fmt(s.vix.percentile_1y, 0)}th pct 1y` : "") +
+    kpi("Regime", esc(phase), esc(means)) +
+    kpi("Inflation", { HIGH: "High", NORMAL: "Normal" }[r.inflation_level] || "–",
+      r.cpi_yoy != null ? `US prices ${regMove(r.cpi_yoy, "%")} in a year${month ? ` (${esc(month)})` : ""}` : "") +
+    kpi("Investor mood", esc(REG_MOOD[s.composite_label] || "–"), fg.score != null ? `Fear &amp; Greed index ${fmt(fg.score, 0)} out of 100${fg.prev_1_week != null ? `, ${fmt(fg.prev_1_week, 0)} a week ago` : ""}` : "") +
+    kpi("Market nerves (VIX)", esc(REG_VIX[vix.label] || "–"), vix.spot != null ? `VIX at ${fmt(vix.spot, 1)}${vix.percentile_1y != null ? `, higher than on ${fmt(vix.percentile_1y, 0)}% of days in the past year` : ""}` : "") +
     `</div>`;
 
-  if (a) h += `<h3>Pipeline vs analyst (Macro tab, ${esc(a.date)})</h3>
-    <div class="tw"><table class="vs"><tr><th></th><th>Pipeline (data files)</th><th>Analyst (macro report)</th></tr>
-      <tr><td><b>Regime</b></td><td>${esc(r.regime || "–")} (growth ${esc(r.growth || "–")}, inflation ${esc(r.inflation || "–")})</td><td>${esc(a.Regime || "–")}</td></tr>
-      <tr><td><b>Fragility</b></td><td>Minsky ${minsky ?? "–"}/5${(r.minsky_checks || []).length ? ": " + esc(r.minsky_checks.join("; ")) : ""}</td><td>${esc(a.Fragility || "–")}</td></tr>
-      <tr><td><b>Direction</b></td><td>sentiment ${esc(s.composite_label || "–")}</td><td>${esc(a["Directional Bias"] || "–")} · ${esc(a["Risk Posture"] || "–")}</td></tr>
-    </table></div>
-    <p class="sub" style="font-size:12px">They can disagree: the pipeline scores 3-month market moves and a few FRED series; the analyst also reads data releases, central banks and news. Only the pipeline's numbers reach the ranker.</p>`;
-
-  const fav = r.sector_cross_check || [];
-  h += `<h3>Favoured sectors for ${esc(r.regime || "this regime")}</h3>` + (fav.length ? `<div class="tw"><table><tr><th class="l">Sector</th><th class="l">ETF</th><th class="l">Check vs price</th><th>Rank</th><th>1M</th><th>MA50</th></tr>` +
+  const fav = (r.sector_cross_check || []).filter(x => REG_PHASE[r.regime]);
+  if (fav.length) h += `<h3>What usually holds up in this regime</h3><div class="tw"><table class="reg-fav"><tr><th class="l">Group</th><th class="l">Is it working now?</th><th>Last month</th></tr>` +
     fav.map(x => {
-      // the pipeline checks a basket (Defensives = XLP/XLU/XLV) by majority and gives it no rank: show the members' ranks.
-      // Cash and short duration have no sector ETF, so it never checks them (NOT_CHECKABLE): say so instead of dashes (2026-12-15)
-      const st = badge(String(x.status || "–").replace(/_/g, " "), { CONFIRMED: "b-buy", CONTRADICTED: "b-down" }[x.status] || "b-pass");
-      if (x.status === "NOT_CHECKABLE") return `<tr><td class="l">${esc(x.sector)}</td><td class="l muted">no ETF</td><td class="l">${st}</td><td class="l muted" colspan="3">A positioning call, not a sector: there is no sector price to check it against</td></tr>`;
-      const members = String(x.ticker || "").split("/").filter(Boolean);
-      const ranks = x.rank != null ? String(x.rank) : members.length > 1 ? members.map(t => rot.us_sectors?.[t]?.rank ?? "–").join(" · ") : "–";
-      const rTitle = members.length > 1 && x.rank == null ? ` title="${esc(members.map(t => `${t} #${rot.us_sectors?.[t]?.rank ?? "–"}`).join(", "))} of ${Object.keys(rot.us_sectors || {}).length} US sectors"` : "";
-      return `<tr><td class="l">${esc(x.sector)}</td><td class="l"><b>${esc(x.ticker || "–")}</b></td><td class="l">${st}</td><td class="num"${rTitle}>${ranks}</td>${pctCell(x.ret_1m)}<td>${maTxt(x.above_ma50)}</td></tr>`;
-    }).join("") + "</table></div>"
-    : `<p class="muted">${esc((r.favored_sectors || []).join(", ") || "none")}</p>`);
-  const extra = [r.dalio_cycle && `Cycle: ${esc(r.dalio_cycle)}`, r.regime_override && `Override: ${esc(r.regime_override)}`, r.gold_override && `Gold guard: ${esc(r.gold_override)}`].filter(Boolean);
-  if (extra.length) h += `<p class="sub" style="font-size:12px">${extra.join(" · ")}</p>`;
+      const name = FAV_PLAIN[String(x.sector).toLowerCase()] || String(x.sector), w = REG_WORKS[x.status];
+      return `<tr><td class="l"><b>${esc(name.charAt(0).toUpperCase() + name.slice(1))}</b>${/^Defensive/.test(x.sector) ? ` <span class="muted">staples, utilities, healthcare</span>` : ""}</td>
+        <td class="l">${w ? badge(w[0], w[1]) : `<span class="muted">No sector price to check</span>`}</td>${x.ret_1m != null ? pctCell(x.ret_1m) : `<td class="num muted">–</td>`}</tr>`;
+    }).join("") + `</table></div>`;
 
   const bm = Object.entries(rot.benchmarks || {});
-  h += `<h3>Sector rotation</h3>` + (bm.length ? `<div class="tw"><table><tr><th class="l">Benchmark</th><th>1D</th><th>5D</th><th>1M</th><th>3M</th><th>MA50</th><th>MA200</th></tr>` +
-    bm.map(([k, x]) => `<tr><td class="l"><b>${esc(x.name || k)}</b> <span class="muted">${esc(k)}</span></td>${pctCell(x.ret_1d)}${pctCell(x.ret_5d)}${pctCell(x.ret_1m)}${pctCell(x.ret_3m)}<td>${maTxt(x.above_ma50)}</td><td>${maTxt(x.above_ma200)}</td></tr>`).join("") + "</table></div>" : "") +
-    `<div class="rot-bar"><div class="seg">${ROT_TABS.map(([k, l]) => `<button data-rot="${k}" class="${k === REG_VIEW ? "on" : ""}">${l}</button>`).join("")}</div><span class="muted" style="font-size:12px">ranked by the pipeline (sector_rotation.json)</span></div>
+  h += `<h3>The main indexes</h3>` + (bm.length ? `<div class="tw"><table><tr><th class="l">Index</th>${ROT_HEAD}</tr>` +
+    bm.map(([k, x]) => `<tr><td class="l"><b>${esc(x.name || k)}</b></td>${rotCells(x)}</tr>`).join("") + "</table></div>" : `<p class="muted">No data.</p>`) +
+    `<h3>Where the money is moving</h3><p class="sub reg-sub">Strongest over the last 5 days first. Above or below: the price against its own average of the last 50 or 200 trading days.</p>
+    <div class="rot-bar"><div class="seg">${ROT_TABS.map(([k, l]) => `<button data-rot="${k}" class="${k === REG_VIEW ? "on" : ""}">${l}</button>`).join("")}</div></div>
     <div id="reg-rot">${rotTable(rot[REG_VIEW])}</div>`;
 
-  h += `<h3>Bubble watch</h3>` + (bw.length ? `<div class="tw"><table><tr><th class="l">ETF</th><th class="l">Theme</th><th>Stage</th><th class="l">Confirmed</th><th>Checklist</th><th class="l">Note</th></tr>` +
-    bw.map(([k, x]) => `<tr><td class="l"><b>${esc(k)}</b></td><td class="l">${esc(x.theme || "")}</td><td class="num">${x.stage ?? "–"}</td><td class="l">${x.confirmed ? badge("confirmed", "b-down") : badge("not yet", "b-wait")}</td><td class="num">${x.checklist_score ?? "–"}/7</td><td class="note">${esc(x.note || "")}</td></tr>`).join("") +
-    `</table></div><p class="sub" style="font-size:12px">Written by /macro (updated ${ago((j.bubble_watch || {}).generated_at)}). Stage 2–3 names can be rescued by rescue_bw.py; Stage 4 never.</p>` : `<p class="muted">No bubble flagged.</p>`);
+  const bw = j.bubble_watch || {};
+  if (Object.keys(bw.entries || {}).length) h += `<h3>Bubble watch</h3>${bubbleCard("", "", { rotation: rot, bubble: bw })}`;
 
-  const gi = g.inputs || {};
-  h += `<h3>Gold-miner regime ${g.regime ? badge(g.regime, { TAILWIND: "b-buy", HEADWIND: "b-down" }[g.regime] || "b-pass") : ""}</h3>
-    <div class="kv">
-      <div class="k">Why</div><div>${esc((g.notes || []).join("; ") || "–")}</div>
-      <div class="k">10Y real yield</div><div>${fmt(gi.real_yield_10y, 2)}% (${sgn(gi.real_yield_chg_3m_bp, 0)}bp over 3M)</div>
-      <div class="k">Dollar (DXY)</div><div>${pct(gi.dxy_ret_3m_pct)} over 3M, ${maTxt(gi.dxy_above_ma50)} its MA50</div>
-      <div class="k">Gold (GLD)</div><div>${maTxt(gi.gld_above_ma200)} its MA200; miners vs gold ${maTxt(gi.gdx_gld_ratio_above_ma50)} MA50</div>
-    </div>`;
+  const gi = g.inputs || {}, gr = REG_GOLD[g.regime];
+  if (gr) h += `<h3>Gold ${badge(gr[0], gr[1])}</h3><p class="sub reg-sub">${esc(gr[2])}</p><div class="kv">
+      <div class="k">US dollar</div><div>${regMove(gi.dxy_ret_3m_pct, "%")} in 3 months</div>
+      <div class="k">Real interest rate</div><div>${fmt(gi.real_yield_10y, 2)}% on 10-year US bonds after inflation${gi.real_yield_chg_3m_bp != null ? `, ${gi.real_yield_chg_3m_bp >= 0 ? "up" : "down"} ${Math.abs(gi.real_yield_chg_3m_bp / 100).toFixed(2)} points in 3 months` : ""}</div>
+      <div class="k">Gold price</div><div>${maTxt(gi.gld_above_ma200)} its 200-day average</div></div>`;
 
-  const pc = s.put_call || {}, fg = s.cnn_fear_greed || {}, sh = s.safe_haven || {}, cr = s.credit || {};
-  h += `<h3>Sentiment details</h3><div class="kv">
-      <div class="k">Composite (US / EU)</div><div>${fmt(s.composite_score, 0)} ${esc(s.composite_label || "")} (${sgn(s.composite_delta, 1)} vs last run) · EU ${fmt(s.eu_composite_score, 0)} ${esc(s.eu_composite_label || "")}</div>
-      <div class="k">Fear &amp; Greed</div><div>${fmt(fg.score, 0)} ${esc(fg.rating || "")} (a week ago ${fmt(fg.prev_1_week, 0)})</div>
-      <div class="k">Put/call</div><div>${fmt(pc.ratio, 2)} · ${esc(pc.label || "")}</div>
-      <div class="k">Safe havens</div><div>${esc(sh.interpretation || "–")}</div>
-      <div class="k">Credit</div><div>${esc(cr.interpretation || "–")}</div>
-    </div>`;
-
-  const et = (er.tickers || []).slice().sort((x, y) => (x.days_away ?? 99) - (y.days_away ?? 99));
-  h += `<h3>Earnings in the next ${er.lookahead_days ?? 7} days</h3>` + (et.length ? `<div class="tw"><table><tr><th class="l">Ticker</th><th class="l">Date</th><th>Days</th><th>EPS est.</th><th class="l">Conviction</th></tr>` +
-    et.map(x => `<tr><td class="l"><b>${esc(x.ticker)}</b></td><td class="l">${esc(x.earnings_date)}</td><td class="num">${x.days_away ?? "–"}</td><td class="num">${fmt(x.eps_estimate, 2)}</td><td class="l">${esc(x.conviction || "")}</td></tr>`).join("") +
-    `</table></div><p class="sub" style="font-size:12px">From the scan of ${esc(er.scan_date || "–")}: days are counted from that date.</p>` : `<p class="muted">None.</p>`);
+  const pc = (s.put_call || {}).ratio;
+  h += `<h3>Behind the mood</h3><div class="kv">
+      <div class="k">Options</div><div>${pc == null ? "–" : pc > 0.9 ? "Investors are buying more protection than usual" : pc < 0.7 ? "More bets on rising prices than usual" : "Balanced between protection and bets on rising prices"}</div>
+      <div class="k">Safe havens</div><div>${regSays((s.safe_haven || {}).interpretation)}</div>
+      <div class="k">Company bonds</div><div>${regSays((s.credit || {}).interpretation)}</div></div>`;
   return h;
 }
 
@@ -2734,7 +2733,7 @@ $("#mp-clear").onclick = e => {               // two clicks, no browser dialog
 // ── tabs: #readme (default: the landing page, 2026-12-12), #trades, #report=<pdf path>, #macro or #macro=<date>, #regime ──
 const go = hash => { location.hash = hash; };
 const tabOf = h => h === "reports" || h.startsWith("report=") ? "reports" : h === "macro" || h.startsWith("macro=") ? "macro"
-  : h === "regime" ? "regime" : h === "myptf" ? "myptf" : h === "" || h === "readme" ? "readme" : "portfolio";
+  : h === "regime" ? "regime" : h === "myptf" ? (STATIC ? "readme" : "myptf") : h === "" || h === "readme" ? "readme" : "portfolio";
 function paintTab(tab) {
   document.querySelectorAll("main > section").forEach(x => x.classList.toggle("on", x.id === tab));
   document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.s === tab));
@@ -2748,6 +2747,8 @@ function route() {
   if (tab === "regime") { showRegime(); scrollTo(0, 0); }
   if (tab === "myptf") { showMyPtf(); scrollTo(0, 0); }
 }
+// My portfolio looks tickers up on the live server, which the website does not have: no tab there (2026-12-20)
+if (STATIC) document.querySelectorAll('#nav button[data-s="myptf"], .rm-beat').forEach(x => x.remove());
 document.querySelectorAll("#nav button").forEach(x => x.onclick = () => go(x.dataset.s === "portfolio" ? "trades" : x.dataset.s));
 $("#rep-pick").onchange = e => go("report=" + encodeURIComponent(e.target.value));
 $("#mac-pick").onchange = e => go("macro=" + e.target.value);
