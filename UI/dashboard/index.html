@@ -268,6 +268,20 @@ header .status { color: var(--head-muted); }
 .seg .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .perf-sum { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
 .perf-sum b { color: var(--ink); } .perf-sum b.up { color: var(--up); } .perf-sum b.down { color: var(--down); }
+/* "Our portfolio" on its own (2026-12-25): benchmark switch pinned right, four boxes, chart type drop-down under the chart */
+.perf-bar .bench-seg { margin-left: auto; }
+.pfk { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 12px; }
+.pfk > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+.pfk b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.pfk b.up { color: var(--up); } .pfk b.down { color: var(--down); }
+.pfk span { font-size: 12px; color: var(--muted); }
+@media (max-width: 720px) { .pfk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.chart-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 2px 4px 0 0; font-size: 12px; color: var(--muted); }
+.chart-foot select { font: inherit; font-size: 12px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 26px 4px 10px; cursor: pointer;
+  appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
+.chart-foot select:hover { border-color: var(--muted); }
+.chart-foot[hidden] { display: none; }
 /* ── Macro report -> PDF (the browser's print to PDF, 2026-12-12): only the report on paper ── */
 .print-only { display: none; }
 @media print {
@@ -801,13 +815,23 @@ abbr.gl { text-decoration: underline dotted; text-underline-offset: 2px; cursor:
     <div class="card chartcard perf">
       <div class="perf-bar">
         <div class="ckey" id="perf-key"></div>
-        <div class="seg" role="group" aria-label="Benchmark">
+        <div class="seg bench-seg" role="group" aria-label="Benchmark">
           <button type="button" class="btn" data-bench="spx">S&amp;P 500</button>
           <button type="button" class="btn" data-bench="msci">MSCI World</button>
+          <button type="button" class="btn" data-bench="pf">Our portfolio</button>
         </div>
       </div>
       <p class="perf-sum" id="perf-sum"></p>
+      <div id="pf-kpis"></div>
       <div id="pf-chart-all"><p class="muted">Loading price history…</p></div><div class="ctip"></div>
+      <div class="chart-foot" id="ctype" hidden>
+        <label for="ctype-sel">Chart</label>
+        <select id="ctype-sel">
+          <option value="line">Line</option>
+          <option value="steps">Steps</option>
+          <option value="candles">Candles</option>
+        </select>
+      </div>
       <p class="note" id="perf-note"></p>
     </div>
     <h2 class="pf-h">Around the world<span class="exp" id="globe-sub"></span></h2>
@@ -1305,23 +1329,34 @@ async function loadPerf(force = false) {
 // ── Performance chart (Trades tab, 2026-12-12): the "all" line of /api/perf (every trade, equal
 //    weight) against the benchmark picked with the switch: S&P 500 (spx) or MSCI World (msci).
 //    The choice is remembered in this browser. ──
-const BENCH = { spx: "S&P 500", msci: "MSCI World" };
-let bench = "spx";
+const BENCH = { spx: "S&P 500", msci: "MSCI World", pf: "Our portfolio" };   // pf = our trades on their own (2026-12-25)
+const CTYPE = { line: "Line", steps: "Steps", candles: "Candles" };            // chart types of the pf view
+let bench = "spx", ctype = "line";
 try { const b = localStorage.getItem("bench"); if (BENCH[b]) bench = b; } catch (e) { /* storage off: default */ }
+try { const c = localStorage.getItem("ptf_chart"); if (CTYPE[c]) ctype = c; } catch (e) { /* storage off: default */ }
 function paintBench() {
   document.querySelectorAll(".seg [data-bench]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.bench === bench)));
+  $("#ctype").hidden = bench !== "pf";   // the chart type drop-down only belongs to the portfolio on its own
+  $("#ctype-sel").value = ctype;
 }
 document.querySelectorAll(".seg [data-bench]").forEach(x => x.onclick = () => {
   bench = x.dataset.bench;
   try { localStorage.setItem("bench", bench); } catch (e) { /* not remembered, still switched */ }
   paintBench(); renderPerf();
 });
+$("#ctype-sel").onchange = e => {
+  ctype = CTYPE[e.target.value] ? e.target.value : "line";
+  try { localStorage.setItem("ptf_chart", ctype); } catch (e) { /* not remembered, still switched */ }
+  paintBench(); renderPerf();
+};
 paintBench();
 const longDay = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function renderPerfAll() {
   const el = $("#pf-chart-all");
   if (!el) return;
+  if (bench === "pf") return renderPortfolioOnly(el);
+  $("#pf-kpis").innerHTML = "";
   const name = BENCH[bench];
   $("#perf-key").innerHTML = `<span><i style="background:var(--s-trade)"></i>Our trades (equal weight)</span><span><i style="background:var(--s-spx)"></i>${esc(name)}</span>`;
   $("#perf-note").textContent = "Each day the line moves by the average return of every trade held that day, open and closed; " +
@@ -1339,6 +1374,119 @@ function renderPerfAll() {
     `<b class="${cls(gap)}">${fmt(Math.abs(gap), 2)} pts</b> ${gap >= 0 ? "ahead of" : "behind"} the ${esc(name)} (to ${longDay(end.date)})`;
   totalChart(el, sr.map(p => ({ date: p.date, a: p.pf, b: p[bench],
     note: p.n ? `${p.n} trade${p.n === 1 ? "" : "s"} held: ${p.tickers.join(", ")}` : "none held (cash)" })), "Our trades", name, 1040, 300);
+}
+// ── "Our portfolio" (Trades tab, 2026-12-25): our trades on their own, in euros. Each trade is
+//    worth €1,000 at entry and at most 10 are open at once, so the % is the € result over €10,000
+//    (cash waiting to be used counts). Line = every day's value; Steps = only what is booked on
+//    closed trades; Candles = one per week from the daily values. From /api/perf "portfolio". ──
+const euro = (n, d = 0) => n == null || isNaN(n) ? "–" : (n >= 0 ? "+" : "−") + "€" + fmt(Math.abs(n), d);
+const CTYPE_NOTE = {
+  line: "Line: the portfolio's value each trading day, closed trades booked at their exit price plus open trades at that day's close.",
+  steps: "Steps: only the gains already booked. The line moves when a trade is closed; open trades are left out until they close.",
+  candles: "Candles: one per week. The body runs from the week's first to its last day; the thin line shows its best and worst day. Green = the week ended higher, red = lower."
+};
+function renderPortfolioOnly(el) {
+  const P = PERF.portfolio, s = P?.series || [];
+  $("#perf-key").innerHTML = P ? `<span><i style="background:var(--s-trade)"></i>Our portfolio: gain or loss in € (left) and as % of €${fmt(P.capital, 0)} (right)</span>` : "";
+  if (PERF.error) { el.innerHTML = `<p class="muted">Price history unavailable: ${esc(PERF.error)}</p>`; $("#perf-sum").textContent = ""; $("#pf-kpis").innerHTML = ""; return; }
+  if (!s.length) { el.innerHTML = `<p class="muted">No trades yet.</p>`; $("#perf-sum").textContent = ""; $("#pf-kpis").innerHTML = ""; $("#perf-note").textContent = ""; return; }
+  const end = s[s.length - 1], cap = P.capital, slots = Math.round(cap / P.slot);
+  $("#perf-since").textContent = `Since ${longDay(P.start)}`;
+  $("#perf-sum").innerHTML = `Our portfolio <b class="${cls(end.eur)}">${euro(end.eur)}</b> · <b class="${cls(end.eur)}">${pct(end.pct)}</b> of €${fmt(cap, 0)} since ${longDay(P.start)} (to ${longDay(end.date)})`;
+  $("#pf-kpis").innerHTML = `<div class="pfk">
+    <div><span>Value of €${fmt(cap, 0)}</span><b>€${fmt(cap + end.eur, 0)}</b><span>${pct(end.pct)}</span></div>
+    <div><span>Booked on closed trades</span><b class="${cls(end.real)}">${euro(end.real)}</b><span>${P.closed_n} trade${P.closed_n === 1 ? "" : "s"}</span></div>
+    <div><span>Open positions, at last price</span><b class="${cls(end.open)}">${euro(end.open)}</b><span>${P.open_n} trade${P.open_n === 1 ? "" : "s"}</span></div>
+    <div><span>Invested now</span><b>€${fmt(end.n * P.slot, 0)}</b><span>of €${fmt(cap, 0)} · peak €${fmt(P.peak_n * P.slot, 0)}</span></div></div>`;
+  $("#perf-note").textContent = `${CTYPE_NOTE[ctype]} Each trade gets €${fmt(P.slot, 0)}, and at most ${slots} are open at once, so the portfolio is €${fmt(cap, 0)}. ` +
+    `The % is the € gain or loss divided by €${fmt(cap, 0)}, so cash waiting to be used counts too. Each stock's return is in its own currency (no currency conversion).` +
+    (P.peak_n > slots ? ` On some days more than ${slots} trades were open, so more than €${fmt(cap, 0)} was invested; the % still uses €${fmt(cap, 0)}.` : "");
+  ptfChart(el, s, P, ctype);
+}
+function ptfWeeks(pts) {   // weekly candles from the daily values (week = Monday to Sunday)
+  const out = [];
+  for (const p of pts) {
+    const dt = new Date(p.date + "T00:00:00Z"), mon = new Date(dt - ((dt.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+    const w = out[out.length - 1];
+    if (!w || w.week !== mon) out.push({ week: mon, from: p.date, to: p.date, o: p.eur, h: p.eur, l: p.eur, c: p.eur });
+    else { w.to = p.date; w.h = Math.max(w.h, p.eur); w.l = Math.min(w.l, p.eur); w.c = p.eur; }
+  }
+  return out;
+}
+function ptfChart(el, pts, P, mode, W = 1040, H = 300) {
+  const cap = P.capital, pad = { l: 64, r: 70, t: 14, b: 26 };
+  const t = d => new Date(d + "T00:00:00Z").getTime();
+  const t0 = t(pts[0].date), t1 = Math.max(t(pts[pts.length - 1].date), t0 + 864e5);
+  const wk = ptfWeeks(pts), val = p => mode === "steps" ? p.real : p.eur;
+  const vals = (mode === "candles" ? wk.flatMap(w => [w.h, w.l]) : pts.map(val)).concat(0);
+  const span = Math.max(Math.max(...vals) - Math.min(...vals), 100);
+  const step = [50, 100, 200, 250, 500, 1000, 2000].find(s => span / s <= 5) || 5000;
+  const lo = Math.floor(Math.min(...vals) / step) * step, hi = Math.ceil(Math.max(...vals) / step) * step || step;
+  const X = d => pad.l + (t(d) - t0) / (t1 - t0) * (W - pad.l - pad.r);
+  const Y = v => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
+  let g = "";
+  for (let v = lo; v <= hi + 1e-9; v += step)
+    g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "var(--muted)" : "var(--line)"}" stroke-width="1"/>` +
+         `<text x="${pad.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v === 0 ? "€0" : euro(v)}</text>` +
+         `<text x="${W - pad.r + 6}" y="${Y(v) + 4}">${v === 0 ? "0%" : pct(v / cap * 100, 1)}</text>`;
+  const nx = Math.min(6, pts.length), seen = new Set();
+  for (let k = 0; k < nx; k++) {
+    const p = pts[Math.round(k * (pts.length - 1) / Math.max(nx - 1, 1))];
+    if (seen.has(p.date)) continue; seen.add(p.date);
+    g += `<text x="${X(p.date)}" y="${H - 8}" text-anchor="middle">${day(p.date)}</text>`;
+  }
+  const end = pts[pts.length - 1];
+  if (mode === "candles") {
+    const bw = Math.max(6, (W - pad.l - pad.r) / (wk.length + 1) * 0.6);
+    for (const w of wk) {
+      const x = Math.min(Math.max((X(w.from) + X(w.to)) / 2, pad.l + bw / 2 + 2), W - pad.r - bw / 2 - 2);
+      const c = w.c === w.o ? "var(--muted)" : w.c > w.o ? "var(--up)" : "var(--down)";
+      const y1 = Y(Math.max(w.o, w.c)), y2 = Y(Math.min(w.o, w.c));
+      g += `<line x1="${x}" x2="${x}" y1="${Y(w.h)}" y2="${Y(w.l)}" stroke="${c}" stroke-width="1.5"/>` +
+           `<rect x="${x - bw / 2}" y="${y1}" width="${bw}" height="${Math.max(y2 - y1, 1.5)}" rx="1.5" fill="${c}" fill-opacity="${w.c === w.o ? 1 : .85}"/>`;
+    }
+  } else {
+    const d = mode === "steps"
+      ? pts.map((p, i) => i ? `H${X(p.date).toFixed(1)}V${Y(p.real).toFixed(1)}` : `M${X(p.date).toFixed(1)},${Y(p.real).toFixed(1)}`).join("")
+      : pts.map((p, i) => `${i ? "L" : "M"}${X(p.date).toFixed(1)},${Y(p.eur).toFixed(1)}`).join("");
+    g += `<path d="${d}" fill="none" stroke="var(--s-trade)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const v = val(end);
+    g += `<circle cx="${X(end.date)}" cy="${Y(v)}" r="4.5" fill="var(--s-trade)" stroke="var(--panel)" stroke-width="2"/>` +
+         `<text x="${X(end.date) - 8}" y="${Y(v) + (mode === "steps" || Y(v) > H - pad.b - 30 ? -12 : 20)}" text-anchor="end" style="fill:var(--ink);font-weight:600">${euro(v)} · ${pct(v / cap * 100)}${mode === "steps" ? " booked" : ""}</text>`;
+  }
+  g += `<g class="hover" style="display:none"><line y1="${pad.t}" y2="${H - pad.b}" stroke="var(--muted)" stroke-width="1"/><circle r="4" fill="var(--s-trade)" stroke="var(--panel)" stroke-width="2"/></g>` +
+       `<rect class="hitarea" x="${pad.l}" y="0" width="${W - pad.l - pad.r + 10}" height="${H}" fill="transparent"/>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Our portfolio's gain or loss in euros and as a share of €${fmt(cap, 0)}, ${CTYPE[mode].toLowerCase()} chart">${g}</svg>`;
+  const svg = el.firstChild, hv = svg.querySelector(".hover"), [hl, hc] = hv.children;
+  const tip = el.nextElementSibling, card = el.parentElement;
+  svg.querySelector(".hitarea").onmousemove = e => {
+    const sb = svg.getBoundingClientRect(), mx = (e.clientX - sb.left) * W / sb.width;
+    let html, x, y;
+    if (mode === "candles") {
+      const mid = w => (X(w.from) + X(w.to)) / 2;
+      const w = wk.reduce((b, q) => Math.abs(mid(q) - mx) < Math.abs(mid(b) - mx) ? q : b, wk[0]);
+      x = mid(w); y = Y(w.c);
+      html = `<b>Week of ${day(w.from)}</b><div>Start <span class="num">${euro(w.o)}</span> · end <span class="num">${euro(w.c)}</span></div>` +
+             `<div class="muted">best day ${euro(w.h)} · worst day ${euro(w.l)}</div><div class="muted">end: ${pct(w.c / cap * 100)} of €${fmt(cap, 0)}</div>`;
+    } else {
+      const p = pts.reduce((b, q) => Math.abs(X(q.date) - mx) < Math.abs(X(b.date) - mx) ? q : b, pts[0]), v = val(p);
+      x = X(p.date); y = Y(v);
+      const ev = [p.opened.length ? `bought ${p.opened.join(", ")}` : "", p.closed.length ? `closed ${p.closed.join(", ")}` : ""].filter(Boolean).join(" · ");
+      html = `<b>${day(p.date)}</b><div><i style="background:var(--s-trade)"></i>Our portfolio <span class="num">${euro(v)} · ${pct(v / cap * 100)}</span></div>` +
+        (mode === "steps" ? `<div class="muted">booked on ${p.closed_n} closed trade${p.closed_n === 1 ? "" : "s"}</div>`
+                          : `<div class="muted">booked ${euro(p.real)} · open positions ${euro(p.open)}</div>`) +
+        `<div class="muted">${p.n} open · €${fmt(p.n * P.slot, 0)} invested</div>` + (ev ? `<div class="muted" style="white-space:normal;max-width:240px">${esc(ev)}</div>` : "");
+    }
+    hv.style.display = ""; hl.setAttribute("x1", x); hl.setAttribute("x2", x);
+    hc.setAttribute("cx", x); hc.setAttribute("cy", y); hc.style.display = mode === "candles" ? "none" : "";
+    tip.innerHTML = html;
+    const cb = card.getBoundingClientRect();
+    tip.style.display = "block";
+    let tx = e.clientX - cb.left + 14;
+    if (tx + tip.offsetWidth > cb.width - 8) tx = e.clientX - cb.left - tip.offsetWidth - 14;
+    tip.style.left = tx + "px"; tip.style.top = (e.clientY - cb.top + 14) + "px";
+  };
+  svg.querySelector(".hitarea").onmouseleave = () => { hv.style.display = "none"; tip.style.display = "none"; };
 }
 function renderPerf() {
   if (!PERF) return;

@@ -216,6 +216,46 @@ PERF_CACHE = {"at": None, "data": None}
 YF_LOCK = threading.Lock()
 SPX = "^GSPC"  # the index portfolio_human compares with
 MSCI = "URTH"  # MSCI World, via the iShares MSCI World ETF (USD): 2nd benchmark of the Trades chart (2026-12-12)
+PTF_SLOT_EUR = 1000      # "Our portfolio" view (2026-12-25): each trade is worth EUR 1,000 at its entry...
+PTF_CAPITAL_EUR = 10000  # ...and at most 10 are open at once, so the portfolio is EUR 10,000
+
+
+def portfolio_eur(rows, trades, days, price_on, slot=PTF_SLOT_EUR, capital=PTF_CAPITAL_EUR):
+    """Daily result of the human portfolio on its own, in euros (Trades tab, "Our portfolio", 2026-12-25).
+    Every trade is worth `slot` euros at its entry price. On each day the result is the gain or loss
+    booked on the trades closed by then (at their exit price) plus the open trades at that day's
+    close; `pct` divides it by `capital`, so money waiting in cash counts. Each stock in its own
+    currency, like the other lines. `trades` is _portfolio_perf's dict (with _e0/_e1/_end/closed);
+    price_on(row, day) gives the trade's close on or before that day (None if none)."""
+    rows = [r for r in rows if trades[r["id"]]["_e0"]]
+    if not rows:
+        return {"slot": slot, "capital": capital, "start": None, "series": [], "peak_n": 0, "open_n": 0, "closed_n": 0}
+    s0 = min(r["entry_date"] for r in rows)
+    booked, series = set(), []
+    for d in [s0] + [x for x in days if x > s0]:
+        real = opn = 0.0
+        held, opened, closed = [], [], []
+        for r in rows:
+            t = trades[r["id"]]
+            if d < r["entry_date"]:
+                continue
+            if r["entry_date"] == d:
+                opened.append(r["ticker"])
+            if t["closed"] and d >= t["_end"]:
+                real += slot * (t["_e1"] / t["_e0"] - 1)
+                if r["id"] not in booked:
+                    booked.add(r["id"])
+                    closed.append(r["ticker"])
+                continue
+            v = price_on(r, d) or t["_e0"]
+            opn += slot * (v / t["_e0"] - 1)
+            held.append(r["ticker"])
+        series.append({"date": d, "eur": round(real + opn, 2), "pct": round((real + opn) / capital * 100, 3),
+                       "real": round(real, 2), "open": round(opn, 2), "n": len(held), "closed_n": len(booked),
+                       "opened": opened, "closed": closed})
+    last = series[-1]
+    return {"slot": slot, "capital": capital, "start": s0, "series": series,
+            "peak_n": max(p["n"] for p in series), "open_n": last["n"], "closed_n": last["closed_n"]}
 
 
 def portfolio_perf(force=False):
@@ -229,7 +269,8 @@ def portfolio_perf(force=False):
     from the group's first entry; the closed line stops at the last exit. The S&P line is the
     index bought and held over the same dates. Cached 10 minutes; force=True refetches.
     Added 2026-12-12: a third line, "all" (every trade, open and closed, same rule), drawn on the
-    Trades tab, and an "msci" value on every point (MSCI World, bought and held like the S&P)."""
+    Trades tab, and an "msci" value on every point (MSCI World, bought and held like the S&P).
+    Added 2026-12-25: "portfolio", the trades on their own in euros (see portfolio_eur)."""
     with YF_LOCK:  # a second caller waits, then gets the cached result
         if not force and PERF_CACHE["data"] and (datetime.now() - PERF_CACHE["at"]).total_seconds() < 600:
             return PERF_CACHE["data"]
@@ -328,10 +369,11 @@ def _portfolio_perf():
     closed_rows = [r for r in rows if trades[r["id"]]["closed"]]
     last_exit = max((trades[r["id"]]["_end"] for r in closed_rows), default=None)
     lines = {"open": line(open_rows), "closed": line(closed_rows, until=last_exit), "all": line(rows)}
+    portfolio = portfolio_eur(rows, trades, days, lambda r, d: eur(r["ticker"], r["ccy"], d))
     for t in trades.values():
         for k in ("_e0", "_e1", "_end"):
             t.pop(k)
-    data = {"trades": trades, "lines": lines, "fetched": now.isoformat(timespec="seconds")}
+    data = {"trades": trades, "lines": lines, "portfolio": portfolio, "fetched": now.isoformat(timespec="seconds")}
     PERF_CACHE.update(at=now, data=data)
     return data
 
