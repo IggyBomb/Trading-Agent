@@ -461,8 +461,38 @@ Output a structured verdict block at the end of every analysis:
 │  Sizing Note    : [any macro-driven sizing adjustment,      │
 │                   e.g. "reduce size — stagflation signal"   │
 │                   or "reduce size — late cycle, Minsky 5/7"]│
+├─────────────────────────────────────────────────────────────┤
+│  Headline       : [one plain sentence for the website]      │
+│  Stance Note    : [what we are doing, in plain words]       │
+│  Mood Note      : [how markets feel, in plain words]        │
+│  Economy Now    : [Recovery / Boom / Slowdown / Stagflation]│
+│  Economy Next   : [Recovery / Boom / Slowdown / Stagflation │
+│                   — or "Same"]                              │
+│  Economy Note   : [growth and prices, in plain words]       │
+│  Fragility Note : [how stretched the system is, plainly]    │
+│  Avoiding       : [sectors, plain names — or "None"]        │
+│  Watching       : [sectors close to the line — or "None"]   │
+│  Only If Worse  : [sectors we act on only if things worsen  │
+│                   — or "None"]                              │
+│  Holding Up     : [sectors holding up — or "None"]          │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+**Reader rows (the last block of the box).** The website's Macro tab shows them to customers as
+its headline, three dials, an economy map and a sector band. Write them for someone with no
+finance training:
+- No tickers, prices, index levels, moving averages, trigger levels, scores or position sizes.
+  Example: "The market looks fragile, so we are playing it safe."
+- Headline: one sentence of at most 60 characters. Each Note: one sentence of at most 70 characters.
+- Every label stays on one line of its own, followed by ":"; a long value continues on the next
+  line, indented like the other rows. Never add a line without a label and ":" to this block.
+- Economy Now / Economy Next: one of the four words only. Recovery = growth up, prices easing;
+  Boom = growth up, prices rising; Slowdown = growth down, prices easing; Stagflation = growth
+  down, prices rising. They must agree with the Regime line. Write "Same" when no move is under way.
+- Sector rows: plain sector names ("Regional banks", "Chipmakers", "Energy"), each sector in one
+  row only. Avoiding = where short screening is active (the Short Sectors line). Watching = armed
+  or close to the line. Only If Worse = conditional on things getting worse. Holding Up = sectors
+  with a tailwind, or where the short screen is off.
 
 **Energy in the Macro Bias line** must follow the oil check in section 7. When crude is DOWN,
 Energy is a Headwind whatever XLE does. Name Energy on one side of the line only.
